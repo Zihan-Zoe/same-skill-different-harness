@@ -1,0 +1,237 @@
+{
+  "version": "e03-h3-development-extension-v1",
+  "scope": "User-requested H3 candidate extension; refit all E03 task-text predictors and TRAIN-best fixed on expanded observed candidate sets; preserve parent results",
+  "source_policy": "All audited frozen H3 NoSkill/SkillOpt development sources in predeclared Qwen9 and sharedAPI5; reuse every parent action; no quality filtering",
+  "qwen_main_benchmarks": [
+    "Amazon",
+    "BigCode",
+    "Hotpot Context",
+    "Hotpot FullWiki",
+    "LiveMath",
+    "SQuAD",
+    "SimpleQA",
+    "Spreadsheet",
+    "UCSB SOP"
+  ],
+  "cross_model_benchmarks": [
+    "BigCode",
+    "LiveMath",
+    "SQuAD",
+    "SimpleQA",
+    "UCSB SOP"
+  ],
+  "budget_benchmarks": [
+    "Hotpot Context",
+    "LiveMath",
+    "SQuAD"
+  ],
+  "models": [
+    "Qwen",
+    "Sonnet 4.6",
+    "Sonnet 5",
+    "GPT-5.6"
+  ],
+  "skills": [
+    "no_skill",
+    "direct_synthesis",
+    "skillopt",
+    "trace2skill"
+  ],
+  "harnesses": [
+    "H1",
+    "H2",
+    "H3"
+  ],
+  "repeats": [
+    1,
+    2,
+    3
+  ],
+  "source_regimes": [
+    "main_Default",
+    "sweep_Low_Medium_High"
+  ],
+  "no_default_medium_substitution": true,
+  "contrast_families": {
+    "skill_harness": "Qwen; every nonempty skill versus no_skill, H2 versus H1, historical Default",
+    "harness_model": "every alternative model versus Qwen, H2 versus H1, no_skill, historical Default",
+    "harness_budget": "Medium versus Low and High versus Medium, H2 versus H1, separately for every skill, Qwen sweep only",
+    "skill_model": "every alternative model versus Qwen, every common byte-identical nonempty skill versus no_skill, separately H1 and H2, historical Default"
+  },
+  "cell_order": [
+    "00",
+    "10",
+    "01",
+    "11"
+  ],
+  "interaction": "Q11-Q10-Q01+Q00 after averaging repeats within each task/cell",
+  "splits": "existing E01 canonical groups; train-only fitting; validation-only reported contrasts; test labels remain locked",
+  "livemath_subgroups": "all, meta, non_meta; public choices only; original groups; no subgroup reweighting or outcome-based selection",
+  "bootstrap_samples": 2000,
+  "bootstrap_seed": 42,
+  "bootstrap_unit": "canonical groups; repeats stay together; percentile 95%; unadjusted exploratory intervals",
+  "uncertainty_scope": "conditional on frozen historical executions and training fits; not independent-seed, model-training or provider-drift uncertainty",
+  "quality_metric": "benchmark native score on [0,1]; SimpleQA common Qwen final-answer grader",
+  "resources": [
+    "observed returned target input+output tokens",
+    "observed returned model calls"
+  ],
+  "resource_missingness": "retain all quality tasks; entire resource contrast unavailable if any required measurement missing; no zeros or complete-case filtering",
+  "learner": {
+    "portfolios": [
+      "qwen_main",
+      "cross_model_shared_skills",
+      "qwen_budget"
+    ],
+    "fit_scope": "separate predictor per benchmark and portfolio; benchmark-conditioned diagnostic, not unseen-family transfer",
+    "features": "64-dimensional signed SHA256 unigram/bigram counts, L2-normalized; four log1p counts (characters, tokens, digits, nonspace punctuation) divided by 10; intercept",
+    "feature_dimension": 69,
+    "forbidden_features": [
+      "task_id",
+      "gold",
+      "score",
+      "grader_label",
+      "future_trajectory",
+      "hidden_correctness"
+    ],
+    "additive": "constant plus model/harness/skill/budget main effects, orthonormal action basis",
+    "joint": "additive basis plus all observed pairwise factor products, residualized and orthonormalized; no invented actions or three-way-effect claim",
+    "action_basis_scaling": "B transpose B = number_of_actions times identity",
+    "objective": "(1/A)*squared_Frobenius_norm(Y-X W B_transpose)+lambda*squared_Frobenius_norm(W); all coefficients penalized",
+    "ridge_lambda": 10.0,
+    "train_seed": 42,
+    "target": "mean native quality across three recorded repeats",
+    "selection": "argmax un-clipped predicted quality; ties within absolute tolerance 1e-12 prefer training mean quality then lexicographic action ID",
+    "tie_atol": 1e-12,
+    "identifier_transform": "Amazon arbitrary input identifiers anonymized preserving within-task equality",
+    "tuning": "none; same input basis and penalty for primary additive and joint comparisons",
+    "capacity_sensitivity": "joint penalty at least 10 chosen using training-design spectrum only to match additive effective degrees of freedom; label as sensitivity, not complete causal capacity isolation",
+    "reference_prior_repeats": 2.0,
+    "protected_outcomes": "validation labels only for evaluation/reference; never prediction fitting or feature construction; test outcomes not parsed"
+  },
+  "runtime": {
+    "target_model_calls": 0,
+    "gpu_count": 0,
+    "OPENBLAS_NUM_THREADS": 1,
+    "OMP_NUM_THREADS": 1
+  },
+  "historical_exposure": "development extension after inspecting E02; not preregistered confirmation",
+  "claims_excluded": [
+    "pure causal model-weight effect",
+    "isolated token-budget effect",
+    "complete dollar cost",
+    "deployed single-probe router",
+    "unseen-system or unseen-family generalization",
+    "joint superiority inferred merely from nonzero aggregate interaction",
+    "H3 sweep completeness",
+    "unmeasured H3 skill combinations",
+    "fresh confirmatory evaluation after H3 request"
+  ],
+  "date": "2026-09-09",
+  "h3_skills": [
+    "no_skill",
+    "skillopt"
+  ],
+  "h3_budgets": [
+    "Default"
+  ],
+  "expected_actions": {
+    "qwen_main": 10,
+    "cross_model_shared_skills": 40,
+    "qwen_budget": 24
+  },
+  "h3_semantics": "H2 execution/recovery followed by one outcome-blind revision; H4 evaluator-feedback revision excluded",
+  "sparse_grid": "H1/H2 retain all four skills; H3 only NoSkill and SkillOpt. No H3 DirectSkill/Trace2Skill or H3 sweep cells invented. Pairwise basis fit on observed grid; no causal coefficient identification claim.",
+  "paired_comparisons": [
+    "best_fixed",
+    "additive",
+    "joint",
+    "joint_df_matched"
+  ],
+  "tie_atol": 1e-12,
+  "policies": {
+    "simple_fixed": {
+      "harness": "H1",
+      "skill": "no_skill",
+      "main_budget": "Default",
+      "sweep_budget": "Medium",
+      "selection": "Predeclared fixed recipe for each model; no quality-based selection"
+    },
+    "simple_fixed_low_budget": {
+      "harness": "H1",
+      "skill": "no_skill",
+      "budget": "Low",
+      "available_scope": "qwen_budget",
+      "selection": "Predeclared low-budget sensitivity; other scopes unavailable, no Default substitution"
+    },
+    "always_hybrid": {
+      "harness": "H2",
+      "skill": "skillopt",
+      "main_budget": "Default",
+      "sweep_budget": "Medium",
+      "selection": "Use the same frozen SkillOpt plus H2 recipe for every task of the benchmark; report each model"
+    },
+    "always_hybrid_max_budget": {
+      "harness": "H2",
+      "skill": "skillopt",
+      "budget": "High",
+      "available_scope": "qwen_budget",
+      "selection": "Maximum declared sweep cap; does not imply highest observed token usage, quality, or monetary cost"
+    },
+    "max_train_observed_tokens_fixed": {
+      "scope": "One fixed action over all actions in each portfolio",
+      "selection": "Maximum training mean observed returned target input+output tokens; ties within 1e-12 resolve by action ID",
+      "required_coverage": "Every training task/action/repeat has a finite nonnegative observed token measurement; otherwise unavailable for the entire portfolio",
+      "fallback": "none; never substitute calls, dollars, missing-as-zero, or validation resource maxima"
+    },
+    "no_skill_h2": {
+      "harness": "H2",
+      "skill": "no_skill",
+      "main_budget": "Default",
+      "sweep_budget": "Medium",
+      "selection": "Predeclared exact recipe; unavailable when unmeasured, no budget alias"
+    },
+    "no_skill_h3": {
+      "harness": "H3",
+      "skill": "no_skill",
+      "main_budget": "Default",
+      "sweep_budget": "Medium",
+      "selection": "Predeclared exact recipe; unavailable when unmeasured, no budget alias"
+    },
+    "skillopt_h3": {
+      "harness": "H3",
+      "skill": "skillopt",
+      "main_budget": "Default",
+      "sweep_budget": "Medium",
+      "selection": "Predeclared exact recipe; unavailable when unmeasured, no budget alias"
+    }
+  },
+  "new_contrasts": {
+    "skill_harness_h3": "Qwen SkillOpt-minus-NoSkill by H3-minus-H2",
+    "harness_model_h3": "each alternate model-minus-Qwen by H3-minus-H2, NoSkill",
+    "skill_model_h3": "each alternate model-minus-Qwen by SkillOpt-minus-NoSkill, H3"
+  },
+  "candidate_expansion": "same-policy new-minus-parent validation contrast, including TRAIN-best-fixed; exploratory after previous E03 inspection, not pure H3 causal gain",
+  "plots": {
+    "x": "benchmarks",
+    "y": "native benchmark performance, 0–100 percent",
+    "color": "one consistent color per policy",
+    "baseline_marker": "hollow circle",
+    "router_marker": "filled circle",
+    "separate_scopes": [
+      "Qwen main 9",
+      "cross-model 5, four model facets",
+      "Qwen budget 3"
+    ]
+  },
+  "parent_harnesses": [
+    "H1",
+    "H2"
+  ],
+  "budget_harnesses": [
+    "H1",
+    "H2"
+  ],
+  "fixed_h3_contrasts": "For every declared Default portfolio, model and each of NoSkill/SkillOpt, report paired H3-minus-H2 quality on all validation tasks; 58 comparisons including shared Qwen portfolio overlap, no outcome selection",
+  "resource_comparability": "Preserve old H1/H2 measurements. Spreadsheet old H1/H2 base_turns counters can include timeout iterations; H3 uses actual conversation response counts. Cross-harness calls there are heterogeneous historical proxies, not strictly matched counts. Report quality regardless of resource missingness."
+}

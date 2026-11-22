@@ -1,0 +1,10 @@
+{
+  "backend": "bedrock",
+  "model_id": "us.anthropic.claude-sonnet-4-6",
+  "temperature_supported": true,
+  "seed_supported": false,
+  "region": "us-east-1",
+  "suggested_port": 9300,
+  "api_key_env": "BUDGET_API_KEY",
+  "base_url_env": "BUDGET_API_BASE_URL"
+}

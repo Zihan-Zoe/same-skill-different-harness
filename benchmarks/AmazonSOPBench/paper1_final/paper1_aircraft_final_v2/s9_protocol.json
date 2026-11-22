@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "protocol": "paper1_amazon_sop_aircraft_strict_actions_v2_s9_budget_v1",
+  "reporting_tier": "diagnostic",
+  "harness": "H2",
+  "budgets": {
+    "Low": {
+      "max_tokens": 4096,
+      "max_turns": 3,
+      "timeout_seconds": 120
+    },
+    "Medium": {
+      "max_tokens": 16384,
+      "max_turns": 30,
+      "timeout_seconds": 360
+    },
+    "High": {
+      "max_tokens": 32768,
+      "max_turns": 60,
+      "timeout_seconds": 720
+    }
+  },
+  "qualification": {
+    "partition": "harness_val",
+    "count": 10,
+    "repeat": 1,
+    "conditions": 12,
+    "task_executions": 120
+  },
+  "locked_test": {
+    "partition": "test",
+    "count": 50,
+    "repeats": [
+      1,
+      2,
+      3
+    ],
+    "conditions": 36,
+    "task_executions": 1800
+  },
+  "server_runtime": {
+    "engine": "vllm",
+    "version": "0.23.0+cu129",
+    "dtype": "bfloat16",
+    "tensor_parallel_size": 1,
+    "max_model_len": 65536,
+    "gpu_memory_utilization": 0.9,
+    "max_num_seqs": 24,
+    "server_seed": 42
+  },
+  "performance_tuning_permitted": false,
+  "included_in_primary_s4": false,
+  "interpretation": "Low, Medium, and High jointly vary token, turn, and per-task wall-clock caps; they are bundled budget conditions, not individually causal resources."
+}

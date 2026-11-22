@@ -1,0 +1,62 @@
+{
+  "benchmark": "HotpotQA paired Context/FullWiki",
+  "context_policy": "official gold plus distractor paragraphs supplied",
+  "files": {
+    "context/harness_val/items.json": {
+      "count": 15,
+      "sha256": "01b1d0c2466d60b31d5cd2ad79c3431edb8db53d197f1dda8ff94787b16e249e"
+    },
+    "context/method_val/items.json": {
+      "count": 20,
+      "sha256": "df1eff18e53a616a3793d80a5a7f5f7c7cd13c1f59674ec7f47f5afc6912b184"
+    },
+    "context/test/items.json": {
+      "count": 300,
+      "sha256": "67cfa21d576e00b24985c72066452e1800b0d6c5361df578eda7dc7a964079b5"
+    },
+    "context/train/items.json": {
+      "count": 70,
+      "sha256": "3ef5e20706027256d269286156ee212893d776d500cd3d593a058c6b41652366"
+    },
+    "fullwiki/harness_val/items.json": {
+      "count": 15,
+      "sha256": "30919bcf6dfe966c33274c5f38bbcd913fb7b90a417627d4c8afbd34e268ff70"
+    },
+    "fullwiki/method_val/items.json": {
+      "count": 20,
+      "sha256": "9aecc983f95311b9e4b9537861643221e28e64b6ec51009abc8078a5179211eb"
+    },
+    "fullwiki/test/items.json": {
+      "count": 300,
+      "sha256": "2d0a02e0e65dbefec4bf22fcd4c7484451268fa14d332aecc3b28a494b6ad3db"
+    },
+    "fullwiki/train/items.json": {
+      "count": 70,
+      "sha256": "a52d462d0e52fd6984ba33c14097515af7c28278e2d8cbe7037c7e3f8ca6bb44"
+    }
+  },
+  "fullwiki_policy": "question only; evidence accessible solely through frozen local 2017 Wikipedia search",
+  "gold_titles_used_to_construct_search_index": false,
+  "paired_views": [
+    "context",
+    "fullwiki"
+  ],
+  "pairing_exact": true,
+  "pairing_key": "id",
+  "partitions": {
+    "harness_val": 15,
+    "method_val": 20,
+    "test": 300,
+    "train": 70
+  },
+  "schema_version": 1,
+  "source": {
+    "config": "distractor",
+    "dataset": "hotpotqa/hotpot_qa",
+    "official_train_count": 90447,
+    "official_validation_count": 7405,
+    "revision": "1908d6a"
+  },
+  "split_seed": 42,
+  "test_access_during_generation": false
+}

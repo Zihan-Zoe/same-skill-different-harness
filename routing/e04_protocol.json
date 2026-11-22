@@ -1,0 +1,62 @@
+{
+  "version": "e04-task-only-development-v1",
+  "date": "2026-09-09",
+  "source": "Frozen E03 H3 audited derivatives: Qwen nine main, four-model five shared-skill, Qwen three sweep portfolios; do not ingest the live GPU queue",
+  "expected_portfolios": 17,
+  "expected_actions": {"qwen_main": 10, "cross_model_shared_skills": 40, "qwen_budget": 24},
+  "required_roster": "paper_router/code/comparison_strategies_v2.json",
+  "splits": "Existing E01 canonical train/validation groups; all repeats/actions stay together; router-test outcomes never parsed",
+  "fit_scope": "One predictor per known benchmark/portfolio; this requires benchmark identity supplied as deployment context and is not unseen-family generalization",
+  "historical_exposure": "Exploratory development after E02/E03 inspection, not new system-unseen or confirmatory test evidence",
+  "features": "Identical E03 allowlisted pre-execution task text and 69-dimensional hashing representation; no task ID, outcome, grader label, or future trajectory as a feature",
+  "learned_strategies": ["additive", "joint", "joint_df_matched", "generic_task_only", "length_rule", "model_only", "harness_only", "budget_only", "no_hybrid"],
+  "settings": {
+    "hash_dimensions": 64,
+    "ridge_lambda": 10.0,
+    "tie_atol": 1e-12,
+    "seed": 42,
+    "inner_folds": 5,
+    "cv_folds": 5,
+    "kernel_lambdas": [0.1, 1.0, 10.0, 100.0],
+    "length_quantiles": [0.25, 0.5, 0.75],
+    "length_min_leaf": 5,
+    "utility_lambdas": [0.0, 0.01, 0.03, 0.1, 0.3, 1.0],
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 42,
+    "repeats": [1, 2, 3]
+  },
+  "learning": {
+    "additive_joint": "Refit E03 main-effect/pairwise linear ridge with lambda=10; DF match uses training design only",
+    "generic_task_only": "RBF kernel ridge on the shared task features, training-fitted scaling and median bandwidth, mean-quality offset; select regularization on grouped TRAIN OOF realized selection quality, ties prefer larger regularization",
+    "length_rule": "TRAIN-only grouped CV among constant and 25/50/75 percentile character-length stumps, minimum five inner-training tasks per leaf; ties prefer constant",
+    "capacity": "Generic nonlinear learner is an additional baseline, not capacity-matched to Additive or Joint",
+    "hyperparameter_use": "All choices inside TRAIN; outer validation scores never change fits, controls, masks, or budget weights; selected-lambda OOF is development data, not unbiased nested-CV evidence",
+    "loss_weighting": "One row per canonical task, mean of three repeats; action count normalized in component ridge; scores are native quality, not hard winner labels"
+  },
+  "restricted_actions": {
+    "anchor": {"model": "Qwen", "skill": "no_skill", "harness": "H1", "main_budget": "Default", "sweep_budget": "Medium"},
+    "model_only": "Vary model only around the declared anchor",
+    "harness_only": "Vary harness only around the declared anchor, including measured NoSkill H3",
+    "budget_only": "Vary budget only around the declared anchor; Default is not a sweep label",
+    "no_hybrid": "Allow at most one of model/skill/harness/budget to differ from the anchor; this is an explicitly defined single-component intervention subset",
+    "degenerate": "One-action restrictions are reported as degenerate; missing restrictions are unavailable, not filled with scores"
+  },
+  "resources": {
+    "metric": "Historical returned target input+output token subtotal, not dollars or full end-to-end cost",
+    "train_completeness": "Every TRAIN task/action/repeat must have a finite nonnegative token value; otherwise entire portfolio resource fitting unavailable",
+    "validation_completeness": "Every validation task/action/repeat required for a common-set frontier; no outcome-based complete-case task selection or zero imputation",
+    "model": "Kernel ridge of log1p observed tokens; TRAIN grouped CV log-MSE; invert and clamp to nonnegative predictions",
+    "policy": "argmax predicted_quality - lambda * predicted_tokens / TRAIN full-matrix mean tokens; report every predeclared lambda, do not choose on validation",
+    "mixture": "For each utility setting, match TRAIN OOF selected observed token mean with at most two static actions, maximizing TRAIN mean quality; freeze weights, report validation mismatch; infeasible exact matches unavailable",
+    "latency": "Measure local fitting and routing wall time only; historical target wall time and complete monetary costs remain unavailable"
+  },
+  "statistics": {
+    "primary": "generic_task_only versus TRAIN best_fixed on each same full candidate set",
+    "secondary": "Learned and restricted strategies versus all required available controls, generic versus linear/rule controls",
+    "ci": "Paired canonical-group bootstrap, 2000 samples, seed42, percentile95; fixed fits and historical repeats, unadjusted exploratory intervals",
+    "aggregation": "Per-benchmark and scope macro means; Qwen9 family macro additionally averages the two Hotpot views within one family. Do not pool overlapping cross-model/Qwen/sweep scopes as independent trials",
+    "livemath": "Whole benchmark plus meta/non_meta from public option text; no refitting or subgroup selection on outcomes"
+  },
+  "runtime": {"target_model_calls": 0, "gpu_count": 0, "OPENBLAS_NUM_THREADS": 1, "OMP_NUM_THREADS": 1},
+  "completion_scope": "Implement and evaluate offline quality and complete-token-subset resource proxies; complete deployed monetary quality-cost frontier requires later real execution E07/E13"
+}

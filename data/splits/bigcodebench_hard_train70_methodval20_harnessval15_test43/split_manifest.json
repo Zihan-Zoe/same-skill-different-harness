@@ -1,0 +1,78 @@
+{
+  "agent_visible_fields": [
+    "task_id",
+    "instruct_prompt",
+    "code_prompt",
+    "entry_point",
+    "libs"
+  ],
+  "benchmark": "BigCodeBench-Hard",
+  "configuration": "instruct",
+  "dataset": "bigcode/bigcodebench-hard",
+  "dataset_revision": "v0.1.4",
+  "discarded": 0,
+  "evaluator_only_fields": [
+    "canonical_solution",
+    "test"
+  ],
+  "files": {
+    "harness_val/evaluator_private.json": {
+      "role_count": 15,
+      "sha256": "d88274035180f6b36a4b570b8e435bf0f0b82a918b825219430076fa54bebfd3"
+    },
+    "harness_val/ids.json": {
+      "role_count": 15,
+      "sha256": "ed8d129d24e1320898430c9ad6062560b86ebaacb1cd87c86b429da844b4aac9"
+    },
+    "harness_val/items.json": {
+      "role_count": 15,
+      "sha256": "1801780ff5eb07da379bef40912f0206826d7e5b6863394dd808087158844252"
+    },
+    "method_val/evaluator_private.json": {
+      "role_count": 20,
+      "sha256": "46e2085dd889cb1e0c4e4a5503be93fa7075312cb8eb722ba53e064a7a9cae2e"
+    },
+    "method_val/ids.json": {
+      "role_count": 20,
+      "sha256": "52c0b4ffef6f8aecd6e96df896b788539672919dbb877386c70b2d242594a2ea"
+    },
+    "method_val/items.json": {
+      "role_count": 20,
+      "sha256": "e62e5f707715f06125716c55cd6677ce240f9e546bfc58f0473a2f5d9e9e0b6b"
+    },
+    "test/evaluator_private.json": {
+      "role_count": 43,
+      "sha256": "1886839ff923c831bbcf3504da12ebbec851be7f781fec522f669159a4aa381a"
+    },
+    "test/ids.json": {
+      "role_count": 43,
+      "sha256": "71b3f30e40baa59f0f45871633098d0e569e05af5a9aa60935b2e7420f085fb6"
+    },
+    "test/items.json": {
+      "role_count": 43,
+      "sha256": "011bb089de3460431365c99e60139d671b1d9e861016b123e5a8f8dcb2f5b42d"
+    },
+    "train/evaluator_private.json": {
+      "role_count": 70,
+      "sha256": "020beb45e8bf51e9a31d5b4e66fb6b607256fa2d5d6fd759e316bb733f7d1137"
+    },
+    "train/ids.json": {
+      "role_count": 70,
+      "sha256": "f4ad69213a03ecf8c2119e937f74f75e77d1310e0117d58b1a315345cea26c47"
+    },
+    "train/items.json": {
+      "role_count": 70,
+      "sha256": "7f5416828f6f851dc8789cbea18f02be541c8bd11db61def48fd4d91bcf5aa33"
+    }
+  },
+  "official_split_note": "The official release has one versioned split; these are project-defined roles.",
+  "partitions": {
+    "harness_val": 15,
+    "method_val": 20,
+    "test": 43,
+    "train": 70
+  },
+  "schema_version": 1,
+  "selected_total": 148,
+  "split_seed": 42
+}

@@ -1,0 +1,18 @@
+Full sheet contents:
+================================================================================
+Row 4: C='Category', M='Category'
+Row 5: C='HDD', D='SPD', E='FFI', F='ADW', G='HDW', H='LAD', I='TWC', M='TWC', N='LAD', O='HDW', P='ADW', Q='FFI', R='SPD', S='HDD'
+Row 6: A='Brand', B='Persil', E=2005, K='Brand', L='Persil'
+Row 7: B='Bref', C=730, H=4575, L='Silan'
+Row 8: B='Cif', C=3772, H=3867, I=3121, L='Pur'
+Row 9: B='Clin', I=2269, L='Bref'
+Row 10: B='Coccolino', E=678, L='Bloo'
+Row 11: B='Domestos', C=25, H=8416, L='Clin'
+Row 12: B='Finish', F=7647
+Row 13: B='Jar', F=5922, G=2903
+Row 14: B='Lenor', E=7636
+Row 15: B='Pur', G=8913
+Row 16: B='Silan', E=5531
+Row 17: B='TS', G=2502, H=7343
+Row 18: B='Dylon', H=18217
+Row 19: B='Bloo', I=1230

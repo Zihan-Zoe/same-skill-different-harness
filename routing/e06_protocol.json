@@ -1,0 +1,99 @@
+{
+  "version": "e06-historical-evidence-scaling-development-v1",
+  "date": "2026-09-09",
+  "source": "Frozen E03/E05 development derivatives only; do not ingest the live GPU sweep or locked router-test outcomes",
+  "expected_portfolios": 17,
+  "expected_probe_records": 4353,
+  "expected_actions_after_isolation": {
+    "qwen_main": 9,
+    "cross_model_shared_skills": 39,
+    "qwen_budget": 24
+  },
+  "probe": {
+    "model": "Qwen",
+    "skill": "no_skill",
+    "harness": "H1",
+    "budget": "Default",
+    "saved_records_per_task": 3
+  },
+  "probe_evidence_status": "Three saved historical repeat records. They are separately recorded executions but are not assumed statistically independent random samples.",
+  "final_action_isolation": "Use the same restart action set for k=0,1,2,3. Remove the exact Qwen|H1|no_skill|Default action where it exists, so no probe execution is also its own restart outcome. Qwen budget actions are Low/Medium/High and remain unchanged; Medium never substitutes for Default.",
+  "restart_targets": "For every remaining action, use its three-repeat task mean quality and, only when complete, returned token/call means. This is an offline expected-restart target from a distinct configuration, not a continuation or a newly executed outcome.",
+  "splits": "Existing E01 canonical TRAIN/validation groups; every evidence subset, permutation, action, and repeat for a task remains in one group. Router test stays locked.",
+  "evidence_states": {
+    "k_values": [0, 1, 2, 3],
+    "unique_training_subsets_per_task": [1, 3, 3, 1],
+    "shared_fit_weighting": "Each task contributes total weight one; each k receives one quarter, divided uniformly over its C(3,k) unique subsets.",
+    "per_k_fit_weighting": "Within each separately fitted k model, every task contributes total weight one, divided uniformly over its C(3,k) subsets.",
+    "heldout_evaluation": "Average the six predeclared repeat permutations as nested prefixes within task, then average tasks. Duplicate k=0 and k=3 prefixes do not increase sample size.",
+    "stability": "Compare deterministic choices for adjacent k on the same task and same nested permutation, average within task first, then use canonical-group bootstrap."
+  },
+  "features": {
+    "task": "The frozen 69-dimensional E03/E04 allowlisted task-text representation.",
+    "single_probe": "The frozen E05 five resource and fifteen legal visible-telemetry fields after their registered transform.",
+    "aggregate": "69 task features; k/3; for each of 20 transformed single-probe fields mean, population standard deviation, and observed fraction; plus log1p of the raw cumulative sum for each of five resource fields.",
+    "dimensions": 135,
+    "k0": "Aggregate mean and standard deviation are unavailable (NaN), observed fractions are zero, cumulative resource sums are exactly zero, and explicit k/3 is zero.",
+    "missingness": "Missing evidence stays unavailable. Fold-local TRAIN median imputation plus missing masks is part of the predictor; missing costs never become zero.",
+    "forbidden": "No gold, grader score, correctness, selected-answer quality, action outcome, task ID, repeat ID, or future execution feature. Visible assistant text may contain arbitrary words but is never evaluated for correctness."
+  },
+  "learning": {
+    "primary": "One shared task-weighted RBF kernel ridge predictor across all k, with explicit k and random-subset masking supplied by the eight unique states.",
+    "sensitivity": "Four separately fitted RBF kernel ridge predictors, one per k. Their differences include retraining effects and are not pure evidence increments.",
+    "selection": "Grouped TRAIN-only CV selects regularization. TRAIN-only means resolve numerical action ties. Validation outcomes do not fit, tune, or select any policy.",
+    "method_scope": "No MLP, reinforcement learning, LLM judge, answer validator, hidden best-of-k, or online target call."
+  },
+  "comparisons": {
+    "required_roster": "paper_router/code/comparison_strategies_v2.json",
+    "roster_rule": "Reselect all TRAIN-derived fixed policies and refit Additive/Joint controls after final-action isolation. Preserve every required row and mark absent exact recipes unavailable.",
+    "additional": [
+      "generic_task_only",
+      "length_rule",
+      "model_only",
+      "harness_only",
+      "budget_only",
+      "no_hybrid",
+      "evidence_shared",
+      "evidence_separate",
+      "evidence_shuffled"
+    ],
+    "shuffled": "Outcome-blind diagnostic that assigns another heldout task's entire same-k evidence subset before aggregation; task text stays fixed. It is not deployable and its interval is conditional on seed 42.",
+    "same_budget_controls": "Direct fixed/text policies pay no probe. A separate forced-protocol column adds the same k probes while discarding them. Voting, best-of-k, answer selection, and equal-budget final retries are unavailable unless a benchmark-valid label-free selection/execution rule exists; hidden correctness is never used."
+  },
+  "resources": {
+    "metric": "Observed returned target input+output token subtotal and calls, not dollars, latency, GPU time, or full end-to-end cost.",
+    "evidence_policy_total": "Sum the actual k selected probe records and the selected restart action's three-repeat mean.",
+    "direct_policy_total": "Selected restart action only; forced_k_protocol_total separately adds discarded probes for a matched-information-cost comparison.",
+    "completeness": "A task cost is available only if every selected probe and selected action cost is finite. A full resource frontier additionally requires all candidate-action and all probe costs for the portfolio. Missing remains NA.",
+    "utility": "For complete portfolios, report quality minus lambda times observed tokens divided by the TRAIN mean full-candidate token scale for every predeclared lambda. This is a token-proxy sensitivity, not monetary net utility.",
+    "utility_lambdas": [0.0, 0.01, 0.03, 0.1, 0.3, 1.0]
+  },
+  "statistics": {
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 42,
+    "ci": "Paired canonical-group percentile bootstrap of task-level means, fixed fits and historical records, exploratory 95% intervals without multiplicity correction.",
+    "marginal": "For shared predictor, compute paired Delta quality, Delta token proxy, Delta regret, and Delta utility for k to k+1 on identical task/permutation views.",
+    "oracle": "Evaluation-only per-task maximum three-repeat-mean action quality (or utility where costs are complete). It is a noisy optimistic reference and never a deployable feature or policy.",
+    "livemath": "Report all/meta/non_meta with the same frozen fit; no subgroup refitting."
+  },
+  "settings": {
+    "hash_dimensions": 64,
+    "ridge_lambda": 10.0,
+    "tie_atol": 1e-12,
+    "seed": 42,
+    "cv_folds": 5,
+    "kernel_lambdas": [0.1, 1.0, 10.0, 100.0],
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 42,
+    "repeats": [1, 2, 3],
+    "k_values": [0, 1, 2, 3]
+  },
+  "interpretation": "A conditional historical learning/evidence curve for one Qwen Default H1 probe recipe and known benchmark-specific routers. Four k points cannot establish a universal scaling or power law.",
+  "runtime": {
+    "target_model_calls": 0,
+    "gpu_count": 0,
+    "OPENBLAS_NUM_THREADS": 1,
+    "OMP_NUM_THREADS": 1
+  },
+  "completion_scope": "Offline pure-information evidence scaling, action stability, quality/regret and complete-token-subset utility. Actual probe/restart deployment, continuation, latency, monetary cost, valid answer voting, and locked-test confirmation remain E07/E13."
+}

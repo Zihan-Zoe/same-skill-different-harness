@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "protocol_id": "paper1_skillopt_split_clean_v1_nonfull",
+  "status": "development_only_until_s3_freeze",
+  "model": {
+    "id": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_tokens": 16384,
+    "enable_thinking": false,
+    "request_seed": 42,
+    "vllm_server_seed": 42,
+    "gpu_allocation": "explicitly resolved and frozen by S0 --gpu-indices",
+    "workers": 24,
+    "max_num_seqs": 24,
+    "qwen_request_timeout_seconds": 660,
+    "proxy_upstream_timeout_seconds": 630,
+    "skillopt_outer_task_timeout_seconds": 1800,
+    "skillopt_internal_task_timeout_seconds": 1440,
+    "skillopt_cleanup_grace_seconds": 360
+  },
+  "data": {
+    "source_count": 400,
+    "split_manifest_id": "skillbench_paper1_spreadsheetbench_80_8_8_16_8_locked280_v1",
+    "train": {"source_roles": ["train"], "count": 80},
+    "method_val": {
+      "source_roles": ["native_selection_val", "h3_guard_val", "unused_val_reserve"],
+      "count": 24
+    },
+    "harness_val": {"source_roles": ["common_eval_val"], "count": 16},
+    "full_val": {
+      "source_roles": ["native_selection_val", "h3_guard_val", "common_eval_val", "unused_val_reserve"],
+      "count": 40
+    },
+    "locked_test": {"source_roles": ["test"], "count": 280}
+  },
+  "generation": {
+    "seed": 42,
+    "direct_synthesis_catalog": "train + method_val = 104 tasks",
+    "skillopt_train": 80,
+    "skillopt_gate": 24,
+    "skillopt_initialization": "blank",
+    "skillopt_timeout_policy": "internal deadline completes 360 seconds before the future-level deadline; package freeze rejects any synthetic task timeout",
+    "trace2skill": "released trace2skill-xlsx-35B-combined package; no evolution; qualification-only because task-level source IDs are unavailable and overlap with the SkillOpt test280 is unknown"
+  },
+  "harnesses": {
+    "H0": "fixed package direct injection; single turn; minimal execution",
+    "H1": "H0 with standardized fixed-package interface",
+    "H2": "H1 with execution tracking, runtime-error feedback, and recovery",
+    "H3": "branch from H2 with one outcome-blind reflection/revision and execution fallback",
+    "H4": "branch from H2 with one gold-derived mismatch-location feedback revision; diagnostic only"
+  },
+  "formula_recalculation": {
+    "scope": "native SkillOpt S1 scoring plus all arms and H0-H4 before evaluator access",
+    "engine": "LibreOffice UNO calculateAll + store",
+    "profile": "per-invocation isolated UserInstallation",
+    "environment": "remove LD_LIBRARY_PATH; SAL_USE_VCLPLUGIN=svp",
+    "verification": "fail closed when a scored formula has no cached value",
+    "telemetry": [
+      "required",
+      "attempted",
+      "return status",
+      "formula count",
+      "missing cache count before and after",
+      "workbook hash before and after",
+      "elapsed seconds"
+    ],
+    "external_trace2skill_recalc_py": "preserved for provenance but not trusted as runtime success evidence",
+    "external_skillopt_source": "unchanged; evaluator references are wrapped by the clean runtime entry point"
+  },
+  "qualification": {
+    "split": "harness_val16",
+    "arms": ["no_skill", "direct_synthesis", "trace2skill_35b", "skillopt"],
+    "harnesses": ["H0", "H1", "H2", "H3", "H4"],
+    "repeats": [1],
+    "expected_conditions": 20,
+    "expected_task_executions": 320,
+    "partial_arm_execution": "permitted; task artifacts are reused by the later complete qualification",
+    "skillopt_qualification_import": "a frozen native-init seed42 skill is permitted only when train80 and native-selection-val8 hashes match and common_eval_val16 was not used for generation or selection; it cannot replace formal blank-init S1",
+    "performance_tuning_forbidden": true
+  },
+  "full_after_qualification": {
+    "generation_seed": 42,
+    "evaluation_seed": 42,
+    "repeats": [1, 2, 3],
+    "test_access_before_s3": false
+  }
+}

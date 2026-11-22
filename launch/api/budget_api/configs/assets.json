@@ -1,0 +1,8 @@
+{
+  "spreadsheet_packages": {
+    "no_skill": "assets/spreadsheet_packages/no_skill/package",
+    "direct_synthesis": "assets/spreadsheet_packages/direct_synthesis/package",
+    "skillopt": "assets/spreadsheet_packages/skillopt/package",
+    "trace2skill": "assets/spreadsheet_packages/trace2skill/package"
+  }
+}

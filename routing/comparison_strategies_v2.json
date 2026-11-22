@@ -1,0 +1,41 @@
+{
+  "version": "paper-router-comparison-roster-v2",
+  "date": "2026-09-09",
+  "purpose": "All listed strategies must be compared in subsequent experiments; preserve definitions, not old experiment-specific fitted parameters or selected actions.",
+  "supersedes_future_workflow": "baseline_registry_v1 remains a historical E03 snapshot; its artifact checksum is not a gate on new experiments or code development.",
+  "required_strategy_count": 14,
+  "strategies": [
+    {"id": "best_fixed", "label": "强固定（完整候选）", "rule": "Select maximum TRAIN mean quality across all comparable actions, including measured H3 when available; hold that action fixed during evaluation."},
+    {"id": "simple_fixed", "label": "简单固定", "harness": "H1", "skill": "no_skill", "per_model": true},
+    {"id": "always_hybrid", "label": "全用 Hybrid（H2）", "harness": "H2", "skill": "skillopt", "per_model": true},
+    {"id": "always_hybrid_max_budget", "label": "最大预算 Hybrid（H2）", "harness": "H2", "skill": "skillopt", "budget": "High", "per_model": true},
+    {"id": "simple_fixed_low_budget", "label": "Low 简单固定", "harness": "H1", "skill": "no_skill", "budget": "Low", "per_model": true},
+    {"id": "max_train_observed_tokens_fixed", "label": "最大训练 token 固定", "rule": "Select maximum TRAIN mean observed input+output tokens across the full candidate set, then hold fixed; unavailable if any required TRAIN token measurement is missing."},
+    {"id": "uniform_random", "label": "均匀随机", "rule": "Uniform weight 1/A over the current common candidate set; analytic expected quality; not a cost-matched mixture."},
+    {"id": "additive", "label": "Additive", "rule": "Fit task-text quality predictor on TRAIN with component main effects; choose the predicted maximum."},
+    {"id": "joint", "label": "Joint", "rule": "Fit on the same TRAIN task-text features and action set, adding observed pairwise component interactions; choose the predicted maximum."},
+    {"id": "joint_df_matched", "label": "Joint 容量匹配版", "rule": "Match Additive effective degrees of freedom using TRAIN design only, then evaluate separately."},
+    {"id": "no_skill_h2", "label": "NoSkill + H2 对照", "harness": "H2", "skill": "no_skill", "per_model": true},
+    {"id": "no_skill_h3", "label": "NoSkill + H3 对照", "harness": "H3", "skill": "no_skill", "per_model": true},
+    {"id": "skillopt_h3", "label": "全用 Hybrid（H3）", "harness": "H3", "skill": "skillopt", "per_model": true},
+    {"id": "best_fixed_h1_h2", "label": "强固定（仅 H1/H2 候选）", "rule": "Restrict the current candidate set to H1/H2, retaining all available model/skill/budget choices; select maximum TRAIN mean quality. Reselect for the current experiment rather than reusing an unrelated historical selected action."}
+  ],
+  "selection_and_fitting": {
+    "selection_data": "TRAIN only; validation/test labels do not select fixed actions, models, budgets or fit parameters",
+    "new_inputs": "Refit learned strategies and reselect TRAIN-based controls when training data or candidate sets change; retain previous experiment snapshots.",
+    "per_experiment_freeze": "Record resolved settings, source/candidate manifests, selected controls and fitted parameters before held-out evaluation.",
+    "historical_e03": "Existing E03 datasets, configurations, selected actions, fits and results remain unchanged.",
+    "tie_policy": "Use the declared experiment protocol; current E03 uses absolute tolerance 1e-12, TRAIN quality preference then action order. Do not resolve ties using validation/test.",
+    "skill_sources": "Use frozen skills selected or trained only under the allowed training/selection protocol. Do not generate or choose skills from held-out outcome labels."
+  },
+  "availability": {
+    "required_reporting": "Retain all fourteen strategy rows, or an explicit grouped availability table, even when a strategy has no comparable observed result.",
+    "missing": "Mark unavailable with reason; never impute zero, alias a budget, or silently choose a fallback strategy.",
+    "budget_convention": "Record actual budgets per experiment. Historical main Default is not sweep Medium; current E03 ordinary sweep fixed controls use Medium.",
+    "h3_e03": "Only NoSkill/SkillOpt Default H3 is currently in E03; no measured H3 sweep or H3 High baseline is claimed.",
+    "duplicate_controls": "When H3 is absent, both best-fixed strategies may coincide; label overlap rather than counting independent evidence."
+  },
+  "candidate_comparability": "Full-set fixed, uniform, Additive and Joint use the same eligible actions and evaluation tasks; H1/H2 fixed is an explicitly restricted-action control. Report fixed recipes separately for each model.",
+  "reference": "Keep the privileged repeat-crossfit reference as a separate diagnostic; it does not replace a required strategy.",
+  "execution": {"new_target_calls": 0, "new_fits": 0, "existing_outcome_changes": false}
+}

@@ -1,0 +1,8 @@
+{
+  "provider": "aws_bedrock",
+  "model_id": "us.anthropic.claude-sonnet-4-6",
+  "api": "bedrock_converse",
+  "api_version_or_revision": "REPLACE_WITH_COLLABORATOR_FROZEN_VALUE",
+  "region": "us-west-2",
+  "credentials_included": false
+}

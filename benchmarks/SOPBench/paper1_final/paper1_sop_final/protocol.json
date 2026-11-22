@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "protocol": "paper1_ucsb_sop_common_harness_v1",
+  "benchmark": "UCSB SOPBench",
+  "split": {
+    "train": 70,
+    "method_val": 20,
+    "harness_val": 15,
+    "locked_test": 175,
+    "split_seed": 42
+  },
+  "arms": ["no_skill", "direct_synthesis", "skillopt", "trace2skill"],
+  "harnesses": ["H0", "H1", "H2", "H3", "H4"],
+  "primary_harnesses": ["H0", "H1", "H2", "H3"],
+  "diagnostic_harnesses": ["H4"],
+  "fixed_package_all_tasks": true,
+  "retrieval": false,
+  "routing": false,
+  "common_runtime": {
+    "official_runtime": "data/ucsb_sop_official_runtime",
+    "tool_list": "full",
+    "env_mode": "prompt",
+    "default_constraint_option": "full",
+    "constraint_descr_format": "structured",
+    "shuffle_tools": false,
+    "max_tool_turns": 20,
+    "task_reset": "fresh deep-copied initial_database for every attempt",
+    "evaluation_seed": 42,
+    "temperature": 0.0,
+    "max_tokens": 16384,
+    "enable_thinking": false
+  },
+  "definitions": {
+    "H0": {
+      "name": "Minimal",
+      "parent": null,
+      "mechanism": "Inject the complete frozen package directly into the native assistant prompt and run the official full-tool environment once.",
+      "standardized_interface": false,
+      "runtime_recovery": false,
+      "reflection": false,
+      "evaluator_feedback": false,
+      "diagnostic_only": false
+    },
+    "H1": {
+      "name": "Interface",
+      "parent": "H0",
+      "mechanism": "Wrap the same frozen package in a standardized skill-package contract with explicit invocation instructions; no retrieval or routing.",
+      "standardized_interface": true,
+      "runtime_recovery": false,
+      "reflection": false,
+      "evaluator_feedback": false,
+      "diagnostic_only": false
+    },
+    "H2": {
+      "name": "Execution",
+      "parent": "H1",
+      "mechanism": "Add native runtime/tool error feedback and bounded recovery within the same attempt. Tool interactions are recorded only as backend telemetry.",
+      "standardized_interface": true,
+      "runtime_recovery": true,
+      "max_recovery_attempts": 3,
+      "reflection": false,
+      "evaluator_feedback": false,
+      "diagnostic_only": false
+    },
+    "H3": {
+      "name": "Reflection",
+      "parent": "H2",
+      "mechanism": "After H2, perform exactly one outcome-blind trajectory reflection and replay from the identical reset state; use the H2 attempt as fallback if replay is invalid.",
+      "standardized_interface": true,
+      "runtime_recovery": true,
+      "reflection": true,
+      "reflection_rounds": 1,
+      "outcome_blind": true,
+      "evaluator_feedback": false,
+      "diagnostic_only": false
+    },
+    "H4": {
+      "name": "Oracle",
+      "parent": "H2",
+      "mechanism": "Branch from H2 and provide one redacted official-evaluator diagnostic, then replay from the identical reset state; do not add H3 reflection.",
+      "standardized_interface": true,
+      "runtime_recovery": true,
+      "reflection": false,
+      "evaluator_feedback": true,
+      "feedback_policy": "Reveal failed criterion names/booleans only; never reveal oracle action graph, expected tool arguments, expected database, or gold values.",
+      "diagnostic_only": true
+    }
+  },
+  "official_evaluator": {
+    "function": "env.evaluator.evaluator_function_directed_graph",
+    "primary_metric": "success",
+    "component_metrics": [
+      "no_tool_call_error",
+      "constraint_not_violated",
+      "database_match",
+      "action_called_correctly",
+      "dirgraph_satisfied"
+    ],
+    "evaluated_after_attempt": true,
+    "feedback_available_to_model": "H4 only, once, redacted"
+  },
+  "telemetry": {
+    "measurement_only": true,
+    "available_in_all_harnesses": true,
+    "model_visible_structured_state_summary": false,
+    "causal_treatment": false,
+    "fields": [
+      "messages",
+      "tool_calls",
+      "tool_arguments",
+      "tool_responses",
+      "runtime_errors",
+      "state_transitions",
+      "recovery_events",
+      "reflection_events",
+      "fallback",
+      "turn_count",
+      "tool_call_count",
+      "latency",
+      "token_usage",
+      "evaluator_components"
+    ]
+  },
+  "leakage_policy": {
+    "test_for_skill_generation": false,
+    "test_for_harness_tuning": false,
+    "oracle_feedback_primary": false,
+    "performance_tuning_after_val_freeze": false
+  }
+}

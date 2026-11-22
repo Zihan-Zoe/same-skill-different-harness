@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "benchmark": "UCSB SOPBench",
+  "split_name": "ucsb_sop280_methodval20_harnessval15_split",
+  "status": "frozen",
+  "source_partition": "data/ucsb_sop280_split/val",
+  "source_count": 35,
+  "split_seed": 42,
+  "counts": {
+    "method_val": 20,
+    "harness_val": 15
+  },
+  "roles": {
+    "method_val": "candidate selection and strict-greater gate for external skill-generation methods",
+    "harness_val": "common H0-H4 code/interface qualification only; performance tuning prohibited"
+  },
+  "canonical_id_sha256": {
+    "definition": "SHA-256 of IDs in frozen order, one UTF-8 ID per line, including the final newline",
+    "method_val": "bcb36f1881cfc3d0f4059fd05c772d3f815a55e7899e91d24a971dde70753044",
+    "harness_val": "bc4c75443098c9e73dd389d2690cb7ff1e83b8f76dd26b40d546d38967603d72"
+  },
+  "file_sha256": {
+    "method_val/ids.json": "cc75274d183beee47ec45b30d3dca1d032b2258ed8245c617b6e34d3b532852a",
+    "method_val/items.json": "70ae3c5a763e2f45aa44d9a1a363bfd789fd870f54350bcf7b06687c46acb951",
+    "harness_val/ids.json": "a2ae3ef99d61743300f5d184bd101dc2fc293ae36700d6d94d0f3dacae2c51d7",
+    "harness_val/items.json": "25000eb0718ce9cf48dd7fe8ff10de43636baff0e65194d1ca568c6e08473d88"
+  },
+  "pairwise_disjoint": true,
+  "union_equals_source_val35": true,
+  "locked_test_unchanged": true
+}

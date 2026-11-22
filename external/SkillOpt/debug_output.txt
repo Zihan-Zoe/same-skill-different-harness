@@ -1,0 +1,18 @@
+All non-empty cells in the sheet:
+================================================================================
+Row 4: C4='Category', M4='Category'
+Row 5: C5='HDD', D5='SPD', E5='FFI', F5='ADW', G5='HDW', H5='LAD', I5='TWC', M5='TWC', N5='LAD', O5='HDW', P5='ADW', Q5='FFI', R5='SPD', S5='HDD'
+Row 6: A6='Brand', B6='Persil', E6=2005, K6='Brand', L6='Persil'
+Row 7: B7='Bref', C7=730, H7=4575, L7='Silan'
+Row 8: B8='Cif', C8=3772, H8=3867, I8=3121, L8='Pur'
+Row 9: B9='Clin', I9=2269, L9='Bref'
+Row 10: B10='Coccolino', E10=678, L10='Bloo'
+Row 11: B11='Domestos', C11=25, H11=8416, L11='Clin'
+Row 12: B12='Finish', F12=7647
+Row 13: B13='Jar', F13=5922, G13=2903
+Row 14: B14='Lenor', E14=7636
+Row 15: B15='Pur', G15=8913
+Row 16: B16='Silan', E16=5531
+Row 17: B17='TS', G17=2502, H17=7343
+Row 18: B18='Dylon', H18=18217
+Row 19: B19='Bloo', I19=1230

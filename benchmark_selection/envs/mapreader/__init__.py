@@ -1,0 +1,1 @@
+"""TextWorldExpress mapreader benchmark package."""

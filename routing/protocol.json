@@ -1,0 +1,20 @@
+{
+  "version": "qwen-main-dev-v1",
+  "model": "Qwen/Qwen3.5-9B",
+  "stage": "S4",
+  "harnesses": ["H1", "H2"],
+  "arms": ["no_skill", "direct_synthesis", "skillopt", "trace2skill"],
+  "repeats": [1, 2, 3],
+  "budget": "historical Default; benchmark-specific; NOT sweep Medium",
+  "split_seed": 42,
+  "split_proportions": [0.6, 0.2, 0.2],
+  "bootstrap_seed": 42,
+  "bootstrap_samples": 2000,
+  "primary_score": "native hard/success/exact_match; report F1 separately in future",
+  "primary_aggregation": "equal benchmark weight; Hotpot variants resampled together",
+  "selection_ties": "lexicographic action ID, fixed before outcome analysis",
+  "mode": "task-only restart; no continuation inference",
+  "cost_mode": "quality-only pilot; no dollar/compute savings claim",
+  "test_policy": "historically exposed data; new router holdout, not untouched system test; E02 reads train/validation only",
+  "generalization": "skill development and near-duplicate audit incomplete; no system-unseen claim"
+}

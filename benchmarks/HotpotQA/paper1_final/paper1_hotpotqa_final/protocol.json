@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "benchmark": "HotpotQA paired Context/FullWiki",
+  "model": "Qwen/Qwen3.5-9B",
+  "generation_seed": 42,
+  "evaluation_seed": 42,
+  "temperature": 0.0,
+  "top_p": 1.0,
+  "max_tokens": 16384,
+  "timeout_seconds": 700,
+  "max_tool_calls": 8,
+  "search_top_k": 5,
+  "max_recovery_attempts": 3,
+  "harnesses": {
+    "H0": "Complete frozen package directly injected; minimal benchmark-native evidence interface.",
+    "H1": "H0 plus standardized fixed-package and answer/tool interface.",
+    "H2": "H1 plus bounded runtime/tool-error feedback and recovery.",
+    "H3": "Branch from H2; one outcome-blind reflection and revision.",
+    "H4": "Branch from H2; one redacted official-evaluator feedback revision; diagnostic only."
+  }
+}

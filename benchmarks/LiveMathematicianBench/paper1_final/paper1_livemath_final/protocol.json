@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "benchmark": "LiveMathematicianBench",
+  "model": "Qwen/Qwen3.5-9B",
+  "generation_seed": 42,
+  "evaluation_seed": 42,
+  "temperature": 0.0,
+  "top_p": 1.0,
+  "enable_thinking": false,
+  "default_budget": {"max_tokens": 16384, "max_turns": 30, "timeout_seconds": 360},
+  "s9_budgets": {
+    "Low": {"max_tokens": 4096, "max_turns": 3, "timeout_seconds": 120},
+    "Medium": {"max_tokens": 16384, "max_turns": 30, "timeout_seconds": 360},
+    "High": {"max_tokens": 32768, "max_turns": 60, "timeout_seconds": 720}
+  },
+  "harnesses": {
+    "H0": "fixed package directly injected; single turn",
+    "H1": "H0 plus standardized fixed-package interface",
+    "H2": "H1 plus answer-interface validation and runtime recovery",
+    "H3": "H2 plus one outcome-blind reflection/revision",
+    "H4": "branch from H2 plus answer-correctness feedback without revealing the gold answer; diagnostic only"
+  }
+}
+

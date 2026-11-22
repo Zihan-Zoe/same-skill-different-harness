@@ -1,0 +1,17 @@
+[
+  "bank:get_loan:004",
+  "bank:pay_loan:004",
+  "dmv:schedule_test:002",
+  "dmv:renew_vehicle:010",
+  "healthcare:schedule_appointment:021",
+  "healthcare:update_policy:008",
+  "hotel:book_room:003",
+  "hotel:place_room_service_order:005",
+  "library:add_book:000",
+  "library:update_membership:001",
+  "online_market:return_order:004",
+  "online_market:cancel_order:000",
+  "university:drop_course:000",
+  "university:declare_minor:003",
+  "university:request_graduation:002"
+]

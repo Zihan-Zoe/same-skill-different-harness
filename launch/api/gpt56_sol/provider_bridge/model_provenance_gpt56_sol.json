@@ -1,0 +1,9 @@
+{
+  "provider": "aws_bedrock",
+  "model_id": "us.openai.gpt-5.6-sol",
+  "api": "bedrock_converse",
+  "api_version_or_revision": "us.openai.gpt-5.6-sol (inference profile, snapshot as served 2026-09-03)",
+  "region": "us-west-2",
+  "credentials_included": false,
+  "notes": "Smoke test. temperature and top_p rejected by this model and omitted by the bridge; no seed support. usage.inputTokens is reported as 2 regardless of real prompt size by the provider, so per-cell input-token accounting is not trustworthy for this model (a needle test at 40k words confirms the full context IS read, so this is a usage-accounting defect, not truncation)."
+}

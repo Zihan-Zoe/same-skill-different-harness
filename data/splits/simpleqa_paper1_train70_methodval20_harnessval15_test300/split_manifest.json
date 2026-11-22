@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "benchmark": "SimpleQA",
+  "split_seed": 42,
+  "stratification": [
+    "metadata.topic",
+    "metadata.answer_type"
+  ],
+  "source": {
+    "url": "https://openaipublic.blob.core.windows.net/simple-evals/simple_qa_test_set.csv",
+    "sha256": "feee3f7e7db3617e94e8fcf1977b756ec420ef8568f4e0fcbbe0e92e9d5fc032",
+    "row_count": 4326,
+    "local_source_deleted_after_freeze": true
+  },
+  "partitions": {
+    "train": 70,
+    "method_val": 20,
+    "harness_val": 15,
+    "test": 300
+  },
+  "selected_total": 405,
+  "discarded_unselected": 3921,
+  "official_split_note": "The official release is test-only; these are project-defined roles.",
+  "files": {
+    "train/items.json": {
+      "path": "./data/simpleqa_paper1_train70_methodval20_harnessval15_test300/train/items.json",
+      "sha256": "44bdbde4da21a03a9f1da00f5d3af88a62a7f2d016036dae8eb359c669070a0d"
+    },
+    "train/ids.json": {
+      "path": "./data/simpleqa_paper1_train70_methodval20_harnessval15_test300/train/ids.json",
+      "sha256": "ea280ecdfde5cd9673e29a51e1014a2c92efe2a2b3802738d5d3de6e2b29adc0"
+    },
+    "method_val/items.json": {
+      "path": "./data/simpleqa_paper1_train70_methodval20_harnessval15_test300/method_val/items.json",
+      "sha256": "6d76805882424ac1741a004af81d91b9e7508818a67c6750ddb2a2d42a16ae19"
+    },
+    "method_val/ids.json": {
+      "path": "./data/simpleqa_paper1_train70_methodval20_harnessval15_test300/method_val/ids.json",
+      "sha256": "bd9f0fda610cb0456ddccf417b23ebc9023643a8244c9dd93ffeed0ef0481585"
+    },
+    "harness_val/items.json": {
+      "path": "./data/simpleqa_paper1_train70_methodval20_harnessval15_test300/harness_val/items.json",
+      "sha256": "cd5103b3f46cdb17e1cd3201ee41d30c45e533eb6677b0630bdcb66cc47c7a05"
+    },
+    "harness_val/ids.json": {
+      "path": "./data/simpleqa_paper1_train70_methodval20_harnessval15_test300/harness_val/ids.json",
+      "sha256": "151a680d132d161f1834abc095fd7467589ef4a11d032f4beb1f09a6235fb573"
+    },
+    "test/items.json": {
+      "path": "./data/simpleqa_paper1_train70_methodval20_harnessval15_test300/test/items.json",
+      "sha256": "f21267cf29fe981966d30a76d66652dd55ec3fa941753fb431f7805636c164bc"
+    },
+    "test/ids.json": {
+      "path": "./data/simpleqa_paper1_train70_methodval20_harnessval15_test300/test/ids.json",
+      "sha256": "c4333a7a712d591b6da00d75b74be7a9921dbbc3561bdb3a4477e2a26c562de1"
+    }
+  }
+}

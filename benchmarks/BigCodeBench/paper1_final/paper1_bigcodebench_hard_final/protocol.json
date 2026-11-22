@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "protocol": "paper1_bigcodebench_hard_instruct_v2",
+  "benchmark": "BigCodeBench-Hard/Instruct v0.1.4",
+  "model": "Qwen/Qwen3.5-9B",
+  "generation_seed": 42,
+  "evaluation_seed": 42,
+  "temperature": 0.0,
+  "top_p": 1.0,
+  "enable_thinking": false,
+  "max_tokens": 16384,
+  "timeout_seconds": 700,
+  "official_task_timeout_seconds": 240,
+  "sandbox_outer_timeout_seconds": 300,
+  "max_recovery_attempts": 3,
+  "evaluator_backend": "local_official_bubblewrap",
+  "evaluator_network": "disabled",
+  "evaluator_environment": ".bigcode-eval",
+  "evaluator_preflight": {
+    "public_dependency_roles": ["harness_val", "test"],
+    "canonical_solution_role": "harness_val",
+    "canonical_solution_expected_passes": 14,
+    "expected_network_blocked_validation_tasks": ["BigCodeBench/590"],
+    "expected_network_failure_signature": "Temporary failure in name resolution",
+    "locked_test_solutions_executed": false,
+    "failure_policy": "block S0 and all downstream phases"
+  },
+  "evaluator_dependency_compatibility": {
+    "python-Levenshtein-wheels==0.13.2": "omitted as obsolete duplicate of Levenshtein==0.25.0",
+    "scikit-image==0.18.0": "scikit-image==0.19.3 (nearest Python 3.10 binary wheel compatible with remaining official pins)"
+  },
+  "official_repository_revision": "09dd993f46c3fbf3a799465bb96d524edcb0b199",
+  "harnesses": {
+    "H0": "fixed package directly injected; one code generation and official execution",
+    "H1": "H0 plus standardized fixed-package and Python-code interface",
+    "H2": "H1 plus official execution status feedback and at most three repairs",
+    "H3": "Branch from H2: one outcome-blind code reflection/revision; invalid replay falls back",
+    "H4": "Branch from H2: one redacted official evaluator diagnostic/revision; diagnostic only"
+  },
+  "primary_harnesses": ["H0", "H1", "H2", "H3"],
+  "diagnostic_harnesses": ["H4"],
+  "retrieval": false,
+  "routing": false,
+  "telemetry": {"measurement_only": true, "model_visible_structured_state_summary": false}
+}

@@ -1,0 +1,89 @@
+{
+  "agent_visible_fields": [
+    "actual_inspection_time",
+    "aircraft_id",
+    "avionics_diagnostics_response",
+    "battery_status",
+    "circuit_continuity_check",
+    "component_serial_number",
+    "component_weight",
+    "expected_component_weight",
+    "expected_departure_time",
+    "inspection_location_id",
+    "installation_time",
+    "installed_component_serial_number",
+    "maintenance_record_id",
+    "physical_condition_observation",
+    "tail_number"
+  ],
+  "benchmark": "Amazon SOP-Bench",
+  "configuration": "aircraft_inspection",
+  "evaluator_only_fields": [
+    "aircraft_ready",
+    "mechanical_inspection_result",
+    "electrical_inspection_result",
+    "component_incident_response",
+    "component_mismatch_response",
+    "cross_check_response",
+    "cross_check_reporting_response"
+  ],
+  "files": {
+    "audit_reserve/ids.json": {
+      "count": 12,
+      "sha256": "03994d6c4c95592a2279ca2f08190026f69f53411ba402dcd733bdd6557f26ce"
+    },
+    "audit_reserve/items.json": {
+      "count": 12,
+      "sha256": "a8ab18f34526a1a4c8626926f0dd40ab467c87dd001c27eb2f00af9aa0a852e7"
+    },
+    "harness_val/ids.json": {
+      "count": 10,
+      "sha256": "9f0cbf159309117af3b5366ad2105689ba0c7f1e770d98a0f8dfe8786788a483"
+    },
+    "harness_val/items.json": {
+      "count": 10,
+      "sha256": "82729c87f2105d2fd0703b57f3bed38f134e0b7a0f2dfa10e0077894c66057a6"
+    },
+    "method_val/ids.json": {
+      "count": 10,
+      "sha256": "e6aad46ea979d9b96fa634e29f55584ef80097817914a07393a449768c01e7dc"
+    },
+    "method_val/items.json": {
+      "count": 10,
+      "sha256": "c10ef02ce82ba7fdee8ebc842a8370c8fd94af3f583c722356b2506fdc63a56d"
+    },
+    "test/ids.json": {
+      "count": 50,
+      "sha256": "e1396de36ad68ca1b3f9fd8eb89b099a51c7cea9d3554a97aac3e5367b4a9b7d"
+    },
+    "test/items.json": {
+      "count": 50,
+      "sha256": "2cc4674ae207d238d012b1c02c10d6ae65fefd82e4b4baaa0e853b5731d5d134"
+    },
+    "train/ids.json": {
+      "count": 30,
+      "sha256": "95e4c543f9343174a7987f5dd6eef6e357ea4bcf1ca8a812ddf327a31e91af00"
+    },
+    "train/items.json": {
+      "count": 30,
+      "sha256": "4f05a9b7f8b86d6d661c290177f5d7879f181a42730c072ac56f66b1014bc003"
+    }
+  },
+  "official_split_note": "The official release is test-only; these are project-defined roles.",
+  "partitions": {
+    "audit_reserve": 12,
+    "harness_val": 10,
+    "method_val": 10,
+    "test": 50,
+    "train": 30
+  },
+  "schema_version": 1,
+  "source": {
+    "file": "test_set_with_outputs.csv",
+    "official_repository_revision": "2fdce4c57e6b02b725d5437ec079c142cffd8e07",
+    "row_count": 112,
+    "sha256": "20646ee23b8c09a93945eeac0a47bc851bd32564bbf9584ab805e26d3367d0f2",
+    "url": "https://huggingface.co/datasets/amazon/sop-bench"
+  },
+  "split_seed": 42
+}

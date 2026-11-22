@@ -1,0 +1,55 @@
+{
+  "version": "e03-fixed-baseline-supplement-v1",
+  "date": "2026-09-09",
+  "scope": "User-requested named fixed controls added after reviewing E03; retain all original E03 results and fitted routers",
+  "source": "Frozen E03 action manifest, core and cross-skill records, and saved policy predictions; no candidate expansion",
+  "repeats": [1, 2, 3],
+  "bootstrap_samples": 2000,
+  "bootstrap_seed": 42,
+  "tie_atol": 1e-12,
+  "models": "Report every available model separately; do not select a model using validation quality",
+  "policies": {
+    "simple_fixed": {
+      "harness": "H1", "skill": "no_skill",
+      "main_budget": "Default", "sweep_budget": "Medium",
+      "selection": "Predeclared fixed recipe for each model; no quality-based selection"
+    },
+    "simple_fixed_low_budget": {
+      "harness": "H1", "skill": "no_skill", "budget": "Low",
+      "available_scope": "qwen_budget",
+      "selection": "Predeclared low-budget sensitivity; other scopes unavailable, no Default substitution"
+    },
+    "always_hybrid": {
+      "harness": "H2", "skill": "skillopt",
+      "main_budget": "Default", "sweep_budget": "Medium",
+      "selection": "Use the same frozen SkillOpt plus H2 recipe for every task of the benchmark; report each model"
+    },
+    "always_hybrid_max_budget": {
+      "harness": "H2", "skill": "skillopt", "budget": "High",
+      "available_scope": "qwen_budget",
+      "selection": "Maximum declared sweep cap; does not imply highest observed token usage, quality, or monetary cost"
+    },
+    "max_train_observed_tokens_fixed": {
+      "scope": "One fixed action over all actions in each portfolio",
+      "selection": "Maximum training mean observed returned target input+output tokens; ties within 1e-12 resolve by action ID",
+      "required_coverage": "Every training task/action/repeat has a finite nonnegative observed token measurement; otherwise unavailable for the entire portfolio",
+      "fallback": "none; never substitute calls, dollars, missing-as-zero, or validation resource maxima"
+    }
+  },
+  "existing_policies": ["best_fixed", "uniform_random", "additive", "joint", "joint_df_matched"],
+  "existing_reference": "kappa=2 repeat-crossfit diagnostic uses other repeats' labels; not an executable task-only baseline",
+  "paired_comparisons": ["best_fixed", "additive", "joint", "joint_df_matched"],
+  "comparison_direction": "existing policy minus added fixed baseline on the same validation tasks",
+  "features": "No features for added fixed recipes; original Additive/Joint still use pre-execution legal task text only",
+  "forbidden_selection_inputs": ["validation quality", "validation token usage", "test outcomes", "current-task trajectory", "current-task hidden correctness"],
+  "quality": "Benchmark native score; mean of the three historical repeats before task/group uncertainty",
+  "resource_missingness": "All required measurements must exist for each reported aggregate resource; otherwise null with missing counts; retain every quality task",
+  "historical_limits": [
+    "Default is never replaced by sweep Medium, Low or High",
+    "Budget caps jointly vary tokens, turns and timeout; actual spend can be below the cap",
+    "Model/provider configurations differ; no maximum-dollar-cost policy can be established from these artifacts",
+    "LiveMath historical H2 and newer H1 runtime equivalence remains incomplete",
+    "Development extension after observing E03; no preregistration or fresh locked-test claim"
+  ],
+  "runtime": {"target_model_calls": 0, "gpu_count": 0, "OPENBLAS_NUM_THREADS": 1, "OMP_NUM_THREADS": 1}
+}

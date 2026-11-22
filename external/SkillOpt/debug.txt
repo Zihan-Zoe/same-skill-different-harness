@@ -1,0 +1,52 @@
+SOURCE DATA LOCATION
+Row 5, Col C: HDD
+Row 5, Col D: SPD
+Row 5, Col E: FFI
+Row 5, Col F: ADW
+Row 5, Col G: HDW
+Row 5, Col H: LAD
+Row 5, Col I: TWC
+Row 5, Col M: TWC
+Row 5, Col N: LAD
+Row 5, Col O: HDW
+Row 5, Col P: ADW
+Row 5, Col Q: FFI
+Row 5, Col R: SPD
+Row 5, Col S: HDD
+
+SOURCE DATA VALUES (rows 6-15):
+A6: Brand
+B6: Persil
+E6: 2005
+K6: Brand
+L6: Persil
+B7: Bref
+C7: 730
+H7: 4575
+L7: Silan
+B8: Cif
+C8: 3772
+H8: 3867
+I8: 3121
+L8: Pur
+B9: Clin
+I9: 2269
+L9: Bref
+B10: Coccolino
+E10: 678
+L10: Bloo
+B11: Domestos
+C11: 25
+H11: 8416
+L11: Clin
+B12: Finish
+F12: 7647
+B13: Jar
+F13: 5922
+G13: 2903
+B14: Lenor
+E14: 7636
+B15: Pur
+G15: 8913
+
+DESTINATION CURRENT VALUES (M6:S11):

@@ -1,0 +1,10 @@
+{
+  "backend": "bedrock",
+  "model_id": "us.openai.gpt-5.6-sol",
+  "temperature_supported": false,
+  "seed_supported": false,
+  "region": "us-east-1",
+  "suggested_port": 9302,
+  "api_key_env": "BUDGET_API_KEY",
+  "base_url_env": "BUDGET_API_BASE_URL"
+}

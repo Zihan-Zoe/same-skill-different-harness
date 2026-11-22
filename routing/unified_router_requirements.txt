@@ -1,0 +1,3 @@
+# Additional dependency for source-only Adaptive Router L-BFGS optimization.
+# Install with: uv pip install -r paper_router/code/unified_router_requirements.txt
+scipy==1.15.3

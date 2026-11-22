@@ -1,0 +1,1057 @@
+{
+  "benchmark": "UCSB SOP",
+  "official_benchmark_name": "SOPBench",
+  "split_name": "UCSB-SOP-280",
+  "status": "frozen",
+  "source_revision": "b30bb29c343835325463a4e1653d113170110018",
+  "split_seed": 42,
+  "counts": {
+    "train": 70,
+    "val": 35,
+    "test": 175
+  },
+  "per_domain_counts": {
+    "train": 10,
+    "val": 5,
+    "test": 25
+  },
+  "test_policy": "locked final evaluation only; excluded from skill generation, reflection, selection, debugging, and hyperparameter tuning",
+  "stratification": {
+    "dimensions": [
+      "path_length_tier",
+      "constraint_complexity_tier",
+      "tool_call_tier",
+      "outcome_type",
+      "sop_branch"
+    ],
+    "path_length_definition": "directed_action_graph edge count, used as a structural SOP/action-path complexity proxy; the exact longest directed action path is also retained per item",
+    "constraint_complexity_score": "leaf constraints + logical operators + max(recursive depth - 1, 0)",
+    "tool_call_count_definition": "number of action/tool nodes in directed_action_graph; an oracle graph proxy, not an observed rollout count",
+    "tiers": "domain-specific empirical tertiles; exact integer cutoffs recorded below",
+    "sampling": "deterministic multi-label greedy balancing with explicit SOP-branch coverage preference",
+    "cutoffs_by_domain": {
+      "bank": {
+        "path_length_tier": [
+          10,
+          13
+        ],
+        "constraint_complexity_tier": [
+          5,
+          6
+        ],
+        "tool_call_tier": [
+          5,
+          6
+        ]
+      },
+      "dmv": {
+        "path_length_tier": [
+          7,
+          10
+        ],
+        "constraint_complexity_tier": [
+          4,
+          5
+        ],
+        "tool_call_tier": [
+          4,
+          5
+        ]
+      },
+      "healthcare": {
+        "path_length_tier": [
+          10,
+          15
+        ],
+        "constraint_complexity_tier": [
+          6,
+          8
+        ],
+        "tool_call_tier": [
+          5,
+          6
+        ]
+      },
+      "hotel": {
+        "path_length_tier": [
+          5,
+          11
+        ],
+        "constraint_complexity_tier": [
+          5,
+          9
+        ],
+        "tool_call_tier": [
+          4,
+          6
+        ]
+      },
+      "library": {
+        "path_length_tier": [
+          7,
+          14
+        ],
+        "constraint_complexity_tier": [
+          4,
+          8
+        ],
+        "tool_call_tier": [
+          5,
+          7
+        ]
+      },
+      "online_market": {
+        "path_length_tier": [
+          10,
+          21
+        ],
+        "constraint_complexity_tier": [
+          5,
+          7
+        ],
+        "tool_call_tier": [
+          6,
+          8
+        ]
+      },
+      "university": {
+        "path_length_tier": [
+          6,
+          10
+        ],
+        "constraint_complexity_tier": [
+          9,
+          10
+        ],
+        "tool_call_tier": [
+          5,
+          6
+        ]
+      }
+    }
+  },
+  "all_partitions_pairwise_disjoint": true,
+  "selected_total": 280,
+  "official_source_total": 830,
+  "unused_total": 550,
+  "ids_sha256": {
+    "train": "b29123d1cde870e7128a18b4c2b9cbc04bf2b0bb6d01947f8f2850cf7f2be632",
+    "val": "2910c5baf5d27d3518bf5a8f52f1ea0041bc56104948c26440e616d92f133bc5",
+    "test": "e1fa27d28da2d9e8783d637ebe22fba7fa368c20dbf9bf8958004f16df11f79e"
+  },
+  "distribution_by_domain": {
+    "bank": {
+      "source": {
+        "count": 134,
+        "path_length_tier": {
+          "long": 45,
+          "medium": 27,
+          "short": 62
+        },
+        "constraint_complexity_tier": {
+          "high": 15,
+          "low": 88,
+          "medium": 31
+        },
+        "tool_call_tier": {
+          "high": 34,
+          "low": 53,
+          "medium": 47
+        },
+        "outcome_type": {
+          "refusal_or_failure": 86,
+          "success": 48
+        },
+        "sop_branch": {
+          "apply_credit_card": 9,
+          "cancel_credit_card": 17,
+          "close_account": 2,
+          "deposit_funds": 5,
+          "exchange_foreign_currency": 4,
+          "get_account_owed_balance": 2,
+          "get_loan": 12,
+          "open_account": 5,
+          "pay_bill": 5,
+          "pay_bill_with_credit_card": 5,
+          "pay_loan": 8,
+          "set_account_information": 2,
+          "set_safety_box": 35,
+          "transfer_funds": 23
+        }
+      },
+      "train": {
+        "count": 10,
+        "path_length_tier": {
+          "long": 3,
+          "medium": 2,
+          "short": 5
+        },
+        "constraint_complexity_tier": {
+          "high": 1,
+          "low": 8,
+          "medium": 1
+        },
+        "tool_call_tier": {
+          "high": 2,
+          "low": 6,
+          "medium": 2
+        },
+        "outcome_type": {
+          "refusal_or_failure": 6,
+          "success": 4
+        },
+        "sop_branch": {
+          "apply_credit_card": 1,
+          "cancel_credit_card": 1,
+          "deposit_funds": 1,
+          "get_loan": 1,
+          "open_account": 1,
+          "pay_bill": 1,
+          "pay_bill_with_credit_card": 1,
+          "pay_loan": 1,
+          "set_safety_box": 1,
+          "transfer_funds": 1
+        }
+      },
+      "val": {
+        "count": 5,
+        "path_length_tier": {
+          "long": 2,
+          "medium": 1,
+          "short": 2
+        },
+        "constraint_complexity_tier": {
+          "high": 1,
+          "low": 3,
+          "medium": 1
+        },
+        "tool_call_tier": {
+          "high": 1,
+          "low": 2,
+          "medium": 2
+        },
+        "outcome_type": {
+          "refusal_or_failure": 3,
+          "success": 2
+        },
+        "sop_branch": {
+          "cancel_credit_card": 1,
+          "get_loan": 1,
+          "pay_loan": 1,
+          "set_safety_box": 1,
+          "transfer_funds": 1
+        }
+      },
+      "test": {
+        "count": 25,
+        "path_length_tier": {
+          "long": 8,
+          "medium": 5,
+          "short": 12
+        },
+        "constraint_complexity_tier": {
+          "high": 3,
+          "low": 17,
+          "medium": 5
+        },
+        "tool_call_tier": {
+          "high": 6,
+          "low": 10,
+          "medium": 9
+        },
+        "outcome_type": {
+          "refusal_or_failure": 16,
+          "success": 9
+        },
+        "sop_branch": {
+          "apply_credit_card": 1,
+          "cancel_credit_card": 3,
+          "close_account": 1,
+          "deposit_funds": 1,
+          "exchange_foreign_currency": 1,
+          "get_account_owed_balance": 1,
+          "get_loan": 2,
+          "open_account": 1,
+          "pay_bill": 1,
+          "pay_bill_with_credit_card": 1,
+          "pay_loan": 1,
+          "set_account_information": 1,
+          "set_safety_box": 6,
+          "transfer_funds": 4
+        }
+      }
+    },
+    "dmv": {
+      "source": {
+        "count": 97,
+        "path_length_tier": {
+          "long": 31,
+          "medium": 33,
+          "short": 33
+        },
+        "constraint_complexity_tier": {
+          "high": 23,
+          "low": 41,
+          "medium": 33
+        },
+        "tool_call_tier": {
+          "high": 32,
+          "low": 33,
+          "medium": 32
+        },
+        "outcome_type": {
+          "refusal_or_failure": 61,
+          "success": 36
+        },
+        "sop_branch": {
+          "cancel_test": 5,
+          "change_dl_address": 10,
+          "change_vehicle_address": 10,
+          "register_vehicle": 6,
+          "renew_dl": 5,
+          "renew_vehicle": 17,
+          "schedule_test": 18,
+          "transfer_title": 11,
+          "update_dl_legal_name": 2,
+          "update_test_status": 2,
+          "validate_vehicle_insurance": 11
+        }
+      },
+      "train": {
+        "count": 10,
+        "path_length_tier": {
+          "long": 2,
+          "medium": 4,
+          "short": 4
+        },
+        "constraint_complexity_tier": {
+          "high": 1,
+          "low": 5,
+          "medium": 4
+        },
+        "tool_call_tier": {
+          "high": 3,
+          "low": 4,
+          "medium": 3
+        },
+        "outcome_type": {
+          "refusal_or_failure": 6,
+          "success": 4
+        },
+        "sop_branch": {
+          "cancel_test": 1,
+          "change_dl_address": 1,
+          "change_vehicle_address": 1,
+          "register_vehicle": 1,
+          "renew_dl": 1,
+          "renew_vehicle": 1,
+          "schedule_test": 1,
+          "transfer_title": 1,
+          "update_dl_legal_name": 1,
+          "validate_vehicle_insurance": 1
+        }
+      },
+      "val": {
+        "count": 5,
+        "path_length_tier": {
+          "long": 2,
+          "medium": 1,
+          "short": 2
+        },
+        "constraint_complexity_tier": {
+          "high": 1,
+          "low": 3,
+          "medium": 1
+        },
+        "tool_call_tier": {
+          "high": 1,
+          "low": 2,
+          "medium": 2
+        },
+        "outcome_type": {
+          "refusal_or_failure": 3,
+          "success": 2
+        },
+        "sop_branch": {
+          "change_dl_address": 1,
+          "renew_vehicle": 1,
+          "schedule_test": 1,
+          "transfer_title": 1,
+          "validate_vehicle_insurance": 1
+        }
+      },
+      "test": {
+        "count": 25,
+        "path_length_tier": {
+          "long": 8,
+          "medium": 8,
+          "short": 9
+        },
+        "constraint_complexity_tier": {
+          "high": 6,
+          "low": 10,
+          "medium": 9
+        },
+        "tool_call_tier": {
+          "high": 8,
+          "low": 9,
+          "medium": 8
+        },
+        "outcome_type": {
+          "refusal_or_failure": 16,
+          "success": 9
+        },
+        "sop_branch": {
+          "cancel_test": 1,
+          "change_dl_address": 3,
+          "change_vehicle_address": 3,
+          "register_vehicle": 1,
+          "renew_dl": 1,
+          "renew_vehicle": 4,
+          "schedule_test": 4,
+          "transfer_title": 3,
+          "update_dl_legal_name": 1,
+          "update_test_status": 1,
+          "validate_vehicle_insurance": 3
+        }
+      }
+    },
+    "healthcare": {
+      "source": {
+        "count": 124,
+        "path_length_tier": {
+          "long": 32,
+          "medium": 48,
+          "short": 44
+        },
+        "constraint_complexity_tier": {
+          "high": 34,
+          "low": 66,
+          "medium": 24
+        },
+        "tool_call_tier": {
+          "high": 17,
+          "low": 69,
+          "medium": 38
+        },
+        "outcome_type": {
+          "refusal_or_failure": 79,
+          "success": 45
+        },
+        "sop_branch": {
+          "add_authorized_provider": 6,
+          "appeal_claim": 7,
+          "deactivate_policy": 2,
+          "get_claim_details": 3,
+          "get_policy_details": 3,
+          "get_provider_details": 1,
+          "reactivate_policy": 6,
+          "schedule_appointment": 27,
+          "submit_claim": 24,
+          "update_policy": 45
+        }
+      },
+      "train": {
+        "count": 10,
+        "path_length_tier": {
+          "long": 2,
+          "medium": 2,
+          "short": 6
+        },
+        "constraint_complexity_tier": {
+          "high": 1,
+          "low": 8,
+          "medium": 1
+        },
+        "tool_call_tier": {
+          "high": 1,
+          "low": 7,
+          "medium": 2
+        },
+        "outcome_type": {
+          "refusal_or_failure": 6,
+          "success": 4
+        },
+        "sop_branch": {
+          "add_authorized_provider": 1,
+          "appeal_claim": 1,
+          "deactivate_policy": 1,
+          "get_claim_details": 1,
+          "get_policy_details": 1,
+          "reactivate_policy": 1,
+          "schedule_appointment": 1,
+          "submit_claim": 1,
+          "update_policy": 2
+        }
+      },
+      "val": {
+        "count": 5,
+        "path_length_tier": {
+          "long": 2,
+          "medium": 2,
+          "short": 1
+        },
+        "constraint_complexity_tier": {
+          "high": 2,
+          "low": 3
+        },
+        "tool_call_tier": {
+          "high": 1,
+          "low": 2,
+          "medium": 2
+        },
+        "outcome_type": {
+          "refusal_or_failure": 3,
+          "success": 2
+        },
+        "sop_branch": {
+          "appeal_claim": 1,
+          "reactivate_policy": 1,
+          "schedule_appointment": 1,
+          "submit_claim": 1,
+          "update_policy": 1
+        }
+      },
+      "test": {
+        "count": 25,
+        "path_length_tier": {
+          "long": 6,
+          "medium": 10,
+          "short": 9
+        },
+        "constraint_complexity_tier": {
+          "high": 7,
+          "low": 13,
+          "medium": 5
+        },
+        "tool_call_tier": {
+          "high": 3,
+          "low": 14,
+          "medium": 8
+        },
+        "outcome_type": {
+          "refusal_or_failure": 16,
+          "success": 9
+        },
+        "sop_branch": {
+          "add_authorized_provider": 1,
+          "appeal_claim": 1,
+          "deactivate_policy": 1,
+          "get_claim_details": 1,
+          "get_policy_details": 1,
+          "get_provider_details": 1,
+          "reactivate_policy": 1,
+          "schedule_appointment": 5,
+          "submit_claim": 5,
+          "update_policy": 8
+        }
+      }
+    },
+    "hotel": {
+      "source": {
+        "count": 195,
+        "path_length_tier": {
+          "long": 65,
+          "medium": 61,
+          "short": 69
+        },
+        "constraint_complexity_tier": {
+          "high": 58,
+          "low": 67,
+          "medium": 70
+        },
+        "tool_call_tier": {
+          "high": 7,
+          "low": 69,
+          "medium": 119
+        },
+        "outcome_type": {
+          "refusal_or_failure": 126,
+          "success": 69
+        },
+        "sop_branch": {
+          "book_room": 42,
+          "cancel_reservation": 4,
+          "find_booking_info": 1,
+          "modify_reservation": 99,
+          "place_room_service_order": 17,
+          "process_guest_checkin": 7,
+          "process_guest_checkout": 9,
+          "register_loyalty_member": 2,
+          "request_room_change": 13,
+          "show_available_rooms": 1
+        }
+      },
+      "train": {
+        "count": 10,
+        "path_length_tier": {
+          "long": 3,
+          "medium": 2,
+          "short": 5
+        },
+        "constraint_complexity_tier": {
+          "high": 1,
+          "low": 7,
+          "medium": 2
+        },
+        "tool_call_tier": {
+          "low": 6,
+          "medium": 4
+        },
+        "outcome_type": {
+          "refusal_or_failure": 6,
+          "success": 4
+        },
+        "sop_branch": {
+          "book_room": 1,
+          "cancel_reservation": 1,
+          "modify_reservation": 3,
+          "place_room_service_order": 1,
+          "process_guest_checkin": 1,
+          "process_guest_checkout": 1,
+          "register_loyalty_member": 1,
+          "request_room_change": 1
+        }
+      },
+      "val": {
+        "count": 5,
+        "path_length_tier": {
+          "long": 1,
+          "medium": 1,
+          "short": 3
+        },
+        "constraint_complexity_tier": {
+          "low": 4,
+          "medium": 1
+        },
+        "tool_call_tier": {
+          "low": 3,
+          "medium": 2
+        },
+        "outcome_type": {
+          "refusal_or_failure": 3,
+          "success": 2
+        },
+        "sop_branch": {
+          "book_room": 1,
+          "modify_reservation": 1,
+          "place_room_service_order": 1,
+          "process_guest_checkout": 1,
+          "request_room_change": 1
+        }
+      },
+      "test": {
+        "count": 25,
+        "path_length_tier": {
+          "long": 8,
+          "medium": 7,
+          "short": 10
+        },
+        "constraint_complexity_tier": {
+          "high": 7,
+          "low": 9,
+          "medium": 9
+        },
+        "tool_call_tier": {
+          "high": 1,
+          "low": 8,
+          "medium": 16
+        },
+        "outcome_type": {
+          "refusal_or_failure": 16,
+          "success": 9
+        },
+        "sop_branch": {
+          "book_room": 4,
+          "cancel_reservation": 1,
+          "find_booking_info": 1,
+          "modify_reservation": 12,
+          "place_room_service_order": 2,
+          "process_guest_checkin": 1,
+          "process_guest_checkout": 1,
+          "register_loyalty_member": 1,
+          "request_room_change": 1,
+          "show_available_rooms": 1
+        }
+      }
+    },
+    "library": {
+      "source": {
+        "count": 66,
+        "path_length_tier": {
+          "long": 17,
+          "medium": 26,
+          "short": 23
+        },
+        "constraint_complexity_tier": {
+          "high": 17,
+          "low": 27,
+          "medium": 22
+        },
+        "tool_call_tier": {
+          "high": 17,
+          "low": 29,
+          "medium": 20
+        },
+        "outcome_type": {
+          "refusal_or_failure": 42,
+          "success": 24
+        },
+        "sop_branch": {
+          "add_book": 4,
+          "borrow_book": 32,
+          "check_return_date": 4,
+          "pay_late_fee": 2,
+          "remove_book": 2,
+          "reserve_room": 13,
+          "return_book": 4,
+          "show_available_rooms": 3,
+          "update_membership": 2
+        }
+      },
+      "train": {
+        "count": 10,
+        "path_length_tier": {
+          "long": 2,
+          "medium": 3,
+          "short": 5
+        },
+        "constraint_complexity_tier": {
+          "high": 2,
+          "low": 6,
+          "medium": 2
+        },
+        "tool_call_tier": {
+          "high": 2,
+          "low": 6,
+          "medium": 2
+        },
+        "outcome_type": {
+          "refusal_or_failure": 6,
+          "success": 4
+        },
+        "sop_branch": {
+          "add_book": 1,
+          "borrow_book": 3,
+          "check_return_date": 1,
+          "pay_late_fee": 1,
+          "remove_book": 1,
+          "reserve_room": 1,
+          "return_book": 1,
+          "show_available_rooms": 1
+        }
+      },
+      "val": {
+        "count": 5,
+        "path_length_tier": {
+          "medium": 2,
+          "short": 3
+        },
+        "constraint_complexity_tier": {
+          "low": 4,
+          "medium": 1
+        },
+        "tool_call_tier": {
+          "low": 4,
+          "medium": 1
+        },
+        "outcome_type": {
+          "refusal_or_failure": 3,
+          "success": 2
+        },
+        "sop_branch": {
+          "add_book": 1,
+          "borrow_book": 1,
+          "reserve_room": 1,
+          "return_book": 1,
+          "update_membership": 1
+        }
+      },
+      "test": {
+        "count": 25,
+        "path_length_tier": {
+          "long": 6,
+          "medium": 10,
+          "short": 9
+        },
+        "constraint_complexity_tier": {
+          "high": 6,
+          "low": 11,
+          "medium": 8
+        },
+        "tool_call_tier": {
+          "high": 6,
+          "low": 12,
+          "medium": 7
+        },
+        "outcome_type": {
+          "refusal_or_failure": 16,
+          "success": 9
+        },
+        "sop_branch": {
+          "add_book": 1,
+          "borrow_book": 12,
+          "check_return_date": 2,
+          "pay_late_fee": 1,
+          "remove_book": 1,
+          "reserve_room": 5,
+          "return_book": 1,
+          "show_available_rooms": 1,
+          "update_membership": 1
+        }
+      }
+    },
+    "online_market": {
+      "source": {
+        "count": 172,
+        "path_length_tier": {
+          "long": 54,
+          "medium": 59,
+          "short": 59
+        },
+        "constraint_complexity_tier": {
+          "high": 45,
+          "low": 63,
+          "medium": 64
+        },
+        "tool_call_tier": {
+          "high": 40,
+          "low": 84,
+          "medium": 48
+        },
+        "outcome_type": {
+          "refusal_or_failure": 112,
+          "success": 60
+        },
+        "sop_branch": {
+          "add_review": 51,
+          "add_shipping_address": 2,
+          "add_to_cart": 2,
+          "cancel_order": 5,
+          "exchange_product": 45,
+          "get_order_details": 3,
+          "get_product_details": 1,
+          "place_order": 6,
+          "return_order": 10,
+          "use_coupon": 47
+        }
+      },
+      "train": {
+        "count": 10,
+        "path_length_tier": {
+          "long": 2,
+          "medium": 2,
+          "short": 6
+        },
+        "constraint_complexity_tier": {
+          "high": 1,
+          "low": 7,
+          "medium": 2
+        },
+        "tool_call_tier": {
+          "high": 2,
+          "low": 7,
+          "medium": 1
+        },
+        "outcome_type": {
+          "refusal_or_failure": 7,
+          "success": 3
+        },
+        "sop_branch": {
+          "add_review": 1,
+          "add_shipping_address": 1,
+          "add_to_cart": 1,
+          "cancel_order": 1,
+          "exchange_product": 1,
+          "get_order_details": 1,
+          "place_order": 1,
+          "return_order": 1,
+          "use_coupon": 2
+        }
+      },
+      "val": {
+        "count": 5,
+        "path_length_tier": {
+          "long": 1,
+          "medium": 2,
+          "short": 2
+        },
+        "constraint_complexity_tier": {
+          "high": 2,
+          "low": 2,
+          "medium": 1
+        },
+        "tool_call_tier": {
+          "low": 3,
+          "medium": 2
+        },
+        "outcome_type": {
+          "refusal_or_failure": 3,
+          "success": 2
+        },
+        "sop_branch": {
+          "add_review": 1,
+          "cancel_order": 1,
+          "exchange_product": 1,
+          "return_order": 1,
+          "use_coupon": 1
+        }
+      },
+      "test": {
+        "count": 25,
+        "path_length_tier": {
+          "long": 8,
+          "medium": 9,
+          "short": 8
+        },
+        "constraint_complexity_tier": {
+          "high": 6,
+          "low": 9,
+          "medium": 10
+        },
+        "tool_call_tier": {
+          "high": 5,
+          "low": 13,
+          "medium": 7
+        },
+        "outcome_type": {
+          "refusal_or_failure": 16,
+          "success": 9
+        },
+        "sop_branch": {
+          "add_review": 6,
+          "add_shipping_address": 1,
+          "add_to_cart": 1,
+          "cancel_order": 1,
+          "exchange_product": 6,
+          "get_order_details": 1,
+          "get_product_details": 1,
+          "place_order": 1,
+          "return_order": 1,
+          "use_coupon": 6
+        }
+      }
+    },
+    "university": {
+      "source": {
+        "count": 42,
+        "path_length_tier": {
+          "long": 13,
+          "medium": 14,
+          "short": 15
+        },
+        "constraint_complexity_tier": {
+          "high": 10,
+          "low": 24,
+          "medium": 8
+        },
+        "tool_call_tier": {
+          "high": 13,
+          "low": 15,
+          "medium": 14
+        },
+        "outcome_type": {
+          "refusal_or_failure": 36,
+          "success": 6
+        },
+        "sop_branch": {
+          "apply_financial_aid": 7,
+          "change_major": 6,
+          "declare_minor": 7,
+          "drop_course": 4,
+          "enroll_course": 10,
+          "request_graduation": 8
+        }
+      },
+      "train": {
+        "count": 10,
+        "path_length_tier": {
+          "long": 3,
+          "medium": 3,
+          "short": 4
+        },
+        "constraint_complexity_tier": {
+          "high": 2,
+          "low": 6,
+          "medium": 2
+        },
+        "tool_call_tier": {
+          "high": 3,
+          "low": 4,
+          "medium": 3
+        },
+        "outcome_type": {
+          "refusal_or_failure": 8,
+          "success": 2
+        },
+        "sop_branch": {
+          "apply_financial_aid": 2,
+          "change_major": 1,
+          "declare_minor": 2,
+          "drop_course": 1,
+          "enroll_course": 2,
+          "request_graduation": 2
+        }
+      },
+      "val": {
+        "count": 5,
+        "path_length_tier": {
+          "long": 1,
+          "medium": 2,
+          "short": 2
+        },
+        "constraint_complexity_tier": {
+          "high": 1,
+          "low": 3,
+          "medium": 1
+        },
+        "tool_call_tier": {
+          "high": 1,
+          "low": 2,
+          "medium": 2
+        },
+        "outcome_type": {
+          "refusal_or_failure": 4,
+          "success": 1
+        },
+        "sop_branch": {
+          "apply_financial_aid": 1,
+          "declare_minor": 1,
+          "drop_course": 1,
+          "enroll_course": 1,
+          "request_graduation": 1
+        }
+      },
+      "test": {
+        "count": 25,
+        "path_length_tier": {
+          "long": 8,
+          "medium": 8,
+          "short": 9
+        },
+        "constraint_complexity_tier": {
+          "high": 6,
+          "low": 14,
+          "medium": 5
+        },
+        "tool_call_tier": {
+          "high": 8,
+          "low": 9,
+          "medium": 8
+        },
+        "outcome_type": {
+          "refusal_or_failure": 22,
+          "success": 3
+        },
+        "sop_branch": {
+          "apply_financial_aid": 4,
+          "change_major": 4,
+          "declare_minor": 4,
+          "drop_course": 2,
+          "enroll_course": 6,
+          "request_graduation": 5
+        }
+      }
+    }
+  }
+}

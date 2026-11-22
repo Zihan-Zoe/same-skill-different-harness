@@ -1,0 +1,4 @@
+scripts
+skillopt
+skillopt-assets
+skillopt_webui

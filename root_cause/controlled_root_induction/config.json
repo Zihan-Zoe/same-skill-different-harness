@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "experiment": "execution_tool_root_induction_pilot_v2",
+  "status": "frozen_before_outcomes",
+  "root": "execution_tool",
+  "source_model": "Qwen/Qwen3.5-9B",
+  "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "skill": "no_skill",
+  "temperature": 0.0,
+  "top_p": 1.0,
+  "max_tokens": 16384,
+  "enable_thinking": false,
+  "request_seed": 42,
+  "split_seed": 42,
+  "bootstrap_seed": 42,
+  "bootstrap_replicates": 2000,
+  "task_limit_per_benchmark": 15,
+  "test_access": false,
+  "conditions": [
+    {
+      "name": "unperturbed_aa_1",
+      "inject_fault": false,
+      "feedback": "native",
+      "role": "A/A reference 1"
+    },
+    {
+      "name": "unperturbed_aa_2",
+      "inject_fault": false,
+      "feedback": "native",
+      "role": "A/A reference 2"
+    },
+    {
+      "name": "injected_generic_retry",
+      "inject_fault": true,
+      "feedback": "generic",
+      "role": "overhead-matched non-diagnostic retry control"
+    },
+    {
+      "name": "injected_targeted_h2",
+      "inject_fault": true,
+      "feedback": "actionable",
+      "role": "targeted execution feedback and bounded retry"
+    }
+  ],
+  "benchmarks": {
+    "amazon_sop": {
+      "adapter": "amazon",
+      "split_paths": [
+        "data/amazon_sop_aircraft_train30_methodval10_harnessval10_test50/harness_val/items.json",
+        "data/amazon_sop_aircraft_train30_methodval10_harnessval10_test50/audit_reserve/items.json"
+      ],
+      "primary_metric": "success"
+    },
+    "hotpot_fullwiki": {
+      "adapter": "hotpot",
+      "split_paths": [
+        "data/hotpotqa_paper1_train70_methodval20_harnessval15_test300/fullwiki/harness_val/items.json"
+      ],
+      "primary_metric": "exact_match"
+    },
+    "ucsb_sop": {
+      "adapter": "ucsb",
+      "split_paths": [
+        "data/ucsb_sop280_methodval20_harnessval15_split/harness_val/items.json"
+      ],
+      "primary_metric": "success"
+    }
+  },
+  "eligibility": "unperturbed_aa_1 primary metric equals 1",
+  "primary_contrast": "injected_targeted_h2 minus injected_generic_retry",
+  "noise_floor": "unperturbed_aa_2 minus unperturbed_aa_1",
+  "induction_fidelity_gate": 0.8,
+  "earlier_competing_root_ceiling": 0.1,
+  "equivalence_band_performance_points": 5.0,
+  "locked_full_experiment_min_tasks_per_benchmark_root": 50,
+  "notes": [
+    "This is a source-side manipulation-check pilot, not the locked full experiment.",
+    "Every task is crossed with every condition; deterministic seed 42 shuffles execution order only.",
+    "The injected event fails the first otherwise valid tool execution once and never commits state.",
+    "Generic and actionable conditions retain the same turn/action ceilings and one injected event.",
+    "For UCSB only, the official scorer excludes the synthetic non-committing call while retaining every model-generated action; raw model-visible trajectories remain intact.",
+    "Pilot v1 is retained as a calibration run because its UCSB scorer counted the synthetic action and made successful recovery structurally impossible."
+  ]
+}

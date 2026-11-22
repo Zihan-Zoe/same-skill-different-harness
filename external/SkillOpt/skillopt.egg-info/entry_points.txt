@@ -1,0 +1,3 @@
+[console_scripts]
+skillopt-eval = scripts.eval_only:main
+skillopt-train = scripts.train:main

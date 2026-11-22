@@ -1,0 +1,9 @@
+{
+  "provider": "aws_bedrock",
+  "model_id": "us.anthropic.claude-sonnet-5",
+  "api": "bedrock_converse",
+  "api_version_or_revision": "us.anthropic.claude-sonnet-5 (inference profile, snapshot as served 2026-09-01)",
+  "region": "us-west-2",
+  "credentials_included": false,
+  "notes": "temperature and top_p rejected by this model and omitted by the bridge; no seed support"
+}

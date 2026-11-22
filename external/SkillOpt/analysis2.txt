@@ -1,0 +1,51 @@
+# Source categories (row 5, cols C-J)
+C5 = 'HDD'
+D5 = 'SPD'
+E5 = 'FFI'
+F5 = 'ADW'
+G5 = 'HDW'
+H5 = 'LAD'
+I5 = 'TWC'
+
+# Destination categories (row 5, cols M-S)
+M5 = 'TWC'
+N5 = 'LAD'
+O5 = 'HDW'
+P5 = 'ADW'
+Q5 = 'FFI'
+R5 = 'SPD'
+S5 = 'HDD'
+
+# Source data (rows 6-11, cols C-J)
+E6 = 2005
+C7 = 730
+H7 = 4575
+C8 = 3772
+H8 = 3867
+I8 = 3121
+I9 = 2269
+E10 = 678
+C11 = 25
+H11 = 8416
+
+# Column B values (rows 5-15)
+B6 = 'Persil'
+B7 = 'Bref'
+B8 = 'Cif'
+B9 = 'Clin'
+B10 = 'Coccolino'
+B11 = 'Domestos'
+B12 = 'Finish'
+B13 = 'Jar'
+B14 = 'Lenor'
+B15 = 'Pur'
+
+# Column L values (rows 5-15)
+L6 = 'Persil'
+L7 = 'Silan'
+L8 = 'Pur'
+L9 = 'Bref'
+L10 = 'Bloo'
+L11 = 'Clin'
+
+# Column M-S values (rows 6-11) - BEFORE modification

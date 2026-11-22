@@ -1,0 +1,22 @@
+[
+  "bank:cancel_credit_card:014",
+  "bank:transfer_funds:010",
+  "bank:set_safety_box:004",
+  "dmv:change_dl_address:003",
+  "dmv:validate_vehicle_insurance:005",
+  "dmv:transfer_title:005",
+  "healthcare:submit_claim:019",
+  "healthcare:appeal_claim:002",
+  "healthcare:reactivate_policy:003",
+  "hotel:request_room_change:003",
+  "hotel:process_guest_checkout:000",
+  "hotel:modify_reservation:016",
+  "library:reserve_room:007",
+  "library:borrow_book:003",
+  "library:return_book:003",
+  "online_market:use_coupon:005",
+  "online_market:exchange_product:012",
+  "online_market:add_review:048",
+  "university:apply_financial_aid:003",
+  "university:enroll_course:006"
+]

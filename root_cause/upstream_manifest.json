@@ -1,0 +1,8 @@
+{
+  "name": "AgentRx",
+  "repository": "https://github.com/microsoft/AgentRx.git",
+  "commit": "7a18c79708e7671be15124460f4f7296107c2a55",
+  "local_path_from_repository_root": "external/agent_diagnostics/AgentRx",
+  "license": "MIT",
+  "usage": "Reference IR validator and method provenance; Paper 1 does not import the upstream taxonomy or require its Azure judge."
+}

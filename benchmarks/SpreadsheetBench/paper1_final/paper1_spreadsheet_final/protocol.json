@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "protocol": "paper1_spreadsheet_final_val16_qualified_v1",
+  "model": "Qwen/Qwen3.5-9B",
+  "generation_seed": 42,
+  "evaluation_seed": 42,
+  "repeats": [1, 2, 3],
+  "arms": ["no_skill", "direct_synthesis", "skillopt", "trace2skill"],
+  "harnesses": ["H0", "H1", "H2", "H3", "H4"],
+  "primary_harnesses": ["H0", "H1", "H2", "H3"],
+  "diagnostic_harnesses": ["H4"],
+  "task_count": 280,
+  "physical_conditions": 60,
+  "physical_task_executions": 16800,
+  "s1_policy": "import and hash-freeze existing artifacts only; never rerun evolution",
+  "fixed_package_all_tasks": true,
+  "retrieval": false,
+  "routing": false,
+  "s9_budget_sensitivity": {
+    "status": "diagnostic_only",
+    "harness": "H2",
+    "budgets": {
+      "Low": {"max_tokens": 4096, "max_turns": 3, "timeout_seconds": 120},
+      "Medium": {"max_tokens": 16384, "max_turns": 30, "timeout_seconds": 360},
+      "High": {"max_tokens": 32768, "max_turns": 60, "timeout_seconds": 720}
+    },
+    "qualification_split": "VAL16",
+    "qualification_executions": 192,
+    "performance_tuning_permitted": false,
+    "included_in_primary_s4": false
+  }
+}

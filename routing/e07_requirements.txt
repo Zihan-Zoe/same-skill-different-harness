@@ -1,0 +1,2 @@
+# Plotting dependency; core runtime dependencies come from the project environment.
+matplotlib==3.10.9
