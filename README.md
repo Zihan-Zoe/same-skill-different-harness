@@ -2,6 +2,8 @@
 
 Code for the paper by Zihan Jin, Gaoyuan Du, Jiate Li, Dongze Ye, Shawn Li, Yue Zhao, and Defu Cao (University of Southern California and Amazon). A shorter version, *The Same Skill, a Different Harness: Tracing Where Agent Recovery Breaks*, appears at the NeurIPS 2026 Workshop on Interpreting Agent Behavior.
 
+**Paper:** <https://arxiv.org/abs/2611.29290>
+
 **Data:** the instance-level execution ledger (scores, tokens, and cost), root-cause labels, frozen skills, and split manifests are on Hugging Face at <https://huggingface.co/datasets/Zihan-Zoe/same-skill-different-harness>.
 
 Code for a matched factorial study of agent interventions: the base **model** (M), the **skill** (S), the execution **harness** (H0–H3), and the inference **budget** (B), evaluated on the same task instances so that each intervention is changed one axis at a time.
@@ -75,8 +77,12 @@ Code written for this project is released under the MIT License (`LICENSE`). Thi
 
 ```bibtex
 @misc{jin2026whichfailure,
-  title  = {Which Failure Does an Intervention Repair? When Agent Interventions Help, and Where Self-Evolving Skills Stall},
-  author = {Jin, Zihan and Du, Gaoyuan and Li, Jiate and Ye, Dongze and Li, Shawn and Zhao, Yue and Cao, Defu},
-  year   = {2026}
+  title         = {Which Failure Does an Intervention Repair? When Agent Interventions Help, and Where Self-Evolving Skills Stall},
+  author        = {Jin, Zihan and Du, Gaoyuan and Li, Jiate and Ye, Dongze and Li, Shawn and Zhao, Yue and Cao, Defu},
+  year          = {2026},
+  eprint        = {2611.29290},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url           = {https://arxiv.org/abs/2611.29290}
 }
 ```
