@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "Which Failure Does an Intervention Repair? Code"
+type: software
+authors:
+  - given-names: Zihan
+    family-names: Jin
+  - given-names: Gaoyuan
+    family-names: Du
+  - given-names: Jiate
+    family-names: Li
+  - given-names: Dongze
+    family-names: Ye
+  - given-names: Shawn
+    family-names: Li
+  - given-names: Yue
+    family-names: Zhao
+  - given-names: Defu
+    family-names: Cao
+repository-code: "https://github.com/Zihan-Zoe/same-skill-different-harness"
+url: "https://arxiv.org/abs/2611.29290"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Which Failure Does an Intervention Repair? When Agent Interventions Help, and Where Self-Evolving Skills Stall"
+  authors:
+    - given-names: Zihan
+      family-names: Jin
+    - given-names: Gaoyuan
+      family-names: Du
+    - given-names: Jiate
+      family-names: Li
+    - given-names: Dongze
+      family-names: Ye
+    - given-names: Shawn
+      family-names: Li
+    - given-names: Yue
+      family-names: Zhao
+    - given-names: Defu
+      family-names: Cao
+  year: 2026
+  journal: "arXiv preprint arXiv:2611.29290"
+  identifiers:
+    - type: other
+      value: "arXiv:2611.29290"
+      description: arXiv identifier
+  url: "https://arxiv.org/abs/2611.29290"
