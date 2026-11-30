@@ -85,14 +85,25 @@ def table_rows(lines: list[str], start_heading: str, end_heading: str) -> list[l
     return rows
 
 
+# The uploaded collaborator report is written in Chinese; its headings and table
+# labels are matched verbatim, so they are kept here as Unicode escapes.
+H_TOTALS = "## \u603b\u8ba1"  # "## Totals"
+H_BENCHMARK_MODEL = "## \u6bcf\u4e2a benchmark \u00d7 \u6bcf\u4e2a\u6a21\u578b"  # "## Each benchmark x each model"
+H_THREE_NOTES = "## \u4e09\u6761\u5fc5\u987b\u4e00\u8d77\u8bfb\u7684\u8bf4\u660e"  # "## Three notes that must be read together"
+H_UNMATCHED = "### 3. spreadsheet \u4e0e ucsb \u7684\u62c6\u5206\u65b9\u6cd5"  # "### 3. How spreadsheet and ucsb are split"
+H_COST = "## \u6210\u672c\u8ba1\u7b97"  # "## Cost calculation"
+LABEL_MODEL = "\u6a21\u578b"  # "Model" (table header cell)
+LABEL_THREE_MODEL_TOTAL = "\u4e09\u6a21\u578b\u5408\u8ba1"  # "Three-model total" (table row)
+
+
 def parse_report(path: Path) -> dict:
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
 
-    total_rows = table_rows(lines, "## 总计", "## 每个 benchmark × 每个模型")
+    total_rows = table_rows(lines, H_TOTALS, H_BENCHMARK_MODEL)
     totals = []
     for row in total_rows:
-        if len(row) != 7 or clean_cell(row[0]) in {"模型", "三模型合计"}:
+        if len(row) != 7 or clean_cell(row[0]) in {LABEL_MODEL, LABEL_THREE_MODEL_TOTAL}:
             continue
         model = clean_cell(row[0])
         if model not in MODEL_IDS:
@@ -110,7 +121,7 @@ def parse_report(path: Path) -> dict:
             }
         )
 
-    benchmark_rows = table_rows(lines, "## 每个 benchmark × 每个模型", "## 三条必须一起读的说明")
+    benchmark_rows = table_rows(lines, H_BENCHMARK_MODEL, H_THREE_NOTES)
     benchmark_records = []
     current_benchmark = None
     timestamp_only = False
@@ -138,10 +149,10 @@ def parse_report(path: Path) -> dict:
             }
         )
 
-    unmatched_rows = table_rows(lines, "### 3. spreadsheet 与 ucsb 的拆分方法", "## 成本计算")
+    unmatched_rows = table_rows(lines, H_UNMATCHED, H_COST)
     unmatched = []
     for row in unmatched_rows:
-        if len(row) != 3 or clean_cell(row[0]) == "模型":
+        if len(row) != 3 or clean_cell(row[0]) == LABEL_MODEL:
             continue
         model = clean_cell(row[0])
         if model not in MODEL_IDS:
@@ -342,11 +353,11 @@ def report_markdown(data: dict, validation: dict) -> str:
     lines = [
         "# API Budget Sweep Token Cost Audit v1",
         "",
-        "这份报告规范化协作者上传的三模型 budget sweep token 表，并与原始 provider audit 总账核对。它补齐的是 **sweep 级、benchmark 级资源统计**；当前仍不是逐题 Router 的 action-level 完整成本账本。",
+        "This report normalizes the three-model budget sweep token table uploaded by a collaborator and reconciles it against the raw provider audit ledgers. It fills in **sweep-level and benchmark-level resource statistics**; it is still not a complete action-level per-task cost ledger for the Router.",
         "",
         "![Provider token components](token_components.svg)",
         "",
-        "## 总账结果",
+        "## Ledger Results",
         "",
         "| Model | Attributed calls | Attributed tokens | Attributed USD | Provider total tokens | Provider total USD | Token attribution coverage |",
         "|---|---:|---:|---:|---:|---:|---:|",
@@ -367,11 +378,11 @@ def report_markdown(data: dict, validation: dict) -> str:
             f"**${sum(row['estimated_usd'] for row in totals):,.2f}** | **{provider_total:,}** | "
             f"**${sum(row['estimated_usd'] for row in ledgers.values()):,.2f}** | **{attributed_total/provider_total:.2%}** |",
             "",
-            f"审计状态：**{validation['status'].upper()}**。benchmark 行分别求和后与报告 attributed totals 一致；attributed 加 unattributed 后与三份 `provider_audit.jsonl` 的成功调用总账一致。",
+            f"Audit status: **{validation['status'].upper()}**. Summing the benchmark rows matches the report's attributed totals; attributed plus unattributed matches the successful-call totals of the three `provider_audit.jsonl` ledgers.",
             "",
             "## Benchmark × Model",
             "",
-            "完整规范化行见 [`token_usage_by_benchmark.csv`](../../resuslts/API_cost_audit_v1/token_usage_by_benchmark.csv)。其中 Spreadsheet 与 UCSB 标为 `timestamp_only`；其他行标为 `report_attributed`。这些标签保留协作者报告的归因层级，不把 benchmark 汇总伪装成逐题账单。",
+            "Full normalized rows are in [`token_usage_by_benchmark.csv`](../../resuslts/API_cost_audit_v1/token_usage_by_benchmark.csv). Spreadsheet and UCSB are labeled `timestamp_only`; other rows are labeled `report_attributed`. These labels preserve the attribution level of the collaborator report and do not disguise benchmark aggregates as per-task bills.",
             "",
             "| Benchmark | Sonnet 4.6 | Sonnet 5 | GPT-5.6 sol | Three-model total | Estimated USD |",
             "|---|---:|---:|---:|---:|---:|",
@@ -390,40 +401,40 @@ def report_markdown(data: dict, validation: dict) -> str:
     lines.extend(
         [
             "",
-            "## 成本解释",
+            "## Cost Interpretation",
             "",
-            "本次调用均通过 `bedrock-runtime` 的 `us.*` Geo CRIS profile 从 `us-east-1` 发出，使用 Standard tier。价格按每百万 token：",
+            "All calls in this run were issued from `us-east-1` through the `us.*` Geo CRIS profile of `bedrock-runtime`, using the Standard tier. Prices per million tokens:",
             "",
             "| Model | Input | Output | Cache read | Cache write | Scope |",
             "|---|---:|---:|---:|---:|---|",
             "| Claude Sonnet 4.6 | $3.30 | $16.50 | $0.33 | $4.125 | US Geo CRIS |",
-            "| Claude Sonnet 5 | $2.20 | $11.00 | $0.22 | N/A（本次为 0） | US-only 1.1× |",
+            "| Claude Sonnet 5 | $2.20 | $11.00 | $0.22 | N/A (0 in this run) | US-only 1.1× |",
             "| GPT-5.6 sol | $4.40 | $22.00 | $0.44 | $5.50 | US Geo CRIS, short context |",
             "",
-            "价格来源：Anthropic 官方 [Sonnet 4.6 AWS price list](https://www-cdn.anthropic.com/files/4zrzovbb/website/3684c2faafb97418665782cea0001f439f74b1d2.pdf)；Anthropic 官方 [Sonnet 5 pricing and US-only multiplier](https://www.anthropic.com/news/claude-sonnet-5)；AWS 官方 [GPT-5.6 Sol model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-56-sol.html)。",
+            "Price sources: official Anthropic [Sonnet 4.6 AWS price list](https://www-cdn.anthropic.com/files/4zrzovbb/website/3684c2faafb97418665782cea0001f439f74b1d2.pdf); official Anthropic [Sonnet 5 pricing and US-only multiplier](https://www.anthropic.com/news/claude-sonnet-5); official AWS [GPT-5.6 Sol model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-56-sol.html).",
             "",
-            "公式为 `USD = Σ(token_class × class_price / 1,000,000)`。GPT-5.6 不能把 cache read/write 当成普通 input 计价。",
-            "- GPT-5.6 attributed tokens 中 cache read/write 共 "
-            f"{next(r for r in totals if r['model_id']=='gpt56')['cache_read'] + next(r for r in totals if r['model_id']=='gpt56')['cache_write']:,}；逐题 `prompt_tokens` 会严重低估其 provider usage。",
-            "- Sonnet 4.6/5 本次 provider audit 的 cache token 均为 0，所以 cache 单价不影响其总成本。Sonnet 5 cache-write 单价未用于计算。",
-            "- 金额是按公开单价重算的估计值；最终 AWS invoice/CUR 仍是会计意义上的 source of truth。",
-            "- 上传文件末尾的 SimpleQA `grade=PENDING` 是该 token 导出当时的状态；项目后来已用统一 Qwen grader 补评分。这不影响 provider token 总账。",
+            "The formula is `USD = Σ(token_class × class_price / 1,000,000)`. For GPT-5.6, cache read/write must not be priced as ordinary input.",
+            "- Cache read/write in GPT-5.6 attributed tokens totals "
+            f"{next(r for r in totals if r['model_id']=='gpt56')['cache_read'] + next(r for r in totals if r['model_id']=='gpt56')['cache_write']:,}; per-task `prompt_tokens` would severely underestimate its provider usage.",
+            "- Cache tokens in this run's Sonnet 4.6/5 provider audit are all 0, so cache prices do not affect their total cost. The Sonnet 5 cache-write price was not used in the calculation.",
+            "- Amounts are estimates recomputed from public unit prices; the final AWS invoice/CUR remains the accounting source of truth.",
+            "- The SimpleQA `grade=PENDING` at the end of the uploaded file reflects the state at token-export time; the project later graded it with the common Qwen grader. This does not affect the provider token ledger.",
             "",
-            "## 对 Router 的影响",
+            "## Implications for the Router",
             "",
-            "如果论文把 cost 定义为 token cost，则不需要美元单价：一次完整执行的成本就是该执行链所有实际调用的 `total_tokens` 之和。直接动作只计所选动作；paid-probe 策略的 keep 只计 probe，restart 计 `probe + 所选最终动作`，不能再叠加其他独立实验的 H0/H1。",
+            "If the paper defines cost as token cost, no dollar prices are needed: the cost of one full execution is the sum of `total_tokens` over all actual calls in that execution chain. Direct actions count only the selected action; for paid-probe policies, keep counts only the probe and restart counts `probe + selected final action`, without adding H0/H1 from other independent experiments.",
             "",
-            "原始逐题 `result.json` 已在 LiveMath、Amazon、Hotpot Context、Hotpot FullWiki、BigCode、SimpleQA 和 SQuAD 保存每次调用的 `total_tokens`；文件路径同时给出 model、benchmark、harness、budget、skill 与 task ID。因此这七项可以进一步生成逐题 action-cost ledger。GPT-5.6 应使用每次调用的 `total_tokens`，不能只用会漏掉缓存部分的 `prompt_tokens`。",
+            "The raw per-task `result.json` files for LiveMath, Amazon, Hotpot Context, Hotpot FullWiki, BigCode, SimpleQA, and SQuAD already store `total_tokens` for every call, and the file paths give model, benchmark, harness, budget, skill, and task ID. These seven can therefore be extended into a per-task action-cost ledger. GPT-5.6 should use per-call `total_tokens`, not only `prompt_tokens`, which misses the cached portion.",
             "",
-            "Spreadsheet 与 UCSB 没有逐题 usage，目前只能使用 cell/provider 总量或 cell 平均 token；若要做严格逐题 Router，还需要恢复 provider request 到 task 的映射。上传 sweep 也只覆盖 H1/H2 × Low/Medium/High，不能据此补造 H0/H3/H4 的成本。故本报告已经足够支持 token-cost 定义和七项逐题成本重建，但当前规范化文件本身仍是 benchmark-level summary，不是最终 Router ledger。",
+            "Spreadsheet and UCSB have no per-task usage; for now only cell/provider totals or cell-average tokens can be used, and a strict per-task Router would also require recovering the mapping from provider requests to tasks. The uploaded sweep covers only H1/H2 × Low/Medium/High, so H0/H3/H4 costs cannot be fabricated from it. This report is therefore sufficient to support the token-cost definition and per-task cost reconstruction for seven benchmarks, but the normalized file itself is still a benchmark-level summary, not the final Router ledger.",
             "",
-            "## 复现",
+            "## Reproduction",
             "",
             "```bash",
             "UV_CACHE_DIR=/tmp/paper1-api-cost-uv-cache uv run --no-sync python -m paper_router.code.ingest_api_token_usage",
             "```",
             "",
-            f"Source SHA-256: `{data['source']['sha256']}`。脚本不会调用模型或重新评分。",
+            f"Source SHA-256: `{data['source']['sha256']}`. The script does not call models or re-grade.",
         ]
     )
     return "\n".join(lines) + "\n"

@@ -8,14 +8,14 @@ echo "================ gpt-5.6-sol 9-view run ================"
 date -u +"now: %Y-%m-%d %H:%M:%SZ"
 
 if [ -f outputs/gpt56/WATCHDOG_TRIPPED.txt ]; then
-  echo; echo "!!!!!! 熔断已触发 — 运行已被看门狗停止 !!!!!!"
+  echo; echo "!!!!!! Circuit breaker tripped - run was stopped by the watchdog !!!!!!"
   cat outputs/gpt56/WATCHDOG_TRIPPED.txt
 fi
 
 echo
 echo "---- bridges ----"
 for p in 9310 9311; do
-  if ss -ltn 2>/dev/null | grep -q ":$p "; then echo "  port $p  UP"; else echo "  port $p  DOWN  <-- 无法调用模型"; fi
+  if ss -ltn 2>/dev/null | grep -q ":$p "; then echo "  port $p  UP"; else echo "  port $p  DOWN  <-- model cannot be called"; fi
 done
 
 echo
@@ -28,8 +28,8 @@ echo "  running view/arm scripts: $n"
 for f in logs_gpt56/chain_*.log; do
   [ -f "$f" ] || continue
   name=$(basename "$f" .log | sed 's/^chain_//')
-  if grep -q ">>> DONE_" "$f" 2>/dev/null; then echo "  $name: 完成"
-  else echo "  $name: 进行中  | $(tail -1 "$f" 2>/dev/null | cut -c1-80)"; fi
+  if grep -q ">>> DONE_" "$f" 2>/dev/null; then echo "  $name: done"
+  else echo "  $name: running  | $(tail -1 "$f" 2>/dev/null | cut -c1-80)"; fi
 done
 
 echo
@@ -95,11 +95,11 @@ if w:
     lat=[r.get('latency_s',0) for r in ok]
     if lat: print(f"  median latency: {sorted(lat)[len(lat)//2]:.1f}s   mean: {sum(lat)/len(lat):.1f}s")
     rate=100.0*len([r for r in bad if 'ada' not in str(r.get('error'))])/len(w)
-    print(f"  非凭证失败率: {rate:.1f}%  (>40% 触发熔断)")
+    print(f"  Non-credential failure rate: {rate:.1f}%  (>40% trips the circuit breaker)")
     fin=collections.Counter(r.get('finish') for r in ok)
     print(f"  finish reasons: {dict(fin)}")
 if fatal:
-    print("  !! AWS 拒绝凭证,看门狗会熔断")
+    print("  !! AWS rejected credentials; watchdog will trip the circuit breaker")
 PY
 
 echo

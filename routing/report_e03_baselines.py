@@ -13,11 +13,11 @@ from paper_router.code.report_e03 import fmt, md, num, read, read_csv, table, SC
 
 
 POLICY_NAMES = {
-    'simple_fixed': '简单固定',
-    'simple_fixed_low_budget': 'Low 简单固定',
-    'always_hybrid': '总是 Hybrid',
+    'simple_fixed': 'Simple fixed',
+    'simple_fixed_low_budget': 'Low simple fixed',
+    'always_hybrid': 'Always Hybrid',
     'always_hybrid_max_budget': 'High Hybrid',
-    'max_train_observed_tokens_fixed': '训练 token 最大固定',
+    'max_train_observed_tokens_fixed': 'Max training-token fixed',
 }
 SAFE_FILES = ('baseline_summary.csv', 'comparisons.csv', 'summary.json',
     'action_freeze.json', 'selection_freeze.json', 'resolved_analysis_config.json',
@@ -38,7 +38,7 @@ def baseline_index(rows):
 
 
 def quality(row):
-    return fmt(row['quality'], percent=True) if row['status'] == 'available' else '未覆盖'
+    return fmt(row['quality'], percent=True) if row['status'] == 'available' else 'Not covered'
 
 
 def cases(manifest):
@@ -72,11 +72,11 @@ def main_table(scope, cases_, added, old):
         values.extend(fmt(old[p, policy]['quality'], percent=True) for policy in
                       ('best_fixed', 'additive', 'joint'))
         rows.append(values)
-    headers = ['Benchmark'] + (['固定模型'] if scope == 'cross_model_shared_skills' else [])
-    headers += ['任务 / 组', '简单固定']
+    headers = ['Benchmark'] + (['Fixed model'] if scope == 'cross_model_shared_skills' else [])
+    headers += ['Tasks / groups', 'Simple fixed']
     if scope == 'qwen_budget':
-        headers += ['Low 简单']
-    headers += ['总是 Hybrid', 'High Hybrid', '训练最佳固定', 'Additive', 'Joint']
+        headers += ['Low simple']
+    headers += ['Always Hybrid', 'High Hybrid', 'Train-best fixed', 'Additive', 'Joint']
     return table(headers, rows)
 
 
@@ -138,8 +138,8 @@ def auxiliary_table(rows):
             r['status'], r['action'] or '—', fmt(r.get('train_observed_tokens'), 1),
             fmt(r.get('validation_observed_tokens'), 1), quality(r),
             r.get('train_observed_tokens_missing_records', ''), r['reason'] or '—'])
-    return table(['候选集合', 'Benchmark', '状态', '训练选择的固定 action', '训练 tokens/任务',
-                  '验证 tokens/任务', '验证质量', '训练缺 token 记录', '不可用原因'], formatted)
+    return table(['Portfolio', 'Benchmark', 'Status', 'Train-selected fixed action', 'Train tokens/task',
+                  'Validation tokens/task', 'Validation quality', 'Train missing-token records', 'Unavailable reason'], formatted)
 
 
 def paired_table(cases_, comparisons):
@@ -154,31 +154,31 @@ def paired_table(cases_, comparisons):
             f"[{fmt(sr['quality_ci_low_pp'])}, {fmt(sr['quality_ci_high_pp'])}]",
             fmt(hr['quality_delta_pp'], sign=True),
             f"[{fmt(hr['quality_ci_low_pp'])}, {fmt(hr['quality_ci_high_pp'])}]"])
-    return table(['候选集合', 'Benchmark', '固定模型', 'Joint−简单 / pp', '95% CI',
+    return table(['Portfolio', 'Benchmark', 'Fixed model', 'Joint−Simple / pp', '95% CI',
                   'Joint−Hybrid / pp', '95% CI'], rows)
 
 
 def concrete_interpretation(added, old):
     paragraphs = []
     p = 'qwen_main__Hotpot_Context'
-    paragraphs.append('**Hotpot Context 主实验中，简单固定已经达到 Joint 的分数。** '
-        f"简单 / 总是 Hybrid / 训练最佳固定 / Joint 分别为 "
+    paragraphs.append('**In the Hotpot Context main experiment, simple fixed already matches the Joint score.** '
+        f"Simple / Always Hybrid / Train-best fixed / Joint are "
         f"{quality(added[p, 'Qwen', 'simple_fixed'])} / {quality(added[p, 'Qwen', 'always_hybrid'])} / "
-        f"{fmt(old[p, 'best_fixed']['quality'], percent=True)} / {fmt(old[p, 'joint']['quality'], percent=True)}。"
-        '这反对“每题都加 SkillOpt 与 H2”的固定配方，但没有证明需要按题路由。')
+        f"{fmt(old[p, 'best_fixed']['quality'], percent=True)} / {fmt(old[p, 'joint']['quality'], percent=True)}, respectively. "
+        'This argues against a fixed recipe of "add SkillOpt and H2 to every task", but does not show that per-task routing is needed.')
     p = 'cross_model_shared_skills__SimpleQA'
-    paragraphs.append('**SimpleQA 跨模型的大部分直观优势仍需要与强固定比较。** '
-        f"Joint / 训练最佳固定为 {fmt(old[p, 'joint']['quality'], percent=True)} / "
-        f"{fmt(old[p, 'best_fixed']['quality'], percent=True)}，"
-        f"预先指定的 GPT-5.6 简单固定为 {quality(added[p, 'GPT-5.6', 'simple_fixed'])}。"
-        'Joint 胜过较弱模型的固定配方，并不能替代“胜过强固定策略”的方法证据。')
+    paragraphs.append('**Most of the apparent cross-model SimpleQA advantage still has to be compared against a strong fixed policy.** '
+        f"Joint / Train-best fixed are {fmt(old[p, 'joint']['quality'], percent=True)} / "
+        f"{fmt(old[p, 'best_fixed']['quality'], percent=True)}; "
+        f"the pre-specified GPT-5.6 simple fixed policy is {quality(added[p, 'GPT-5.6', 'simple_fixed'])}. "
+        'Joint beating the fixed recipes of weaker models is not a substitute for evidence that the method beats a strong fixed policy.')
     for benchmark in ('Hotpot Context', 'LiveMath', 'SQuAD'):
         p = 'qwen_budget__' + benchmark.replace(' ', '_')
-        paragraphs.append(f"**{benchmark} 三档集合**：总是 Hybrid Medium / High 为 "
-            f"{quality(added[p, 'Qwen', 'always_hybrid'])} / {quality(added[p, 'Qwen', 'always_hybrid_max_budget'])}；"
-            f"训练最佳固定 / Joint 为 {fmt(old[p, 'best_fixed']['quality'], percent=True)} / "
-            f"{fmt(old[p, 'joint']['quality'], percent=True)}。"
-            '这是各策略的质量点估计，未额外检验 High−Medium 的显著性；预算上限更高不保证质量更好。')
+        paragraphs.append(f"**{benchmark} three-tier portfolio**: Always Hybrid Medium / High are "
+            f"{quality(added[p, 'Qwen', 'always_hybrid'])} / {quality(added[p, 'Qwen', 'always_hybrid_max_budget'])}; "
+            f"Train-best fixed / Joint are {fmt(old[p, 'best_fixed']['quality'], percent=True)} / "
+            f"{fmt(old[p, 'joint']['quality'], percent=True)}. "
+            'These are per-policy quality point estimates; High−Medium significance was not separately tested, and a higher budget cap does not guarantee better quality.')
     return '\n\n'.join(paragraphs)
 
 
@@ -218,116 +218,116 @@ def render(out=E03_DIR / 'baselines', report=REPORT_DIR / 'E03/baselines'):
     available = Counter(r['policy'] for r in rows if r['status'] == 'available')
     unavailable = Counter(r['policy'] for r in rows if r['status'] != 'available')
     catalog = [
-        ['训练最佳固定（best_fixed）', '训练均分最高的一个已测 action', '需要训练 outcome，不根据当前任务变化', '已有 E03；强固定基线'],
-        ['均匀随机（uniform_random）', '同一候选集合上均匀混合', '不需要任务特征；报告期望分数', '已有 E03；与 E02 成本约束混合不同'],
-        ['简单固定（simple_fixed）', '每模型 H1 + NoSkill；Default 或 sweep Medium', '不需要特征或训练质量选择', '新增主控制；与 Hybrid 使用相同预算'],
-        ['总是 Hybrid（always_hybrid）', '每模型 H2 + 同一冻结 SkillOpt；Default 或 sweep Medium', '每题相同 action', '新增主控制；不把 SkillOpt 换成结果更好的 skill'],
-        ['High Hybrid（always_hybrid_max_budget）', 'H2 + 冻结 SkillOpt + High', '每题相同 action', '只在 Qwen 三项 sweep 可用；最大预算上限不等于最大实际费用'],
-        ['Low 简单固定（simple_fixed_low_budget）', 'H1 + NoSkill + Low', '每题相同 action', '新增低预算敏感性；只在 Qwen 三项 sweep 可用'],
-        ['训练 token 最大固定（max_train_observed_tokens_fixed）', '训练集已观察 token 均值最高的 action', '只用训练资源，验证阶段不再选择', '新增资源代理辅助控制；任何训练候选 token 缺失则不可用'],
-        ['Additive', '任务条件的组件主效应相加', '合法任务文本 + 已知 action 属性；训练 outcome 监督', '已有 E03；69 维输入、ridge λ=10'],
-        ['Joint', '相同任务特征 + 组件二因素交互', '与 Additive 相同输入与监督', '已有 E03；无未来轨迹或隐藏正确性'],
-        ['Joint DF matched', '训练设计决定更强惩罚以匹配有效自由度', '与 Joint 相同输入；无验证调参', '已有 E03；容量敏感性'],
-        ['Reference（单独诊断）', '用同题另外两次历史得分 + κ=2 训练先验选择，第三次评估', '含决策时不可免费获得的历史标签', '不是在线可执行 baseline；不是精确 oracle 上界'],
+        ['Train-best fixed (best_fixed)', 'The single tested action with the highest training mean', 'Needs training outcomes; does not vary with the current task', 'Existing E03; strong fixed baseline'],
+        ['Uniform random (uniform_random)', 'Uniform mixture over the same portfolio', 'No task features; reports the expected score', 'Existing E03; differs from the cost-constrained mixture of E02'],
+        ['Simple fixed (simple_fixed)', 'Per-model H1 + NoSkill; Default or sweep Medium', 'No features and no training-quality selection', 'New primary control; same budget as Hybrid'],
+        ['Always Hybrid (always_hybrid)', 'Per-model H2 + the same frozen SkillOpt; Default or sweep Medium', 'Same action for every task', 'New primary control; SkillOpt is not swapped for a better-scoring skill'],
+        ['High Hybrid (always_hybrid_max_budget)', 'H2 + frozen SkillOpt + High', 'Same action for every task', 'Only available on the three Qwen sweeps; the largest budget cap is not the largest actual cost'],
+        ['Low simple fixed (simple_fixed_low_budget)', 'H1 + NoSkill + Low', 'Same action for every task', 'New low-budget sensitivity; only available on the three Qwen sweeps'],
+        ['Max training-token fixed (max_train_observed_tokens_fixed)', 'The action with the highest mean observed tokens on the training set', 'Uses training resources only; no further selection at validation', 'New resource-proxy auxiliary control; unavailable if any training candidate lacks tokens'],
+        ['Additive', 'Task-conditioned sum of component main effects', 'Legal task text + known action attributes; supervised by training outcomes', 'Existing E03; 69-dim input, ridge λ=10'],
+        ['Joint', 'Same task features + pairwise component interactions', 'Same inputs and supervision as Additive', 'Existing E03; no future trajectories or hidden correctness'],
+        ['Joint DF matched', 'Stronger penalty set by the training design to match effective degrees of freedom', 'Same inputs as Joint; no validation tuning', 'Existing E03; capacity sensitivity'],
+        ['Reference (separate diagnostic)', 'Selects using the two other historical scores of the same task + a κ=2 training prior, evaluated on the third run', 'Includes historical labels not freely available at decision time', 'Not an online-executable baseline; not an exact oracle upper bound'],
     ]
-    lines = ['# E03 补充：简单固定、总是 Hybrid 与最大预算控制', '',
-        '**已补充具名固定策略，并保留原 E03 的候选、训练最佳固定、Additive、Joint、DF 匹配与 reference。** 本次直接评估已冻结执行结果，没有重新训练 router 或调用 target。它回答“统一使用一个简单配置，或每题都使用同一个 Hybrid，能否解释当前 router 的质量”，不是新的 E04/E05 主实验。', '',
-        f'逐模型主控制共 **{len(cases_)} 组**：Qwen 主实验 9 组、四模型共同 skill 的 5×4=20 组、Qwen budget 3 组。High Hybrid 仅 {available["always_hybrid_max_budget"]} 组有已冻结结果；其余明确记为不可用。', '',
-        f"连同 Low 与训练 token 最大策略，共冻结 {summary['planned_baselines']} 个基线实例；"
-        f"{summary['available_baselines']} 个可评估、{summary['unavailable_baselines']} 个明确不可用，"
-        f"生成 {summary['paired_comparisons']} 条配对比较。E00–E03 的 {summary['parent_result_files']} 个既有结果文件哈希保持不变，见 [parent_unchanged.json](parent_unchanged.json)。", '',
-        f'这些具名控制中，Joint 相对简单固定：{simple_count[0]} 项提高、{simple_count[1]} 项持平、{simple_count[2]} 项降低；相对总是 Hybrid：{hybrid_count[0]} 项提高、{hybrid_count[1]} 项持平、{hybrid_count[2]} 项降低。这里是每模型控制的点估计计数，任务和候选集合有重叠，不是相互独立的复现实验；判断优势仍需看强固定与配对区间。', '',
-        '**这没有改变父 E03 的主要结论：尚未确立 Joint 普遍优于强固定或 Additive。** 新控制补充了“最简单配方”和“每题都开 Hybrid”的对照；它们的较低分数不能单独充当路由方法成功的证据。', '',
-        '## 1. 当前有哪些策略', '',
-        '本报告区分 **10 种可执行策略族**，其中包含敏感性和资源代理辅助策略；另有 1 种不能在线免费实现的 reference。每模型实例分别列出，并不是每个候选集合都拥有所有策略。', '',
-        table(['策略', '选择规则', '使用什么信息', '角色 / 边界'], catalog), '',
-        '**简单固定与训练最佳固定不同。** 简单固定的 H1/NoSkill 配方预先指定；训练最佳固定可以在整个候选集合中挑任何一个训练均分最高配置，但验证任务始终使用同一个 action。后者通常是更强的比较对象，不能用战胜一个较弱的具名配方替代它。', '',
-        '**Hybrid 的含义固定为 H2 + 一份冻结 SkillOpt 文档 + 指定预算。** 它没有拼接所有 skill，没有免费追加未运行的动作，也没有根据验证结果自动换成 Trace2Skill、最高分模型或更多预算。四模型结果逐模型全报。', '',
-        '## 2. Additive 和 Joint 的输入到底是什么', '',
-        '**当前两者都只有执行前的任务文本，没有任何当前任务的运行轨迹输入。** 它们在模型调用或 H1 诊断之前选择一个完整配置。这与之后 E05 的单次 H1 诊断 router 不同。', '',
-        table(['部分', 'Additive', 'Joint'], [
-            ['当前任务输入', '公开、合法的任务文本；69 维固定哈希与文本计数', '完全相同的输入'],
-            ['Action 属性', '已知 model / harness / skill / budget', '相同四类属性'],
-            ['训练监督', 'E01 训练任务每个 action 三次历史执行的原生质量均值', '完全相同的训练标签'],
-            ['预测结构', '任务条件下的组件主效应相加', '主效应加所有已观测的二因素交互；不含三阶交互'],
-            ['决策', '选择预测质量最高的已测 action', '同一 argmax 和训练优先平分规则'],
-            ['禁止的当前输入', 'task ID、正确答案、grader label、当前任务得分、未来轨迹、其他模型正确性', '相同禁止项'],
+    lines = ['# E03 supplement: simple fixed, always Hybrid, and max-budget controls', '',
+        '**Named fixed policies have been added, while the original E03 portfolios, train-best fixed, Additive, Joint, DF-matched, and reference are kept.** This run directly evaluates frozen execution results; no router is retrained and no target is called. It answers "can one simple uniform configuration, or the same Hybrid for every task, explain the current router quality?"; it is not a new E04/E05 main experiment.', '',
+        f'Per-model primary controls total **{len(cases_)} cases**: 9 Qwen main-experiment cases, 5×4=20 four-model shared-skill cases, and 3 Qwen budget cases. High Hybrid has frozen results for only {available["always_hybrid_max_budget"]} cases; the rest are explicitly marked unavailable.', '',
+        f"Including Low and the max-training-token policy, {summary['planned_baselines']} baseline instances are frozen; "
+        f"{summary['available_baselines']} are evaluable and {summary['unavailable_baselines']} are explicitly unavailable, "
+        f"yielding {summary['paired_comparisons']} paired comparisons. The hashes of the {summary['parent_result_files']} existing E00–E03 result files are unchanged; see [parent_unchanged.json](parent_unchanged.json).", '',
+        f'Across these named controls, Joint vs simple fixed: {simple_count[0]} up, {simple_count[1]} tied, {simple_count[2]} down; vs always Hybrid: {hybrid_count[0]} up, {hybrid_count[1]} tied, {hybrid_count[2]} down. These are point-estimate counts over per-model controls; tasks and portfolios overlap, so they are not independent replications. Judging an advantage still requires the strong fixed baseline and the paired intervals.', '',
+        '**This does not change the main conclusion of the parent E03: Joint has not been shown to be generally better than a strong fixed policy or Additive.** The new controls add "simplest recipe" and "Hybrid on every task" comparisons; their lower scores alone cannot serve as evidence that the routing method works.', '',
+        '## 1. Which policies exist', '',
+        'This report distinguishes **10 executable policy families**, including sensitivity and resource-proxy auxiliary policies, plus 1 reference that cannot be implemented online for free. Per-model instances are listed separately; not every portfolio has every policy.', '',
+        table(['Policy', 'Selection rule', 'Information used', 'Role / boundary'], catalog), '',
+        '**Simple fixed differs from train-best fixed.** The H1/NoSkill recipe of simple fixed is pre-specified; train-best fixed may pick any configuration with the highest training mean in the whole portfolio, but validation tasks always use the same action. The latter is usually the stronger comparator and cannot be replaced by beating a weaker named recipe.', '',
+        '**Hybrid is fixed to mean H2 + one frozen SkillOpt document + the specified budget.** It does not concatenate all skills, does not add unrun actions for free, and does not automatically switch to Trace2Skill, the top-scoring model, or more budget based on validation results. Four-model results are reported in full per model.', '',
+        '## 2. What exactly are the inputs of Additive and Joint', '',
+        '**Currently both use only pre-execution task text, with no run-trajectory input from the current task.** They select a complete configuration before any model call or H1 diagnosis. This differs from the later E05 single-shot H1 diagnostic router.', '',
+        table(['Part', 'Additive', 'Joint'], [
+            ['Current-task input', 'Public, legal task text; 69-dim fixed hash and text counts', 'Identical inputs'],
+            ['Action attributes', 'Known model / harness / skill / budget', 'Same four attribute types'],
+            ['Training supervision', 'Mean native quality of three historical runs per action on E01 training tasks', 'Identical training labels'],
+            ['Prediction structure', 'Task-conditioned sum of component main effects', 'Main effects plus all observed pairwise interactions; no third-order interactions'],
+            ['Decision', 'Select the tested action with the highest predicted quality', 'Same argmax and training-first tie rule'],
+            ['Prohibited current inputs', 'task ID, correct answer, grader label, current-task score, future trajectories, other models\' correctness', 'Same prohibitions'],
         ]), '',
-        '69 维包括：64 维 signed hash unigram/bigram（每任务 L2 归一化）、字符/词数/数字/标点四个 log1p 计数、截距。没有调用外部 embedding。SQuAD 使用问题与可见 context，Hotpot Context 使用问题与给定段落，FullWiki 仅使用问题；Spreadsheet 仅用任务 instruction；UCSB 仅用 user_prompt；Amazon 输入标识符匿名化但保留同题相等关系。九项文本来源均经历史 S0 hash 核验，完整允许字段见 [原特征审计](../feature_audit.json)。', '',
-        '## 3. 原样复用的配置和结果', '',
-        '原报告：[E03 analysis.md](../analysis.md)。本补充目录与原结果分开；现有训练最佳固定、均匀随机、Additive、Joint 和 DF 策略直接复用保存的预测与选择，不因新对照重新拟合或调参。新固定 action 的选择及来源先冻结，再在相同验证任务上计分。', '',
-        table(['设置', '本补充的实际约定'], [
-            ['主实验 / 四模型预算', '保留 historical Default，benchmark-specific；不映射为 Low/Medium/High'],
-            ['Sweep 主对照', '简单固定 H1/NoSkill/Medium；总是 Hybrid H2/SkillOpt/Medium'],
-            ['低预算敏感性', 'H1/NoSkill/Low，仅 Qwen 三项 sweep'],
-            ['最大预算 Hybrid', 'H2/SkillOpt/High，仅 Qwen 三项 sweep'],
-            ['Low / Medium / High', '4096/3/120；16384/30/360；32768/60/720，分别为 max_tokens / max_turns / timeout_seconds'],
-            ['预算解释', 'tokens 是每请求上限；原生 recovery/tool 限制仍有效；上限不保证实际消耗单调'],
-            ['模型和 skill', 'Qwen、Sonnet 4.6、Sonnet 5、GPT-5.6 的已有 action；每比较模型使用字节相同的冻结 SkillOpt'],
-            ['分区 / repeats', 'E01 原 train / validation 分组；每格 repeats 1/2/3；仅验证质量报告'],
-            ['平分规则', '训练选择按 1e-12 容差与已冻结 action ID 顺序；不看验证结果'],
-            ['学习器', '原 E03 69 维、ridge λ=10、二阶 action basis 与 DF 匹配敏感性，全部保持'],
-            ['CI', '三次执行先在任务内平均；canonical group 配对 bootstrap 2000 次、seed=42、95% percentile'],
-            ['运行', 'CPU 离线统计；target/API/grader/optimizer 新调用=0；GPU 分配=0'],
+        'The 69 dimensions are: 64-dim signed hash unigram/bigram (L2-normalized per task), four log1p counts (characters/words/digits/punctuation), and an intercept. No external embedding is called. SQuAD uses the question and visible context, Hotpot Context the question and given paragraphs, FullWiki the question only; Spreadsheet uses only the task instruction; UCSB only user_prompt; Amazon anonymizes input identifiers but preserves same-task equality. All nine text sources were verified against historical S0 hashes; the full allowed fields are in the [original feature audit](../feature_audit.json).', '',
+        '## 3. Configurations and results reused as-is', '',
+        'Original report: [E03 analysis.md](../analysis.md). This supplement directory is separate from the original results; the existing train-best fixed, uniform random, Additive, Joint, and DF policies directly reuse saved predictions and selections, with no refitting or tuning for the new controls. The selection and provenance of the new fixed actions are frozen first, then scored on the same validation tasks.', '',
+        table(['Setting', 'Actual convention in this supplement'], [
+            ['Main experiment / four-model budget', 'Keep historical Default, benchmark-specific; not mapped to Low/Medium/High'],
+            ['Sweep primary controls', 'Simple fixed H1/NoSkill/Medium; always Hybrid H2/SkillOpt/Medium'],
+            ['Low-budget sensitivity', 'H1/NoSkill/Low, only on the three Qwen sweeps'],
+            ['Max-budget Hybrid', 'H2/SkillOpt/High, only on the three Qwen sweeps'],
+            ['Low / Medium / High', '4096/3/120; 16384/30/360; 32768/60/720, as max_tokens / max_turns / timeout_seconds'],
+            ['Budget interpretation', 'tokens are a per-request cap; native recovery/tool limits still apply; caps do not guarantee monotone actual consumption'],
+            ['Models and skills', 'Existing actions of Qwen, Sonnet 4.6, Sonnet 5, GPT-5.6; each compared model uses a byte-identical frozen SkillOpt'],
+            ['Splits / repeats', 'Original E01 train / validation groups; repeats 1/2/3 per cell; only validation quality is reported'],
+            ['Tie rule', 'Training selection uses 1e-12 tolerance and the frozen action ID order; validation results are not consulted'],
+            ['Learners', 'Original E03 69-dim, ridge λ=10, second-order action basis, and DF-matched sensitivity, all unchanged'],
+            ['CI', 'Three runs averaged within task first; canonical-group paired bootstrap, 2000 draws, seed=42, 95% percentile'],
+            ['Run', 'CPU offline statistics; new target/API/grader/optimizer calls=0; GPU allocation=0'],
         ]), '',
         '```bash', 'UV_CACHE_DIR=/tmp/paper1-audit-uv-cache OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \\',
         'uv run --no-sync python -m paper_router.code.e03_baselines', '',
         'UV_CACHE_DIR=/tmp/paper1-audit-uv-cache OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \\',
         'uv run --no-sync python -m paper_router.code.report_e03_baselines', '```', '',
         '### Qwen Runtime Configuration', '',
-        table(['字段', '保存的历史证据及本次范围'], [
-            ['模型 / backend', 'Qwen/Qwen3.5-9B；历史本地 Qwen/vLLM；本次不启动模型或 optimizer'],
-            ['新 sweep 温度 / request seed / thinking', '审计记录 temperature=0、top_p=1、seed=42、chat_template_kwargs.enable_thinking=false'],
-            ['历史 Default / 旧 sweep', '严格保留已捕获值；未知值不由当前默认值补齐'],
-            ['Max tokens / timeout', '上述历史 Default 或三档上限；不是所有任务消费总量'],
-            ['Reasoning effort', 'Qwen backend 忽略，不用来推断 thinking'],
-            ['Revision、vLLM command/version、TP、dtype、context length、tool parser', '旧记录不完整处仍为 unknown/not captured；本次没有恢复或伪造这些字段'],
-            ['Base URL / credentials', '本次不调用 target endpoint；不保存 credentials'],
-            ['分析线程', 'OPENBLAS_NUM_THREADS=1；OMP_NUM_THREADS=1'],
+        table(['Field', 'Saved historical evidence and scope of this run'], [
+            ['Model / backend', 'Qwen/Qwen3.5-9B; historical local Qwen/vLLM; no model or optimizer launched in this run'],
+            ['New sweep temperature / request seed / thinking', 'Audit records temperature=0, top_p=1, seed=42, chat_template_kwargs.enable_thinking=false'],
+            ['Historical Default / old sweep', 'Captured values kept strictly; unknown values are not filled from current defaults'],
+            ['Max tokens / timeout', 'The historical Default above or the three-tier caps; not total per-task consumption'],
+            ['Reasoning effort', 'Ignored by the Qwen backend; not used to infer thinking'],
+            ['Revision, vLLM command/version, TP, dtype, context length, tool parser', 'Still unknown/not captured where old records are incomplete; this run neither recovers nor fabricates these fields'],
+            ['Base URL / credentials', 'No target endpoint called in this run; no credentials stored'],
+            ['Analysis threads', 'OPENBLAS_NUM_THREADS=1; OMP_NUM_THREADS=1'],
         ]), '',
-        '完整记录：[qwen_runtime_config.json](qwen_runtime_config.json)、[补充协议](e03_baseline_protocol.json)。', '',
-        '## 4. Qwen 九项主实验', '',
-        '以下为原生质量百分制。`未覆盖` 表示该具名配置没有被纳入父 E03 的冻结候选，不能用 Default 顶替 High。', '',
+        'Full records: [qwen_runtime_config.json](qwen_runtime_config.json), [supplement protocol](e03_baseline_protocol.json).', '',
+        '## 4. Nine Qwen main experiments', '',
+        'Values below are native quality on a 0–100 scale. `Not covered` means the named configuration was not in the frozen parent E03 portfolio; Default cannot stand in for High.', '',
         main_table('qwen_main', cases_, added, old), '',
-        '## 5. 四模型五项：逐模型具名控制', '',
-        '**简单 / Hybrid 列固定使用本行模型；训练最佳固定、Additive、Joint 列都来自该 benchmark 的整个 32-action 候选集合，因此同一 benchmark 重复显示同一个 router 分数。** 这评估完整策略相对每个固定模型配方的结果，不能单独解释成模型或 skill 的因果作用。', '',
+        '## 5. Four models x five benchmarks: per-model named controls', '',
+        '**The Simple / Hybrid columns use the model of that row; the train-best fixed, Additive, and Joint columns all come from the benchmark\'s full 32-action portfolio, so the same router score repeats within a benchmark.** This evaluates the full policy against each fixed per-model recipe and cannot by itself be read as a causal effect of the model or skill.', '',
         main_table('cross_model_shared_skills', cases_, added, old), '',
-        '## 6. 三项 budget sweep', '',
-        '主简单策略与 Hybrid 均使用 Medium；Low 另列低预算敏感性，High 另列最大预算 Hybrid。没有将主实验 Default 数据替换进这里。', '',
+        '## 6. Three budget sweeps', '',
+        'The primary simple policy and Hybrid both use Medium; Low is listed separately as low-budget sensitivity, and High separately as max-budget Hybrid. Main-experiment Default data are not substituted here.', '',
         main_table('qwen_budget', cases_, added, old), '',
-        'High Hybrid 不是“保证最贵”或“保证最好”的 action。更多允许资源可能根本未被消费，也可能导致不同失败路径。所有三档都保留预算超限、超时等应计的模型失败；不能仅统计成功任务。', '',
+        'High Hybrid is not an action that is "guaranteed most expensive" or "guaranteed best". The extra allowed resources may go unused, or may lead to different failure paths. All three tiers keep chargeable model failures such as budget overruns and timeouts; one cannot count successful tasks only.', '',
         concrete_interpretation(added, old), '',
-        '## 7. 配对差值和解释', '',
-        '差值方向统一为 **原策略 − 新固定 baseline**。下图和附表列出全部逐模型主控制；best_fixed / Additive / Joint / DF 与每个新控制的所有配对区间见 [comparisons.csv](comparisons.csv)。', '',
-        '![Joint 与简单固定、总是 Hybrid 的全部逐模型配对差](joint_vs_fixed_controls.svg)', '',
+        '## 7. Paired differences and interpretation', '',
+        'Differences are always **original policy − new fixed baseline**. The figure and table below list all per-model primary controls; all paired intervals of best_fixed / Additive / Joint / DF against each new control are in [comparisons.csv](comparisons.csv).', '',
+        '![All per-model paired differences of Joint vs simple fixed and always Hybrid](joint_vs_fixed_controls.svg)', '',
         paired_table(cases_, comparisons), '',
-        '判断时先看相同候选集合的训练最佳固定：若 Joint 只胜过一个简单或较弱的 Hybrid 配方，却不胜过训练最佳固定，就不能据此主张路由增加了稳定质量。相反，如果某个具名 Hybrid 比 Joint 更好，这直接给出当前方法的失败边界，不应在看完验证结果后更换 Hybrid 的 skill 定义。', '',
-        '所有 CI 未作多重比较校正，固定了历史执行结果和原拟合策略；三个历史 repeat 不作为三组独立随机 seed。Amazon 验证只有 5 题、BigCode 8 题；SQuAD 52 题但仅 8 个文章组；LiveMath all/meta/non_meta 原结果仍保留，但本次具名主控制按全 benchmark 汇报。', '',
-        '## 8. “最大成本”目前能做什么', '',
-        '**完整美元成本最高的 baseline 仍无法从这些历史文件确认。** 跨模型定价、缺失 token、失败重试、工具和 grader 等开销并不完整，调用次数也不能直接换算成同额成本。', '',
-        '本补充增加了一个明确受限的辅助控制：在整个候选集合中，选择**训练集已返回 target input+output token 均值最高**的固定 action，再在验证集原样评估。它不看验证 token 或质量。任一训练 action 的 token 缺失时整项 unavailable，不退化为 calls，不把未知当零，不只在资料完整的模型里偷偷取最大。', '',
+        'First check the train-best fixed policy on the same portfolio: if Joint only beats a simple or weaker Hybrid recipe but not train-best fixed, one cannot claim that routing adds stable quality. Conversely, if a named Hybrid beats Joint, this directly marks a failure boundary of the current method, and the skill definition of Hybrid should not be changed after seeing validation results.', '',
+        'No CI is corrected for multiple comparisons; historical execution results and the original fitted policies are held fixed; the three historical repeats are not three independent random seeds. Amazon validation has only 5 tasks, BigCode 8; SQuAD has 52 tasks but only 8 article groups; the original LiveMath all/meta/non_meta results are kept, but the named primary controls here are reported at the whole-benchmark level.', '',
+        '## 8. What "maximum cost" can currently do', '',
+        '**The baseline with the highest full dollar cost still cannot be identified from these historical files.** Cross-model pricing, missing tokens, failure retries, tools, and grader overheads are incomplete, and call counts cannot be converted directly into equal cost.', '',
+        'This supplement adds one explicitly limited auxiliary control: across the whole portfolio, select the fixed action with the **highest mean returned target input+output tokens on the training set**, then evaluate it as-is on validation. It looks at neither validation tokens nor quality. If any training action lacks tokens, the whole entry is unavailable; it does not fall back to calls, does not treat unknown as zero, and does not quietly take the maximum only among models with complete records.', '',
         auxiliary_table(rows), '',
-        '训练均 token 最大不保证验证均 token 最大，更不保证美元费用最大。上表数值均为已返回执行资源小计。所有具名策略的训练/验证 tokens、calls 和缺失记录/任务数均在 [baseline_summary.csv](baseline_summary.csv)；质量不会因资源缺失而删掉任务。', '',
-        '## 9. 保留的限制与后续决定', '',
-        '- 这是用户在 E03 结果之后提出的开发补充，没有宣称事前注册或新的独立 locked test 结论。父 E03 的 17 个候选集合与所有既有结果保持不变。',
-        '- 四模型 API 的完整 budget 尚未纳入，因此不能报告四模型 High Hybrid；当前仅 Qwen 三项 sweep 可评估该配置。',
-        '- LiveMath 旧 H2 与新 H1 的 task/skill hash 相同，但历史 runtime 完全等同尚未建立；其跨 harness 预算结果仍为描述性比较。',
-        '- 全部新控制使用现成 action，未额外运行 hybrid，未改变原 skill；完整端到端时间和费用仍未测量。',
-        '- E04 应继续以训练最佳固定作为强基线，同时保留这些简单/总是 Hybrid 控制；E05 再增加合法 H1 轨迹诊断，不能把当前 Additive/Joint 写成已经使用轨迹信号。', '',
-        '## 10. 文件', '',
-        '- [新固定基线代码](../../../code/e03_baselines.py)',
-        '- [本报告生成代码](../../../code/report_e03_baselines.py)',
-        '- [父 E03 主报告（原结果保留）](../analysis.md)',
-        '- [父 E03 Reference gap](../reference_gaps.csv)',
-        '- [本地补充逐任务结果与冻结记录](../../../resuslts/E03/baselines/)',
+        'The highest mean training tokens does not guarantee the highest mean validation tokens, let alone the highest dollar cost. All values above are subtotals of returned execution resources. Training/validation tokens, calls, and missing records/task counts for all named policies are in [baseline_summary.csv](baseline_summary.csv); no task is dropped from quality because of missing resources.', '',
+        '## 9. Remaining limitations and next decisions', '',
+        '- This is a development supplement requested by the user after the E03 results; it claims neither pre-registration nor a new independent locked-test conclusion. The 17 portfolios of the parent E03 and all existing results are unchanged.',
+        '- The full four-model API budget is not yet included, so four-model High Hybrid cannot be reported; currently only the three Qwen sweeps can evaluate that configuration.',
+        '- The old LiveMath H2 and new H1 share task/skill hashes, but full historical runtime equivalence has not been established; its cross-harness budget results remain descriptive comparisons.',
+        '- All new controls use existing actions; no extra hybrid was run and no original skill was changed; full end-to-end time and cost remain unmeasured.',
+        '- E04 should keep train-best fixed as the strong baseline while retaining these simple/always-Hybrid controls; E05 then adds legal H1 trajectory diagnostics, and the current Additive/Joint must not be described as already using trajectory signals.', '',
+        '## 10. Files', '',
+        '- [New fixed-baseline code](../../../code/e03_baselines.py)',
+        '- [Code that generates this report](../../../code/report_e03_baselines.py)',
+        '- [Parent E03 main report (original results kept)](../analysis.md)',
+        '- [Parent E03 reference gap](../reference_gaps.csv)',
+        '- [Local supplement per-task results and freeze records](../../../resuslts/E03/baselines/)',
     ]
     for name in copied:
         lines.append(f'- [{name}]({name})')
-    lines.extend(['- [配置协议](e03_baseline_protocol.json)',
+    lines.extend(['- [Configuration protocol](e03_baseline_protocol.json)',
                   '- [Qwen runtime](qwen_runtime_config.json)',
-                  '- [完整 SVG 图](joint_vs_fixed_controls.svg)', ''])
+                  '- [Full SVG figure](joint_vs_fixed_controls.svg)', ''])
     if (out / 'validation.json').exists():
-        lines.extend(['', '验证：全部 63 项测试通过；独立核对了 145 行策略状态、316 个配对差值和既有结果哈希。详见 [测试记录](../../../resuslts/E03/baselines/validation.json) 与 [独立数值审计](../../../resuslts/E03/baselines/independent_validation.json)。'])
+        lines.extend(['', 'Validation: all 63 tests passed; 145 policy-status rows, 316 paired differences, and existing result hashes were independently checked. See [test record](../../../resuslts/E03/baselines/validation.json) and [independent numeric audit](../../../resuslts/E03/baselines/independent_validation.json).'])
     (report / 'analysis.md').write_text('\n'.join(lines))
     return dict(report=str(report / 'analysis.md'), per_model_primary_cases=len(cases_),
         available_policies=dict(available), unavailable_policies=dict(unavailable),

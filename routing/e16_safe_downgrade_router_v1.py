@@ -186,17 +186,17 @@ def tune(source,actions,reference):
 
 def report(summary,performance,fits):
     macro={row['policy']:row for row in performance if row['benchmark']=='Benchmark-equal macro'};router=macro['Safe-Downgrade Router'];ref=macro['Trace H2 Default'];rbf=macro['Existing RBF-k0']
-    out=['# E16：Safe-Downgrade Router','',
-      'E16 在 `Trace2Skill+H2+Default` strong default 下，只在 source-trained one-sided quality margin 认为便宜动作安全时降级。Outer target family 不进入拟合、预处理、residual calibration 或超参数选择；本结果仍是已查看 DEV 的探索性跨家族 OOF，最终 TEST 未读取。','',
-      '## 主结果','',
+    out=['# E16: Safe-Downgrade Router','',
+      'Under the `Trace2Skill+H2+Default` strong default, E16 downgrades only when a source-trained one-sided quality margin deems a cheaper action safe. The outer target family is excluded from fitting, preprocessing, residual calibration, and hyperparameter selection; this result is still exploratory cross-family OOF on the already-viewed DEV, and the final TEST was not read.','',
+      '## Main Results','',
       '| Policy | Performance | Δ quality [95% CI] | Mean tokens | Aggregate token saving | Benchmark-relative saving [95% CI] | Downgrade rate | Harmful downgrade |','|---|---:|---:|---:|---:|---:|---:|---:|']
     for policy in ('Trace H2 Default','Safe-Downgrade Router','Existing RBF-k0','Uniform Random'):
         row=macro[policy];q=row['quality_delta_pp'];c=row['relative_cost_saving_ci']
         harmful='NA' if row['harmful_downgrade_rate'] is None else f"{100*row['harmful_downgrade_rate']:.2f}%"
         out.append(f"| {policy} | {row['performance']:.2f}% | {q['mean']:+.2f} [{q['ci_low']:+.2f}, {q['ci_high']:+.2f}] | {row['mean_tokens']:.2f} | {row['aggregate_macro_token_saving_pct']:+.2f}% | {c['mean']:+.2f}% [{c['ci_low']:+.2f}, {c['ci_high']:+.2f}] | {100*row['downgrade_rate']:.2f}% | {harmful} |")
-    out += ['',f"**Primary result：{'PASS' if summary['primary_success'] else 'FAIL'}。** 条件是 Router 的 quality-delta 95% CI 下界严格高于 −1 pp，且 benchmark-relative token-saving CI 下界严格大于 0。当前分别为 **{router['quality_delta_pp']['ci_low']:+.2f} pp** 和 **{router['relative_cost_saving_ci']['ci_low']:+.2f}%**。",'',
-      f"现有 RBF-k0 仍为 {rbf['performance']:.2f}% / {rbf['mean_tokens']:.2f} tokens；Safe-Downgrade 为 {router['performance']:.2f}% / {router['mean_tokens']:.2f} tokens。",'',
-      '## 分 benchmark','',
+    out += ['',f"**Primary result: {'PASS' if summary['primary_success'] else 'FAIL'}.** The condition is that the Router's quality-delta 95% CI lower bound is strictly above −1 pp and the benchmark-relative token-saving CI lower bound is strictly above 0. Current values are **{router['quality_delta_pp']['ci_low']:+.2f} pp** and **{router['relative_cost_saving_ci']['ci_low']:+.2f}%**.",'',
+      f"Existing RBF-k0 remains at {rbf['performance']:.2f}% / {rbf['mean_tokens']:.2f} tokens; Safe-Downgrade is {router['performance']:.2f}% / {router['mean_tokens']:.2f} tokens.",'',
+      '## Per Benchmark','',
       '| Benchmark | Reference P / tokens | Router P / tokens | Δ quality | Relative saving | Downgrade | Selected actions |','|---|---:|---:|---:|---:|---:|---|']
     for benchmark in summary['benchmarks']:
         reference=next(row for row in performance if row['benchmark']==benchmark and row['policy']=='Trace H2 Default');row=next(row for row in performance if row['benchmark']==benchmark and row['policy']=='Safe-Downgrade Router')
@@ -206,13 +206,13 @@ def report(summary,performance,fits):
     for fit in fits:
         selected=fit['selected'];out.append(f"| {fit['held_family']} | {selected['q_lambda']} | {selected['cost_lambda']} | {selected['alpha']} | {selected['epsilon_pp']} pp | {'pass' if selected['passes_source_gate'] else 'fallback'} | {100*fit['target_downgrade_rate']:.1f}% |")
     out += ['',
-      'Quality model 是 task-text RBF，预测各动作相对 Trace reference 的 quality delta。Cost model 是 source-only ridge，预测各动作 `log(1+full-chain tokens)`。每个 source-family OOF task 的 lower margin 只由其他 source families 的 residual 构造；候选动作还必须预测成本低于 reference。没有动作通过时回退 reference。','',
-      '## 成本与限制','',
-      '- 九动作沿用 E15 roster。若某 benchmark 的某动作存在任何历史 token 缺失，该动作对整个 benchmark 离线不可评价并从 catalog 排除；没有逐题利用 missingness。',
-      '- Cost 仍是历史完整执行链 token proxy，不是美元、wall time 或工具成本。k=0 没有额外 probe 成本。',
-      '- Uniform Random 只在同一 benchmark 可评价 catalog 内等权混合；其数值是期望结果，不是另一次采样执行。',
-      '- DEV 已被此前实验查看，不能将本结果称为 locked confirmation。','',
-      f'- 命令：`{COMMAND}`。没有新模型调用或 GPU。','',
+      'The quality model is a task-text RBF predicting each action\'s quality delta relative to the Trace reference. The cost model is a source-only ridge predicting each action\'s `log(1+full-chain tokens)`. The lower margin for each source-family OOF task is built only from residuals of the other source families; a candidate action must also have predicted cost below the reference. If no action passes, the reference is used.','',
+      '## Cost and Limitations','',
+      '- The nine actions follow the E15 roster. If an action has any missing historical tokens on a benchmark, that action cannot be evaluated offline for the whole benchmark and is removed from the catalog; missingness is not exploited per task.',
+      '- Cost is still a historical full-execution-chain token proxy, not dollars, wall time, or tool cost. k=0 has no extra probe cost.',
+      '- Uniform Random mixes equally only within the evaluable catalog of the same benchmark; its value is an expectation, not another sampled execution.',
+      '- DEV was viewed by earlier experiments, so this result cannot be called a locked confirmation.','',
+      f'- Command: `{COMMAND}`. No new model calls or GPU.','',
       '![Safe-Downgrade quality and cost](safe_downgrade.svg)','']
     text='\n'.join(out).rstrip()+'\n';(R/'analysis.md').write_text(text);dated=DATED/'paper_router_e16_safe_downgrade_router_v1.md';dated.write_text(text.replace('(safe_downgrade.svg)','(paper_router_e16_safe_downgrade.svg)'));(DATED/'paper_router_e16_safe_downgrade.svg').write_bytes((R/'safe_downgrade.svg').read_bytes())
 

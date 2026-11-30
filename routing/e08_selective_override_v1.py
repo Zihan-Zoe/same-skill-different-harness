@@ -311,15 +311,15 @@ def report():
         return 'NA' if value is None else f'{value:.2f}'
     bs = summary['benchmarks']
     macro = {p: float(np.mean([get(b, p)['performance'] for b in bs])) for p in POLICIES}
-    text = '# RBF-default selective override 与专家分歧诊断\n\n'
-    text += ('本实验把 RBF 固定为默认 quality model。Additive、Joint、Joint Capacity-Matched 只有在来源 TRAIN '
-             '学习的相对收益预测超过来源内部选择的阈值时才覆盖 RBF；不再对专家分数作 soft mixture。目标 DEV '
-             '只在拟合、阈值和动作冻结后评分，最终 TEST 未读取。\n\n## 全任务 performance (%)\n\n')
+    text = '# RBF-default selective override and expert disagreement diagnostics\n\n'
+    text += ('This experiment fixes RBF as the default quality model. Additive, Joint and Joint Capacity-Matched override RBF '
+             'only when their relative-gain prediction learned on source TRAIN exceeds a threshold selected within the sources; expert scores are no longer soft-mixed. Target DEV '
+             'is scored only after fits, thresholds and actions are frozen; the final TEST is not read.\n\n## All-task performance (%)\n\n')
     text += '| Benchmark | ' + ' | '.join(POLICIES) + ' |\n|---|' + '---:|' * len(POLICIES) + '\n'
     for b in bs:
         text += '| ' + b + ' | ' + ' | '.join(fmt(get(b, p)['performance']) for p in POLICIES) + ' |\n'
-    text += '| benchmark 等权平均 | ' + ' | '.join(f'{macro[p]:.2f}' for p in POLICIES) + ' |\n'
-    text += '\n## Selector 阈值与实际 override\n\n| Target family | τ | Source-CV quality (%) | Triggered | Changed action |\n|---|---:|---:|---:|---:|\n'
+    text += '| Benchmark equal-weight mean | ' + ' | '.join(f'{macro[p]:.2f}' for p in POLICIES) + ' |\n'
+    text += '\n## Selector thresholds and actual overrides\n\n| Target family | τ | Source-CV quality (%) | Triggered | Changed action |\n|---|---:|---:|---:|---:|\n'
     for item in tuning:
         chosen = next(r for r in item['tuning'] if r['tau'] == item['tau'])
         targets = ', '.join(b for b in bs if e.family(b) == item['target_family'])
@@ -328,9 +328,9 @@ def report():
                  f"{100 * chosen['source_validation_quality']:.2f} | "
                  f"{np.mean([r['override_trigger_rate'] for r in target_rows]):.1%} | "
                  f"{np.mean([r['action_change_rate'] for r in target_rows]):.1%} |\n")
-    text += ('\nTriggered 表示预测 margin 超过阈值；若覆盖专家与 RBF 恰好选择同一动作，Changed action 仍为否。'
-             '阈值候选为 0/.01/.025/.05/.1/.2/1，来源验证质量完全并列时选择更大的阈值。\n')
-    text += '\n## 只看专家动作不一致的任务（D > 1）\n\n'
+    text += ('\nTriggered means the predicted margin exceeds the threshold; if the overriding expert and RBF happen to choose the same action, Changed action is still no. '
+             'Threshold candidates are 0/.01/.025/.05/.1/.2/1; when source validation quality is exactly tied, the larger threshold is chosen.\n')
+    text += '\n## Tasks with disagreeing expert actions only (D > 1)\n\n'
     text += '| Benchmark | n / total | Rate | RBF | Static | Adaptive | Selective | Expert Oracle | Oracle−RBF | Selective−RBF |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n'
     for row in disagreement:
         text += (f"| {row['benchmark']} | {row['disagreement_tasks']}/{row['tasks']} | {row['disagreement_rate']:.1%} | "
@@ -341,7 +341,7 @@ def report():
     disagreement_macro = {p: float(np.mean([r[p] for r in valid])) for p in DIAGNOSTIC_POLICIES}
     total_disagreement = sum(r['disagreement_tasks'] for r in disagreement)
     total_tasks = sum(r['tasks'] for r in disagreement)
-    text += (f"| benchmark 等权平均 | {total_disagreement}/{total_tasks} | {total_disagreement / total_tasks:.1%} | "
+    text += (f"| Benchmark equal-weight mean | {total_disagreement}/{total_tasks} | {total_disagreement / total_tasks:.1%} | "
              f"{disagreement_macro['RBF k=0']:.2f} | {disagreement_macro['Static']:.2f} | "
              f"{disagreement_macro['Adaptive']:.2f} | {disagreement_macro['Selective Override']:.2f} | "
              f"{disagreement_macro['Oracle Expert Selector']:.2f} | "
@@ -349,17 +349,17 @@ def report():
              f"{np.mean([r['selective_gain_pp'] for r in valid]):.2f} |\n")
     oracle_macro = float(np.mean([r['oracle_headroom_pp'] for r in valid]))
     selective_macro = float(np.mean([r['selective_gain_pp'] for r in valid]))
-    text += (f"\n在 D>1 子集上，expert-level Oracle 相对 RBF 的 benchmark 等权平均 headroom 为 "
-             f"**{oracle_macro:+.2f} pp**，Selective Override 实际获得 **{selective_macro:+.2f} pp**。"
-             'Expert Oracle 只在四个专家已经提出的动作中看真实分数后选择，是不可部署诊断；Observed Oracle '
-             '仍可查看全部九动作。逐 benchmark 的配对区间保存在 contrasts.json。\n')
+    text += (f"\nOn the D>1 subset, the benchmark equal-weight mean headroom of the expert-level Oracle over RBF is "
+             f"**{oracle_macro:+.2f} pp**, and Selective Override actually gains **{selective_macro:+.2f} pp**. "
+             'Expert Oracle chooses among the actions already proposed by the four experts after seeing true scores and is a non-deployable diagnostic; Observed Oracle '
+             'can still see all nine actions. Per-benchmark paired intervals are saved in contrasts.json.\n')
     delta = macro['Selective Override'] - macro['RBF k=0']
     if delta > 1e-9:
-        decision = 'Selective Override 的全任务宏平均高于 RBF，但仍需独立评估确认。'
+        decision = 'Selective Override has a higher all-task macro average than RBF, but this still needs independent evaluation to confirm.'
     elif delta < -1e-9:
-        decision = 'Selective Override 的全任务宏平均低于 RBF，当前 selector 没有解决何时覆盖 RBF 的问题。'
+        decision = 'Selective Override has a lower all-task macro average than RBF; the current selector does not solve when to override RBF.'
     else:
-        decision = 'Selective Override 的全任务宏平均与 RBF 持平，没有显示额外收益。'
+        decision = 'Selective Override ties RBF on the all-task macro average and shows no additional gain.'
     method_decision = dict(
         status='negative development result; keep RBF k=0 as the frozen quality model',
         all_task_macro_performance={p: macro[p] for p in ['RBF k=0', 'Adaptive', 'Selective Override', 'Oracle Expert Selector']},
@@ -371,22 +371,22 @@ def report():
         next_role='Selective override remains a negative ablation; do not tune further on the repeatedly inspected DEV.',
         final_TEST_evaluated=False)
     e.save(D / 'method_decision.json', method_decision)
-    text += (f"\n**开发判定：{decision}** Selective 与 RBF 在五项完全相同，只在 Hotpot FullWiki "
-             "下降 6.67 pp（配对 95% CI −15.15 至 +1.23 pp）。D>1 覆盖 233/260 个任务，说明预测器选择并非因专家一致而天然无意义；"
-             "但可用 headroom 高度不均匀，且来源训练 selector 没有学会何时覆盖。该方向保留为负结果消融，不再在已反复查看的 DEV 上调阈值。"
-             "D>1 的 Oracle headroom 只能区分‘选择空间不足’与‘selector 尚未学会’，不能写成可实现收益。\n")
-    text += '\n## 完整所选执行链 token 代理\n\n| Benchmark | ' + ' | '.join(POLICIES) + ' |\n|---|' + '---:|' * len(POLICIES) + '\n'
+    text += (f"\n**Development verdict: {decision}** Selective and RBF are identical on five benchmarks and differ only on Hotpot FullWiki, "
+             "which drops 6.67 pp (paired 95% CI -15.15 to +1.23 pp). D>1 covers 233/260 tasks, showing that predictor selection is not trivially meaningless due to expert agreement; "
+             "but usable headroom is highly uneven, and the selector trained on sources did not learn when to override. This direction is kept as a negative-result ablation, and thresholds will not be retuned on the repeatedly viewed DEV. "
+             "The D>1 Oracle headroom can only distinguish 'insufficient selection space' from 'selector has not learned yet', and must not be reported as an achievable gain.\n")
+    text += '\n## Token proxy for the full selected execution chain\n\n| Benchmark | ' + ' | '.join(POLICIES) + ' |\n|---|' + '---:|' * len(POLICIES) + '\n'
     for b in bs:
         text += '| ' + b + ' | ' + ' | '.join(
             fmt(get(b, p)['estimated_mean_tokens']) + ('*' if get(b, p)['cost_is_estimated'] else '')
             for p in POLICIES) + ' |\n'
-    text += ('\n这是历史所选执行链的响应 token 代理。Selective Override 为 k=0，不增加独立 H0/H1 或目标模型调用；'
-             'Oracle Expert Selector 的 token 只表示事后选中动作，不含产生 Oracle 所需的全专家评估成本。NA 不按零计，'
-             '星号为既有单题上下文超限最大值补算敏感性。\n')
-    text += '\n## 协议与复现\n\n```text\n' + CMD + '\n```\n\n```json\n' + json.dumps(e.io.read(D / 'config.json'), ensure_ascii=False, indent=2) + '\n```\n\n'
-    text += ('选择器的训练标签来自每个来源家族均被排除时的专家动作；阈值验证再排除一个来源家族，且用于构造训练标签的内层专家也不包含该验证家族。'
-             '完整层级记录在 selector_tuning.json，独立审计见 independent_audit.json。所有旧 v4 方法的目标动作逐题核对一致。'
-             '本轮 CPU-only，0 次新目标调用，0 GPU。Qwen 历史运行配置原样复制到结果和报告目录，未知字段不推断。\n')
+    text += ('\nThis is a response-token proxy for the historically selected execution chain. Selective Override is k=0 and adds no separate H0/H1 or target-model calls; '
+             'Oracle Expert Selector tokens cover only the post-hoc selected action, excluding the all-expert evaluation cost needed to produce the Oracle. NA is not counted as zero; '
+             'an asterisk marks the max-fill sensitivity for the existing single-task context-limit overflow.\n')
+    text += '\n## Protocol and reproduction\n\n```text\n' + CMD + '\n```\n\n```json\n' + json.dumps(e.io.read(D / 'config.json'), ensure_ascii=False, indent=2) + '\n```\n\n'
+    text += ('Selector training labels come from expert actions with each source family excluded in turn; threshold validation excludes one more source family, and the inner experts used to build training labels also exclude that validation family. '
+             'The full hierarchy is recorded in selector_tuning.json; the independent audit is in independent_audit.json. Target actions of all old v4 methods were checked per task and match. '
+             'This round is CPU-only, with 0 new target calls and 0 GPUs. The historical Qwen run config is copied as-is into the results and report directories; unknown fields are not inferred.\n')
 
     import matplotlib
     matplotlib.use('Agg')

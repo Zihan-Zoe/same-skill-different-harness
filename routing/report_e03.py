@@ -1,4 +1,4 @@
-"""Render the frozen E03 tables as a Chinese report and standalone SVG.
+"""Render the frozen E03 tables as a Markdown report and standalone SVG.
 
 Only aggregate outputs are copied beside the report. Per-task records, model
 fits and feature provenance remain in the local results folder.
@@ -17,9 +17,9 @@ import shutil
 from paper_router.code.paths import CODE_DIR, E03_DIR, REPORT_DIR, ROOT
 
 
-SCOPE_NAMES = {'qwen_main': 'Qwen / Default / 8 配置',
-               'cross_model_shared_skills': '四模型 / Default / 32 配置',
-               'qwen_budget': 'Qwen / 三档预算 / 24 配置'}
+SCOPE_NAMES = {'qwen_main': 'Qwen / Default / 8 configs',
+               'cross_model_shared_skills': 'Four models / Default / 32 configs',
+               'qwen_budget': 'Qwen / three budgets / 24 configs'}
 FAMILY_NAMES = {'skill_harness': 'Skill × Harness', 'harness_model': 'Harness × Model',
                 'harness_budget': 'Harness × Budget', 'skill_model': 'Skill × Model'}
 SAFE_FILES = ('interactions.csv', 'learning_summary.csv', 'learning_contrasts.csv',
@@ -90,8 +90,8 @@ def quality_table(learning, contrasts):
              ('best_fixed', 'uniform_random', 'additive', 'joint', 'joint_df_matched')] +
             [fmt(contrast['quality_delta_pp'], sign=True),
              f"[{fmt(contrast['quality_ci_low_pp'])}, {fmt(contrast['quality_ci_high_pp'])}]"])
-    return table(['候选集合', 'Benchmark', '验证任务 / 组', '固定', '均匀随机', 'Additive',
-                  'Joint', 'Joint（DF 匹配）', 'Joint−Additive / pp', '95% CI / pp'], rows)
+    return table(['Portfolio', 'Benchmark', 'Validation tasks / groups', 'Fixed', 'Uniform random', 'Additive',
+                  'Joint', 'Joint (DF matched)', 'Joint−Additive / pp', '95% CI / pp'], rows)
 
 
 def reference_resource_table(out, learning):
@@ -105,9 +105,9 @@ def reference_resource_table(out, learning):
             f"[{fmt(g['ci_low_pp'])}, {fmt(g['ci_high_pp'])}]",
             fmt(c['observed_tokens'], 1), c['observed_tokens_missing_tasks'],
             fmt(c['observed_calls'], 3), c['observed_calls_missing_tasks']])
-    return table(['候选集合', 'Benchmark', 'Reference 质量', 'Reference−Joint / pp',
-                  '95% CI / pp', 'Joint tokens/任务', '缺 token 任务',
-                  'Joint calls/任务', '缺 call 任务'], rows)
+    return table(['Portfolio', 'Benchmark', 'Reference quality', 'Reference−Joint / pp',
+                  '95% CI / pp', 'Joint tokens/task', 'Tasks missing tokens',
+                  'Joint calls/task', 'Tasks missing calls'], rows)
 
 
 def result_interpretation(learning, contrasts):
@@ -115,33 +115,33 @@ def result_interpretation(learning, contrasts):
     lookup = {(r['portfolio'], r['policy']): r for r in learning}
     pairs = {(r['portfolio'], r['policy'], r['baseline']): r for r in contrasts}
     lines = []
-    for p, label in [('qwen_main__SQuAD', 'Qwen 主实验 SQuAD'),
-                     ('qwen_budget__SQuAD', 'Qwen 三档 SQuAD')]:
+    for p, label in [('qwen_main__SQuAD', 'Qwen main experiment SQuAD'),
+                     ('qwen_budget__SQuAD', 'Qwen three-tier SQuAD')]:
         if (p, 'joint') not in lookup:
             continue
         jf, ja = pairs[p, 'joint', 'best_fixed'], pairs[p, 'joint', 'additive']
-        lines.append(f"- **{label}**：Joint 相对 Additive {fmt(ja['quality_delta_pp'], sign=True)} pp，"
-            f"相对固定仅 {fmt(jf['quality_delta_pp'], sign=True)} pp，后者 CI "
-            f"[{fmt(jf['quality_ci_low_pp'])}, {fmt(jf['quality_ci_high_pp'])}]；"
-            f"DF 匹配 Joint 为 {fmt(lookup[p, 'joint_df_matched']['quality'], percent=True)}，"
-            f"固定为 {fmt(lookup[p, 'best_fixed']['quality'], percent=True)}。"
-            '应同时看强固定与容量敏感性，不能只用较弱 Additive 的差值描述方法收益。')
-    lines.extend(['', '这两个 SQuAD 集合沿用相同验证任务，52 题只有 **8 个文章组**；它们不是两份独立证据。', ''])
+        lines.append(f"- **{label}**: Joint vs Additive {fmt(ja['quality_delta_pp'], sign=True)} pp, "
+            f"vs fixed only {fmt(jf['quality_delta_pp'], sign=True)} pp, the latter with CI "
+            f"[{fmt(jf['quality_ci_low_pp'])}, {fmt(jf['quality_ci_high_pp'])}]; "
+            f"DF-matched Joint is {fmt(lookup[p, 'joint_df_matched']['quality'], percent=True)}, "
+            f"fixed is {fmt(lookup[p, 'best_fixed']['quality'], percent=True)}. "
+            'Look at both the strong fixed policy and capacity sensitivity; the method gain cannot be described by the difference against the weaker Additive alone.')
+    lines.extend(['', 'These two SQuAD portfolios reuse the same validation tasks; the 52 tasks form only **8 article groups**. They are not two independent pieces of evidence.', ''])
     cm = [r for r in contrasts if scope_of(r['portfolio']) == 'cross_model_shared_skills'
           and r['policy'] == 'joint' and r['baseline'] == 'additive']
     if cm:
         positive = sum(num(r['quality_delta_pp']) > 1e-10 for r in cm)
         tied = sum(abs(num(r['quality_delta_pp'])) <= 1e-10 for r in cm)
-        lines.append(f'- **四模型三十二配置**：Joint 相对 Additive {positive} 项提高、'
-            f'{tied} 项持平、{len(cm) - positive - tied} 项降低。候选间存在交互不保证当前稀疏文本表示和线性二阶模型能学好；模型/skill 候选扩展也增加学习难度。')
-    for p, label in [('qwen_main__Hotpot_Context', 'Hotpot Context 主实验'),
-                     ('qwen_budget__Hotpot_Context', 'Hotpot Context 三档'),
-                     ('qwen_main__Hotpot_FullWiki', 'Hotpot FullWiki 主实验')]:
+        lines.append(f'- **Four models, thirty-two configs**: Joint vs Additive {positive} up, '
+            f'{tied} tied, {len(cm) - positive - tied} down. Interactions among candidates do not guarantee that the current sparse text representation and linear second-order model can learn them well; extending model/skill candidates also makes learning harder.')
+    for p, label in [('qwen_main__Hotpot_Context', 'Hotpot Context main experiment'),
+                     ('qwen_budget__Hotpot_Context', 'Hotpot Context three-tier'),
+                     ('qwen_main__Hotpot_FullWiki', 'Hotpot FullWiki main experiment')]:
         if (p, 'joint') not in lookup:
             continue
-        lines.append(f"- **{label}**：固定 / Additive / Joint 为 " + ' / '.join(
+        lines.append(f"- **{label}**: fixed / Additive / Joint are " + ' / '.join(
             fmt(lookup[p, method]['quality'], percent=True) for method in ('best_fixed', 'additive', 'joint')) +
-            '。这直接检验 E02 的潜在选择空间是否被当前合法任务文本学习器实现；E02 reference 更高与本次简单模型未实现收益可以同时成立。')
+            '. This directly tests whether the potential selection space of E02 is realized by the current legal task-text learner; a higher E02 reference and no realized gain from this simple model can both hold.')
     return '\n'.join(lines)
 
 
@@ -198,10 +198,10 @@ def plot_learning(learning, contrasts, path):
 
 
 def append_interactions(rows):
-    lines = ['# E03 全部预定义二因素交互', '',
-        '质量为 benchmark 原生分数的百分制，交互与区间以百分点（pp）表示。每行先在任务内平均三次历史执行，再按 canonical group 配对 bootstrap。全部区间未经多重比较校正。', '',
-        '`cells` 顺序为 `[00,10,01,11]`；交互为 `Q11−Q10−Q01+Q00`。符号取决于这里列出的水平顺序，不直接等于“协同”或内部因果机制。', '',
-        '[机器可读完整表（含资源交互、边际效应与缺失记录数）](interactions.csv)', '']
+    lines = ['# E03 all pre-defined pairwise interactions', '',
+        'Quality is the benchmark native score on a 0–100 scale; interactions and intervals are in percentage points (pp). Each row first averages three historical runs within task, then runs a paired bootstrap over canonical groups. No interval is corrected for multiple comparisons.', '',
+        '`cells` order is `[00,10,01,11]`; interaction is `Q11−Q10−Q01+Q00`. The sign depends on the level order listed here and is not directly equivalent to "synergy" or an internal causal mechanism.', '',
+        '[Full machine-readable table (incl. resource interactions, marginal effects, and missing-record counts)](interactions.csv)', '']
     grouped = defaultdict(list)
     for row in rows:
         grouped[row['family']].append(row)
@@ -215,12 +215,12 @@ def append_interactions(rows):
                 [fmt(r['quality_' + cell], percent=True) for cell in ('00', '10', '01', '11')] +
                 [fmt(r['interaction_pp'], sign=True), f"[{fmt(r['ci_low_pp'])}, {fmt(r['ci_high_pp'])}]",
                  fmt(r.get('tokens_interaction')), fmt(r.get('calls_interaction'))])
-        lines.append(table(['Benchmark', '分组', '第一因素', '第二因素', '固定条件', '任务 / 组',
-            'Q00', 'Q10', 'Q01', 'Q11', '交互 / pp', '95% CI / pp', 'Token 交互', 'Call 交互'], formatted))
+        lines.append(table(['Benchmark', 'Subgroup', 'First factor', 'Second factor', 'Fixed condition', 'Tasks / groups',
+            'Q00', 'Q10', 'Q01', 'Q11', 'Interaction / pp', '95% CI / pp', 'Token interaction', 'Call interaction'], formatted))
         lines.append('')
-    lines.extend(['## 资源列解释', '',
-        'Token 为已返回 target 响应中 input+output token 的观测小计；Call 为已返回模型响应次数。两者均未覆盖所有失败重试、工具、grader 或诊断开销。跨模型 Call 不代表同额成本。', '',
-        '任意一个所需任务×配置×repeat 的某资源缺失时，该整行资源交互与资源四格均值均为空；质量行仍保留全部任务。`—` 不能解释为零。', ''])
+    lines.extend(['## Resource column notes', '',
+        'Token is the observed subtotal of input+output tokens in returned target responses; Call is the number of returned model responses. Neither covers all failure retries, tool, grader, or diagnostic overhead. Cross-model calls do not represent equal cost.', '',
+        'If a resource is missing for any required task x config x repeat, the whole row\'s resource interaction and resource four-cell means are empty; quality rows still keep all tasks. `—` must not be read as zero.', ''])
     return '\n'.join(lines)
 
 
@@ -255,26 +255,26 @@ def runtime_config(protocol):
 
 def h3_figure_gallery(report):
     figures = [
-        ('Qwen 九项主实验：10 个候选', 'qwen_benchmark_points',
-         '新增 NoSkill+H3 与 SkillOpt+H3，强固定、Additive 和 Joint 均在新候选集合上重新拟合。'),
-        ('四模型五项 benchmark：40 个候选', 'cross_model_benchmark_points',
-         '每个分面显示该模型的固定配方；使用全部 40 个候选的强固定和 router 在四个分面重复显示。'),
-        ('Qwen 三项 budget：24 个候选', 'budget_benchmark_points',
-         '仍为 H1/H2 的三档预算，不含 H3 sweep；Default 不替代 Medium 或 High。'),
-        ('最大训练 token 固定基线', 'max_train_token_points',
-         '该固定配置仅由训练 token 选择；资源缺失时标 NA，不作为零分点。'),
+        ('Nine Qwen main experiments: 10 candidates', 'qwen_benchmark_points',
+         'Adds NoSkill+H3 and SkillOpt+H3; the strong fixed policy, Additive, and Joint are all refit on the new portfolio.'),
+        ('Four models x five benchmarks: 40 candidates', 'cross_model_benchmark_points',
+         'Each facet shows the fixed recipes of that model; the strong fixed policy and routers using all 40 candidates are repeated across the four facets.'),
+        ('Three Qwen budgets: 24 candidates', 'budget_benchmark_points',
+         'Still the three H1/H2 budget tiers, without an H3 sweep; Default does not substitute for Medium or High.'),
+        ('Max training-token fixed baseline', 'max_train_token_points',
+         'This fixed configuration is selected by training tokens only; marked NA when resources are missing, not plotted as a zero point.'),
     ]
     if not all((report / 'h3_extension' / (name + '.png')).exists() for _, name, _ in figures):
         return []
-    lines = ['## 最新 H3 扩展：各 benchmark 的 baseline 与 router 点图', '',
-        '完整新结果与配对 CI 见 [H3 扩展报告](h3_extension/analysis.md)。以下四图对应新版本的 **10 / 40 / 24** 候选集合。', '',
-        '横轴为 benchmarks，纵轴为 performance（0–100%）；不同策略使用不同颜色，baseline 为空心点，Additive、Joint 及 DF 匹配敏感性为实心点。', '']
+    lines = ['## Latest H3 extension: baseline and router point plots per benchmark', '',
+        'Full new results and paired CIs are in the [H3 extension report](h3_extension/analysis.md). The four figures below correspond to the new **10 / 40 / 24** candidate portfolios.', '',
+        'The x-axis is benchmarks and the y-axis is performance (0–100%); policies use different colors, baselines are hollow points, and Additive, Joint, and DF-matched sensitivity are filled points.', '']
     for title, name, caption in figures:
         lines.extend(['### ' + title, '', caption, '',
             f'![{title}](h3_extension/{name}.png)', '',
             f'[SVG](h3_extension/{name}.svg) · [PNG](h3_extension/{name}.png)', ''])
-    lines.extend(['## 原 E03 报告：H1/H2 的 8 / 32 / 24 候选集合', '',
-        '以下数值和结论记录加入 H3 之前的版本；最新 H3 结果见上方图与扩展报告。', ''])
+    lines.extend(['## Original E03 report: H1/H2 8 / 32 / 24 candidate portfolios', '',
+        'The values and conclusions below record the version before H3 was added; the latest H3 results are in the figures and extension report above.', ''])
     return lines
 
 
@@ -313,8 +313,8 @@ def render(out=E03_DIR, report=REPORT_DIR / 'E03'):
     fixed_pos, fixed_tie, fixed_neg = counts(fixed_contrasts)
     above = [r for r in main_contrasts if num(r['quality_ci_low_pp']) > 0]
     below = [r for r in main_contrasts if num(r['quality_ci_high_pp']) < 0]
-    headline = ('当前结果不支持 Joint 普遍优于强固定或 Additive；配置交互与可学习收益需要分开解释。'
-        if positive else '当前这版任务文本学习器没有显示 Joint 相对 Additive 的正向点估计优势。')
+    headline = ('Current results do not support Joint being generally better than a strong fixed policy or Additive; configuration interactions and learnable gains must be interpreted separately.'
+        if positive else 'This version of the task-text learner shows no positive point-estimate advantage of Joint over Additive.')
     coverage = []
     for p in portfolios:
         coverage.append([SCOPE_NAMES.get(p['scope'], p['scope']), p['benchmark'], len(p['actions']),
@@ -335,115 +335,115 @@ def render(out=E03_DIR, report=REPORT_DIR / 'E03'):
         f = contrast_lookup[p, 'joint', 'best_fixed']
         d = contrast_lookup[p, 'joint_df_matched', 'additive']
         if num(r['quality_ci_low_pp']) > 0 and num(f['quality_ci_low_pp']) > 0:
-            decision = '正向开发信号；E04 需验证更强固定/简单学习基线及容量敏感性'
+            decision = 'Positive development signal; E04 must verify against stronger fixed/simple learned baselines and capacity sensitivity'
         elif num(r['quality_ci_high_pp']) < 0 or num(f['quality_ci_high_pp']) < 0:
-            decision = '当前方法存在退化；保留固定/Additive 基线，不据此扩展 Joint'
+            decision = 'Current method degrades; keep fixed/Additive baselines and do not extend Joint on this basis'
         else:
-            decision = '尚不能区分或优势不稳；保留简单基线，避免宣称联合方法已有效'
+            decision = 'Not yet distinguishable or advantage unstable; keep simple baselines and avoid claiming the joint method works'
         decision_rows.append([r['benchmark'], SCOPE_NAMES.get(scope_of(p), scope_of(p)),
             fmt(r['quality_delta_pp'], sign=True), fmt(f['quality_delta_pp'], sign=True),
             fmt(d['quality_delta_pp'], sign=True), decision])
-    lines = ['# E03：关键配置交互与任务文本 Additive / Joint 开发对照', '',
-        '**' + headline + '** E03 本次完成的是冻结历史结果上的离线开发分析。二因素质量交互回答配置是否存在非加性；真实可执行的任务文本学习器回答这些差异能否帮助选择。二者必须分开解释。', '',
-        f'本次纳入 **{len(portfolios)} 个候选集合**，生成 **{len(interactions)} 条预定义交互**（含 LiveMath 分层），并在每个集合上比较固定、均匀随机、Additive、二阶 Joint 和 DF 匹配 Joint。没有新增 target/optimizer/API/grader 调用，没有调整 GPU 或后台 sweep。', '',
-        f'Joint 相对 Additive 的质量点估计：**{positive} 项提高、{tied} 项持平、{negative} 项降低**；相对训练集最优固定配置：**{fixed_pos} 项提高、{fixed_tie} 项持平、{fixed_neg} 项降低**。前一对照中，未校正的 95% 区间完全在零上方 {len(above)} 项、完全在零下方 {len(below)} 项。候选集合重叠，这些计数不是相互独立的重复证据，也不能当作多重检验后的显著性结论。', '',
-        '## 1. 结果位置与本次范围', '',
-        '- 代码入口：[e03.py](../../code/e03.py)；统计：[e03_statistics.py](../../code/e03_statistics.py)；学习器：[e03_learning.py](../../code/e03_learning.py)；合法特征：[e03_features.py](../../code/e03_features.py)。',
-        '- 本报告：[analysis.md](analysis.md)；全部交互附表：[interactions.md](interactions.md)；汇总表见本页末尾。',
-        '- 本地冻结矩阵、逐任务交互、拟合参数及决策：[resuslts/E03](../../resuslts/E03/)。逐任务文件不上传 Git。',
-        '- 沿用 E01 的 train / validation / test 分组；本次报告只使用开发验证质量。test outcome 未进入 E03 分析。历史原实验此前已报告，不把这个新 router 分区称为系统从未见过的测试。', '',
-        table(['候选集合', 'Benchmark', '配置数', '训练任务', '验证任务', '开发结果条数'], coverage), '',
-        '候选集合分别冻结，不能将“Qwen 八配置”与“四模型三十二配置”的分数差直接归因于模型路由。每个学习器内部的 Additive、Joint、固定和随机基线使用相同候选、相同训练/验证任务及相同 repeat。未运行的 hybrid 没有被推算为可选择 action。', '',
-        '## 2. 固定的配置与复现命令', '',
+    lines = ['# E03: key configuration interactions and task-text Additive / Joint development comparison', '',
+        '**' + headline + '** This E03 run is an offline development analysis on frozen historical results. Pairwise quality interactions answer whether configurations are non-additive; real executable task-text learners answer whether these differences help selection. The two must be interpreted separately.', '',
+        f'This run includes **{len(portfolios)} portfolios** and produces **{len(interactions)} pre-defined interactions** (including LiveMath strata), comparing fixed, uniform random, Additive, second-order Joint, and DF-matched Joint within each portfolio. No new target/optimizer/API/grader calls were made, and no GPU or background sweep was adjusted.', '',
+        f'Point estimates of Joint vs Additive quality: **{positive} up, {tied} tied, {negative} down**; vs the training-best fixed configuration: **{fixed_pos} up, {fixed_tie} tied, {fixed_neg} down**. In the former comparison, the unadjusted 95% interval lies entirely above zero for {len(above)} and entirely below zero for {len(below)}. Portfolios overlap, so these counts are not independent repeated evidence and cannot be treated as significance after multiple-testing correction.', '',
+        '## 1. Result locations and scope of this run', '',
+        '- Code entry: [e03.py](../../code/e03.py); statistics: [e03_statistics.py](../../code/e03_statistics.py); learners: [e03_learning.py](../../code/e03_learning.py); legal features: [e03_features.py](../../code/e03_features.py).',
+        '- This report: [analysis.md](analysis.md); full interaction appendix: [interactions.md](interactions.md); summary tables at the end of this page.',
+        '- Local frozen matrix, per-task interactions, fitted parameters, and decisions: [resuslts/E03](../../resuslts/E03/). Per-task files are not uploaded to Git.',
+        '- Reuses the E01 train / validation / test groups; this report uses only development validation quality. Test outcomes did not enter the E03 analysis. The original historical experiments were reported earlier, so this new router split is not called a test the system has never seen.', '',
+        table(['Portfolio', 'Benchmark', 'Configs', 'Train tasks', 'Validation tasks', 'Development result records'], coverage), '',
+        'Portfolios are frozen separately; the score difference between "Qwen eight configs" and "four models thirty-two configs" cannot be attributed directly to model routing. Within each learner, Additive, Joint, fixed, and random baselines use the same candidates, the same train/validation tasks, and the same repeats. Unrun hybrids are not imputed as selectable actions.', '',
+        '## 2. Fixed configuration and reproduction commands', '',
         '```bash', 'UV_CACHE_DIR=/tmp/paper1-audit-uv-cache OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \\',
         'uv run --no-sync python -m paper_router.code.e03', '',
         'UV_CACHE_DIR=/tmp/paper1-audit-uv-cache OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \\',
         'uv run --no-sync python -m paper_router.code.report_e03', '```', '',
-        '精确协议与解析配置：[e03_protocol.json](e03_protocol.json)、[resolved_analysis_config.json](resolved_analysis_config.json)。本次运行重新分析历史结果；不依据当前默认 YAML 把历史记录改写为新配置。', '',
-        '实现核验修复了训练均分的浮点平分处理：固定策略和预测策略统一使用已声明的 `1e-12` 容差与词典序规则。SQuAD sweep 的 H2/Trace2Skill High 与 Medium 训练均分都为 408/504，最终按词典序选择 High。协议、数据与超参数未变；修复前结果保留在本地，来源记录见 [implementation_fix_audit.json](implementation_fix_audit.json)。', '',
-        table(['字段', 'Qwen 主实验', '四模型共同 skill', 'Qwen budget sweep'], [
-            ['模型与 backend', 'Qwen/Qwen3.5-9B；历史本地 Qwen/vLLM', 'Qwen、Sonnet 4.6、Sonnet 5、GPT-5.6；实际 provider/package 身份见审计', 'Qwen/Qwen3.5-9B；历史 H2 与新增 sweep 两种来源'],
-            ['候选', '4 skill × H1/H2 = 8', '4 model × 4 相同内容 skill × H1/H2 = 32', '4 skill × H1/H2 × 3 档 = 24'],
-            ['Budget', 'benchmark-specific historical Default', '共享 benchmark 的声明预算匹配', 'Low=4096/3/120；Medium=16384/30/360；High=32768/60/720'],
-            ['预算三元组含义', 'tokens/request、原生 recovery/tool 上限及 timeout 依原协议', '不能把同额调用次数解释成同额费用', 'max_tokens / max_turns / timeout_seconds；三项联合改变，原生 harness 限制仍生效'],
-            ['数据与分区', '继承 E01 分组；训练选择、验证报告', '复用相同 router 分区；审计数据/evaluator/skill SHA', '复用 E02 已冻结完整 sweep 的三个 benchmark'],
-            ['Repeat / seed', 'repeat 1/2/3；同一评估 seed 42', '三个历史 repeat；API 请求 seed 支持与 Qwen 不同', 'repeat 1/2/3；新 sweep seed 42'],
-            ['训练输入与目标', '69 维合法任务文本特征；三次原生分数均值', '相同特征、学习损失与候选比较协议', '相同特征、学习损失与候选比较协议'],
-            ['Ridge / 选择', 'λ=10；所有系数含截距惩罚；预测分数 argmax', '同 λ；DF 匹配仅作为训练设计决定的敏感性', '同 λ；不根据验证结果挑 λ'],
-            ['Skill 来源', '已冻结 NoSkill/DirectSkill/SkillOpt/Trace2Skill', '各比较模型非空 skill 的实际字节 SHA 相同', '与已冻结对应 skill SHA 匹配'],
-            ['本次优化/训练 epoch', '无 LLM skill 再训练；CPU ridge 闭式 SVD 拟合', '无新增 optimizer/target/grader 调用', '无重跑 sweep；保留预算或模型失败'],
+        'Exact protocol and resolved config: [e03_protocol.json](e03_protocol.json), [resolved_analysis_config.json](resolved_analysis_config.json). This run re-analyzes historical results; historical records are not rewritten into a new configuration based on the current default YAML.', '',
+        'Implementation verification fixed floating-point tie handling of training means: fixed and predicted policies now both use the declared `1e-12` tolerance and lexicographic rule. In the SQuAD sweep, H2/Trace2Skill High and Medium both have training mean 408/504, and High is finally chosen lexicographically. Protocol, data, and hyperparameters are unchanged; pre-fix results are kept locally, with provenance in [implementation_fix_audit.json](implementation_fix_audit.json).', '',
+        table(['Field', 'Qwen main experiment', 'Four-model shared skills', 'Qwen budget sweep'], [
+            ['Model and backend', 'Qwen/Qwen3.5-9B; historical local Qwen/vLLM', 'Qwen, Sonnet 4.6, Sonnet 5, GPT-5.6; actual provider/package identities in the audit', 'Qwen/Qwen3.5-9B; two sources: historical H2 and new sweep'],
+            ['Candidates', '4 skill × H1/H2 = 8', '4 model × 4 same-content skill × H1/H2 = 32', '4 skill × H1/H2 × 3 tiers = 24'],
+            ['Budget', 'benchmark-specific historical Default', 'Declared budgets matched per shared benchmark', 'Low=4096/3/120; Medium=16384/30/360; High=32768/60/720'],
+            ['Budget triple meaning', 'tokens/request, native recovery/tool caps, and timeout per the original protocol', 'Equal call counts cannot be read as equal cost', 'max_tokens / max_turns / timeout_seconds; the three change jointly, native harness limits still apply'],
+            ['Data and splits', 'Inherits E01 groups; select on train, report on validation', 'Reuses the same router split; audits data/evaluator/skill SHA', 'Reuses the three benchmarks of the fully frozen E02 sweep'],
+            ['Repeat / seed', 'repeat 1/2/3; same evaluation seed 42', 'Three historical repeats; API request-seed support differs from Qwen', 'repeat 1/2/3; new sweep seed 42'],
+            ['Training input and target', '69-dim legal task-text features; mean of three native scores', 'Same features, learning loss, and candidate-comparison protocol', 'Same features, learning loss, and candidate-comparison protocol'],
+            ['Ridge / selection', 'λ=10; all coefficients incl. intercept penalized; argmax of predicted score', 'Same λ; DF matching only as a sensitivity determined by the training design', 'Same λ; λ not chosen from validation results'],
+            ['Skill source', 'Frozen NoSkill/DirectSkill/SkillOpt/Trace2Skill', 'Non-empty skills have identical actual byte SHA across compared models', 'Matches the SHA of the corresponding frozen skills'],
+            ['Optimization/training epochs in this run', 'No LLM skill retraining; CPU ridge closed-form SVD fit', 'No new optimizer/target/grader calls', 'No sweep rerun; budget or model failures kept'],
         ]), '',
-        'Default 与 sweep Medium 保留独立来源。例如 SQuAD/SimpleQA 主实验记录为 16,384 tokens、最多三次 recovery、700 秒；不能因 token 上限相同而替代 360 秒的 sweep Medium。LiveMath 即使三元组名义相同也没有进行来源替换。', '',
+        'Default and sweep Medium keep separate provenance. For example, the SQuAD/SimpleQA main experiments are recorded as 16,384 tokens, at most three recoveries, 700 seconds; they cannot replace the 360-second sweep Medium just because the token cap matches. LiveMath was not source-substituted even where the triples are nominally identical.', '',
         '### Qwen Runtime Configuration', '',
-        table(['字段', '本次离线分析与历史证据'], [
-            ['target / optimizer', '不调用；历史 target 为 Qwen/Qwen3.5-9B，optimizer 使用既有冻结 skill'],
-            ['模型 revision / tokenizer revision', 'unknown/not captured by this analysis；不补造 revision'],
-            ['温度 / seed / thinking', '新 sweep 审计为 temperature=0、top_p=1、seed=42、chat_template_kwargs.enable_thinking=false；历史缺失处仍为 unknown'],
-            ['max_tokens / timeout', '依上表历史 Default 或三档 sweep；tokens/request 与整任务消费区分'],
-            ['reasoning_effort', 'Qwen backend 忽略；不能从其值或可见 think 文本推断 thinking'],
-            ['vLLM 版本 / 完整 serve command / TP / dtype / GPU memory / context length', '本次不启动 vLLM；历史记录不全处为 unknown/not captured'],
-            ['tool parser / auto tool choice / chat-template override / base URLs', '依历史审计；本次不宣称完整恢复'],
-            ['LiveMath 旧 H2', '与新 H1 的任务及 skill hash 相同；旧实现、vLLM 与并发等同尚未建立'],
-            ['分析运行', 'OPENBLAS_NUM_THREADS=1；OMP_NUM_THREADS=1；target calls=0；GPU allocation=0'],
+        table(['Field', 'Offline analysis in this run and historical evidence'], [
+            ['target / optimizer', 'Not called; historical target is Qwen/Qwen3.5-9B, optimizer used existing frozen skills'],
+            ['Model revision / tokenizer revision', 'unknown/not captured by this analysis; revisions are not fabricated'],
+            ['Temperature / seed / thinking', 'New sweep audited as temperature=0, top_p=1, seed=42, chat_template_kwargs.enable_thinking=false; still unknown where historical records are missing'],
+            ['max_tokens / timeout', 'Per the historical Default or three-tier sweep above; tokens/request is distinct from whole-task consumption'],
+            ['reasoning_effort', 'Ignored by the Qwen backend; thinking cannot be inferred from its value or visible think text'],
+            ['vLLM version / full serve command / TP / dtype / GPU memory / context length', 'vLLM not launched in this run; unknown/not captured where historical records are incomplete'],
+            ['tool parser / auto tool choice / chat-template override / base URLs', 'Per historical audit; this run does not claim full recovery'],
+            ['LiveMath old H2', 'Same task and skill hashes as new H1; equivalence of old implementation, vLLM, and concurrency not yet established'],
+            ['Analysis run', 'OPENBLAS_NUM_THREADS=1; OMP_NUM_THREADS=1; target calls=0; GPU allocation=0'],
         ]), '',
-        '同一信息保存为 [qwen_runtime_config.json](qwen_runtime_config.json)。历史 runtime 的未知值属于比较限制，不能被当前项目默认值填补。', '',
-        '## 3. 二因素交互：质量是否非加性', '',
-        '预定义四类对照：全部三个非空 skill 对 NoSkill；全部三个替代模型对 Qwen；预算 Medium−Low 与 High−Medium；跨模型每种字节相同的 skill 分别在 H1/H2 对照。选择来自覆盖与来源审计，不按本次差值大小挑组合。', '',
+        'The same information is saved as [qwen_runtime_config.json](qwen_runtime_config.json). Unknown historical runtime values are a comparison limitation and must not be filled with current project defaults.', '',
+        '## 3. Pairwise interactions: is quality non-additive', '',
+        'Four pre-defined contrast families: all three non-empty skills vs NoSkill; all three alternative models vs Qwen; budget Medium−Low and High−Medium; and, cross-model, each byte-identical skill contrasted under H1/H2. Selection comes from coverage and provenance audits, not from the size of the differences in this run.', '',
         r'\[I=Q_{11}-Q_{10}-Q_{01}+Q_{00}.\]', '',
-        '每个 Q 先在任务内平均三次执行。CI 将相同 canonical group 内任务及全部四格同时保留，再有放回抽样 2,000 次（seed=42），取 2.5% / 97.5% 分位数；组大小不等时按被抽中的任务数归一化。SQuAD 按文章、Spreadsheet 按模板，Hotpot 两视图共享任务分组。', '',
-        table(['对照族', '整体条数', 'LiveMath 分层附加条数', '整体 CI 全正', '整体 CI 全负', '整体 CI 触及/跨零', '整体 token 对照缺失'], family_stats), '',
-        '上表的 CI 分类用于完整展示，未作多重比较校正。分数 ceiling、离散得分、有限任务与历史配置差异均可影响交互，不能仅凭正交互命名内部“协同机制”。交互可以改变相对排序，也可能只改变所有任务都适用的固定组合；因此必须结合下一节的最终选择质量。', '',
-        '全部四格分数、固定条件、方向与区间见 [interactions.md](interactions.md)；资源边际效应与完整 action ID 见 [interactions.csv](interactions.csv)。LiveMath 的 all/meta/non_meta 全部保留；meta 仅由公开选项文字识别，没有使用正确选项。分层不是额外独立 benchmark，也没有重新优化 suite 权重。', '',
-        '## 4. 相同候选集合下的最终选择质量', '',
-        '下表所有分数均为原生质量的百分制，不把各 benchmark 的 native metric 一律改称 accuracy。固定配置仅按训练集平均质量选择；随机为对同一候选集合的均匀混合期望分数，和 E02 的成本约束随机混合不是同一个策略。', '',
+        'Each Q is first averaged over three runs within task. The CI keeps tasks in the same canonical group and all four cells together, resamples with replacement 2,000 times (seed=42), and takes the 2.5% / 97.5% quantiles; with unequal group sizes it normalizes by the number of sampled tasks. SQuAD groups by article, Spreadsheet by template, and the two Hotpot views share task groups.', '',
+        table(['Contrast family', 'Overall rows', 'Additional LiveMath strata rows', 'Overall CI all positive', 'Overall CI all negative', 'Overall CI touches/crosses zero', 'Overall token contrast missing'], family_stats), '',
+        'The CI classification above is shown for completeness and is not corrected for multiple comparisons. Score ceilings, discrete scores, limited tasks, and historical configuration differences can all affect interactions; a positive interaction alone cannot name an internal "synergy mechanism". Interactions may change relative rankings, or may only change a fixed combination that suits all tasks; hence they must be read together with the final selection quality in the next section.', '',
+        'All four-cell scores, fixed conditions, directions, and intervals are in [interactions.md](interactions.md); resource marginal effects and full action IDs are in [interactions.csv](interactions.csv). LiveMath all/meta/non_meta are all kept; meta is identified only from public option text, without using the correct option. Strata are not extra independent benchmarks, and suite weights were not re-optimized.', '',
+        '## 4. Final selection quality on the same portfolio', '',
+        'All scores below are native quality on a 0–100 scale; benchmark native metrics are not uniformly renamed accuracy. The fixed configuration is chosen by training-set mean quality only; random is the expected score of a uniform mixture over the same portfolio, which is not the same policy as the cost-constrained random mixture of E02.', '',
         quality_table(learning, contrasts), '',
-        '![全部候选集合的 Joint 配对质量差](learning_quality_differences.svg)', '',
+        '![Joint paired quality differences across all portfolios](learning_quality_differences.svg)', '',
         result_interpretation(learning, contrasts), '',
-        'Additive 为任务条件下的各组件主效应相加；Joint 在相同任务特征基础上加入所有可估计的两因素交互，**不包含三因素交互，也不生成未测配置**。两者用同一训练数据、同一 λ=10、同一 argmax 决策和训练分数优先的 tie 规则。特征是固定 64 维 signed hash unigram/bigram、四个 log1p 文本计数及截距；不训练外部 embedding。', '',
-        'Joint 参数更多，因此单凭其更高分不能证明收益由交互结构独立造成。DF 匹配版本仅使用训练设计奇异值，将 Joint 的 smoother trace 调整到 Additive 相同值；它是容量敏感性检查，不是容量所有方面的完全控制。各模型的参数数、effective DF、实际 λ 和训练/验证拟合诊断保存在本地拟合文件及 [learning_summary.csv](learning_summary.csv)。', '',
-        '这是 E03 所需的最小 task-conditioned 决策诊断；E04 的完整强基线、验证期调参协议、其他文本表示与跨 family 迁移尚未完成。每个 benchmark 单独拟合，不主张 unseen-family transfer。', '',
-        '## 5. 成本、reference 与不确定性边界', '',
-        '本次主决策目标是质量，没有加入美元或时间惩罚。Token / Call 交互仅报告已观察的执行资源；缺失时整条资源对照为 null，仍保留所有质量任务，避免通过删掉困难失败任务制造更好的结果。GPT 输入 token 的已知 sentinel 不作为真实 token 使用。', '',
-        f"本次分析阶段耗时 {fmt(summary.get('elapsed_seconds'))} 秒，包含离线统计与学习分析，不包含首次归档提取/来源核验。目标执行的完整 wall-clock latency、工具耗时、失败重试耗时未被广泛恢复，因此没有伪造时间交互或端到端净效用。", '',
-        '三次 repeat 是历史重复执行，不等于三个独立随机 seed。Bootstrap 固定历史输出与已拟合的学习器，主要刻画验证任务分组组成的不确定性；不包括重新训练 skill、重新采样 target、provider 漂移或选择协议探索的全部不确定性。所有区间均为开发性、未校正区间。', '',
-        'Reference gap 表示相同候选上的历史 cross-fit 参照差，不是精确 oracle regret。Reference 使用另外两次执行结果，以及固定强度 κ=2 的训练集动作均值先验，选择后在该次保留的 repeat 评分。合法 task-only router 无法在线免费获得这些标签；参照也可能比某个策略低。不能将 reference 分数差直接写成可部署净效用。', '',
+        'Additive is the task-conditioned sum of component main effects; Joint adds all estimable pairwise interactions on the same task features, **with no three-way interactions and no generated untested configurations**. Both use the same training data, the same λ=10, the same argmax decision, and the training-score-first tie rule. Features are a fixed 64-dim signed hash unigram/bigram, four log1p text counts, and an intercept; no external embedding is trained.', '',
+        'Joint has more parameters, so a higher score alone cannot prove the gain comes from the interaction structure. The DF-matched version uses only training-design singular values to adjust the smoother trace of Joint to the same value as Additive; it is a capacity-sensitivity check, not full control over every aspect of capacity. Per-model parameter counts, effective DF, actual λ, and train/validation fit diagnostics are saved in local fit files and [learning_summary.csv](learning_summary.csv).', '',
+        'This is the minimal task-conditioned decision diagnostic E03 needs; E04\'s full strong baselines, validation-time tuning protocol, other text representations, and cross-family transfer are not yet done. Each benchmark is fit separately; no unseen-family transfer is claimed.', '',
+        '## 5. Cost, reference, and uncertainty boundaries', '',
+        'The main decision objective in this run is quality, with no dollar or time penalty. Token / Call interactions report only observed execution resources; when missing, the whole resource contrast is null while all quality tasks are kept, avoiding better-looking results from dropping hard failed tasks. The known sentinel for GPT input tokens is not used as a real token count.', '',
+        f"This analysis stage took {fmt(summary.get('elapsed_seconds'))} seconds, covering offline statistics and learning analysis, excluding the initial archive extraction/provenance verification. Full wall-clock latency of target execution, tool time, and failure-retry time were not broadly recovered, so no time interactions or end-to-end net utility are fabricated.", '',
+        'The three repeats are historical repeated runs, not three independent random seeds. The bootstrap holds historical outputs and fitted learners fixed and mainly captures uncertainty from the grouped composition of validation tasks; it does not cover all uncertainty from retraining skills, resampling the target, provider drift, or exploration of selection protocols. All intervals are developmental and uncorrected.', '',
+        'The reference gap is the historical cross-fit reference difference on the same candidates, not an exact oracle regret. The reference uses the results of the other two runs plus a fixed-strength κ=2 prior on training-set action means, and after selection is scored on the held-out repeat. A legal task-only router cannot obtain these labels online for free; the reference may also be lower than some policy. Reference score differences must not be written up as deployable net utility.', '',
         reference_resource_table(out, learning) if (out / 'reference_gaps.csv').exists() and
             (out / 'policy_resources.csv').exists() else '', '',
-        '上表 gap 为 Reference−Joint；正值表示仍未实现的历史参照差，负值不表示违反上界。资源数字只覆盖所选执行，reference 标签获取成本未包含。全部策略的资源与缺失任务数见 [policy_resources.csv](policy_resources.csv)。', '',
-        '## 6. 历史可比性与覆盖边界', '',
-        '- 跨模型五项共享 skill 经字节 SHA 核验；同名 skill 并非唯一依据。跨模型的 provider、支持的温度/seed 设置及 collection time 仍不同，因此比较的是 model+provider 配置。',
-        '- 九项合法文本来源均与历史 S0 数据 SHA 核验；Spreadsheet 直接使用 S0/locked_test 中冻结输入。Amazon 原始实例标识符仅用于匹配/匿名化，不作为任务 ID 特征；FullWiki 只用执行前问题，不含将来检索结果。见 [feature_audit.json](feature_audit.json)。',
-        '- LiveMath 的 budget H2 使用已冻结旧 sweep，H1 来自新 sweep。任务与 skill hash 匹配，但旧源码、vLLM 与并发证据不全，该 Harness × Budget 交互仅作描述性解释。',
-        '- 部分历史 S4 extension 没有结果根目录自己的 freeze，来源依据明确的 runner 映射、S3 qualification 和冻结 skill SHA 重建。这是 declared provenance，不是完整历史 runtime 等同证明。',
-        '- 本次不刷新仍运行的 sweep；只使用 E02 已冻结且矩阵完整的三个 benchmark。未纳入其余预算格，不表示它们在服务器当前一定未完成。',
-        '- 四模型 Hotpot 的 Sonnet 4.6 freeze 不完整、Amazon 历史协议版本不统一、Spreadsheet 执行源码差异尚待核验；因此本次四模型共同 skill 只使用五项已审计集合。',
-        '- Amazon 验证任务只有 5 个、BigCode 只有 8 个；SQuAD 的 52 题只有 8 个文章组。LiveMath meta/non_meta 验证分别 14/12 题。细分与小样本置信区间不能等同于稳定部署证据。', '',
-        '## 7. 书面决定与下一步', '',
-        '当前 E03 开发集合已经形成完整对照与可重现的最小学习诊断；**四模型全部 budget 的覆盖和完整端到端成本仍未完成**，不能将“本次 E03 完成”解释为所有目标配置的实验补齐。Qwen budget 的 LiveMath 固定策略也应作为强基线：更复杂 Joint 相对 Additive 的改善若仍低于固定，就不能作为路由有效的主结果。', '',
-        table(['Benchmark', '候选集合', 'Joint−Additive / pp', 'Joint−固定 / pp', 'DF Joint−Additive / pp', '开发决定'], decision_rows), '',
-        '这些决定保留负结果和不确定结果，没有按验证分数裁剪 action 或调配候选比例。整体均值被支配也不证明逐任务均被支配；后续如裁剪，需要训练/验证协议允许的明确规则。', '',
-        '下一步进入 E04 的强简单基线与 task-only router 比较：沿用这里的候选清单和分区，记录强固定策略、简单规则、Additive、二阶 Joint 及容量敏感性；训练内确定超参数，再独立验证。随后 E05 才加入一次合法 H1 轨迹诊断。E03 的静态质量结果不等于 E05 单次诊断已经有效，也不等于 E06 evidence scaling 或 E07 完整成本评估已完成。', '',
-        '## 8. 汇总产物', '']
+        'The gap above is Reference−Joint; positive values are historical reference gaps not yet realized, and negative values do not indicate a violated upper bound. Resource numbers cover only the selected executions and exclude the cost of acquiring reference labels. Resources and missing-task counts for all policies are in [policy_resources.csv](policy_resources.csv).', '',
+        '## 6. Historical comparability and coverage boundaries', '',
+        '- The five cross-model shared skills were verified by byte SHA; a shared skill name is not the sole basis. Cross-model provider, supported temperature/seed settings, and collection time still differ, so what is compared is the model+provider configuration.',
+        '- All nine legal text sources were verified against historical S0 data SHA; Spreadsheet directly uses frozen inputs in S0/locked_test. Amazon raw instance identifiers are used only for matching/anonymization, not as task-ID features; FullWiki uses only the pre-execution question, without future retrieval results. See [feature_audit.json](feature_audit.json).',
+        '- LiveMath budget H2 uses the frozen old sweep, and H1 comes from the new sweep. Task and skill hashes match, but evidence on old source code, vLLM, and concurrency is incomplete, so this Harness × Budget interaction is interpreted descriptively only.',
+        '- Some historical S4 extensions lack a freeze in their own result root; provenance is reconstructed from explicit runner mappings, S3 qualification, and frozen skill SHA. This is declared provenance, not proof of full historical runtime equivalence.',
+        '- This run does not refresh still-running sweeps; it uses only the three benchmarks with a frozen, complete E02 matrix. Excluding the remaining budget cells does not mean they are necessarily unfinished on the server now.',
+        '- The four-model Hotpot Sonnet 4.6 freeze is incomplete, Amazon historical protocol versions are inconsistent, and Spreadsheet execution source differences remain to be verified; hence the four-model shared-skill analysis here uses only the five audited portfolios.',
+        '- Amazon has only 5 validation tasks and BigCode only 8; SQuAD\'s 52 tasks form only 8 article groups. LiveMath meta/non_meta validation has 14/12 tasks. Subgroup and small-sample confidence intervals cannot be equated with stable deployment evidence.', '',
+        '## 7. Written decisions and next steps', '',
+        'The current E03 development portfolios now form a complete comparison and a reproducible minimal learning diagnostic; **coverage of all four-model budgets and full end-to-end cost are still incomplete**, so "E03 done" must not be read as all target configurations having been filled in. The Qwen budget LiveMath fixed policy should also serve as a strong baseline: if the more complex Joint improves over Additive but still falls below fixed, it cannot be the main result for effective routing.', '',
+        table(['Benchmark', 'Portfolio', 'Joint−Additive / pp', 'Joint−Fixed / pp', 'DF Joint−Additive / pp', 'Development decision'], decision_rows), '',
+        'These decisions keep negative and uncertain results; actions were not pruned and candidate proportions were not rebalanced based on validation scores. Being dominated on the overall mean does not prove being dominated on every task; any later pruning needs an explicit rule allowed by the train/validation protocol.', '',
+        'Next is E04: strong simple baselines vs task-only routers, reusing the candidate list and splits here, and recording the strong fixed policy, simple rules, Additive, second-order Joint, and capacity sensitivity; hyperparameters are set within training and then validated independently. Only then does E05 add one legal H1 trajectory diagnosis. The static quality results of E03 do not mean the E05 single-shot diagnosis already works, nor that E06 evidence scaling or the E07 full cost evaluation is done.', '',
+        '## 8. Summary artifacts', '']
     for name in copied:
         lines.append(f'- [{name}]({name})')
-    lines.extend(['- [全部交互附表](interactions.md)',
-        '- [完整森林图 SVG](learning_quality_differences.svg)',
-        '- [Qwen runtime 记录](qwen_runtime_config.json)',
-        '- [本地 feature 审计](../../resuslts/E03/feature_audit.json)',
-        '- [本地 cross-model 来源审计](../../resuslts/E03/cross_skills/audit.json)', '',
-        '汇总文件根据保存的结果生成；本报告不修改 E00/E01/E02 冻结内容或历史原始 outputs。', ''])
+    lines.extend(['- [Full interaction appendix](interactions.md)',
+        '- [Full forest plot SVG](learning_quality_differences.svg)',
+        '- [Qwen runtime record](qwen_runtime_config.json)',
+        '- [Local feature audit](../../resuslts/E03/feature_audit.json)',
+        '- [Local cross-model provenance audit](../../resuslts/E03/cross_skills/audit.json)', '',
+        'Summary files are generated from saved results; this report does not modify E00/E01/E02 frozen content or historical raw outputs.', ''])
     if (out / 'reference_gaps.csv').exists():
-        lines.insert(lines.index('## 6. 历史可比性与覆盖边界'),
-            '相同候选下 reference 与各策略的完整配对差值见 [reference_gaps.csv](reference_gaps.csv)。\n')
+        lines.insert(lines.index('## 6. Historical comparability and coverage boundaries'),
+            'Full paired differences between the reference and each policy on the same candidates are in [reference_gaps.csv](reference_gaps.csv).\n')
     if (report / 'baselines' / 'analysis.md').exists():
-        lines[2:2] = ['新增固定策略对照见 [简单固定、全 hybrid 与最大预算 baseline](baselines/analysis.md)，其中也解释强固定的选择方式及 Additive/Joint 的合法输入。', '']
+        lines[2:2] = ['New fixed-policy controls are in [simple fixed, always hybrid, and max-budget baselines](baselines/analysis.md), which also explains how the strong fixed policy is chosen and the legal inputs of Additive/Joint.', '']
     lines[2:2] = h3_figure_gallery(report)
     if (report.parent / 'comparison_strategies.md').exists():
-        lines[2:2] = ['后续实验比较全部 [十四项策略（含 H3）](../comparison_strategies.md)，按当次 TRAIN 选择和拟合；本次 E03 的 [v1 快照](baseline_registry_v1.md) 保留。', '']
+        lines[2:2] = ['Later experiments compare all [fourteen policies (incl. H3)](../comparison_strategies.md), selected and fit on the TRAIN split of each run; the [v1 snapshot](baseline_registry_v1.md) of this E03 run is kept.', '']
     elif (report / 'baseline_registry_v1.md').exists():
-        lines[2:2] = ['本次 E03 的配置与选择见 [历史 baseline v1 快照](baseline_registry_v1.md)。', '']
+        lines[2:2] = ['The configuration and selection of this E03 run are in the [historical baseline v1 snapshot](baseline_registry_v1.md).', '']
     if (out / 'independent_validation.json').exists():
-        lines.extend(['', '验证：53 项测试通过；独立复算了 17 个候选集合的 1,980 次学习器选择、85 个策略均值及全部交互。详见 [测试与冻结验证](../../resuslts/E03/validation.json) 和 [独立数值审计](../../resuslts/E03/independent_validation.json)。'])
+        lines.extend(['', 'Validation: 53 tests passed; 1,980 learner selections across 17 portfolios, 85 policy means, and all interactions were independently recomputed. See [tests and freeze validation](../../resuslts/E03/validation.json) and [independent numeric audit](../../resuslts/E03/independent_validation.json).'])
     (report / 'analysis.md').write_text('\n'.join(lines))
     return dict(report=str(report / 'analysis.md'), portfolios=len(portfolios),
                 interactions=len(interactions), learning_contrasts=len(contrasts),

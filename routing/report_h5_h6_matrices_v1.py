@@ -118,52 +118,52 @@ def main():
         h1_high=high_provenance,new_model_calls=0,model_refits=0,locked_test_opened=False,
         aggregation='same E01 DEV tasks; equal four skill strata and three repeats, then equal nine benchmarks',
         high_completeness='H0/H3 missing; all-harness Best Fixed High, Source-best High and Oracle remain NA'))
-    text = '''# H5 / H6 / baseline：四模型逐 benchmark performance matrix
+    text = '''# H5 / H6 / baseline: four-model per-benchmark performance matrix
 
-单位 %；Benchmark average 是九项等权平均，不按题数加权。各 benchmark 使用原生 performance 指标；Amazon 是 field accuracy，不能把全部列统一解释成二元 accuracy。四个固定 skill strata 和三次 repeat 等权；不混入 skill retrieval 的选 skill 收益。
+Units are %; Benchmark average is the equal-weight mean over the nine benchmarks, not weighted by task count. Each benchmark uses its native performance metric; Amazon is field accuracy, so the columns cannot all be read as binary accuracy. The four fixed skill strata and three repeats are equally weighted; gains from skill retrieval (choosing a skill) are not mixed in.
 
-**Default 与 High 分开。当前 H5 为 Default 下的历史冻结 DEV 回放，H6 未进行真实 rollout。High 矩阵尚缺 H0/H3，因此 Best Fixed High 不可计算。NA 不代表零分。**
+**Default and High are kept separate. The current H5 is a historical frozen DEV replay under Default, and H6 has had no real rollout. The High matrix still lacks H0/H3, so Best Fixed High cannot be computed. NA does not mean a score of zero.**
 
-## Default：当前可用比较
+## Default: currently available comparison
 
-Source-best = 每个 skill 在 TRAIN 中选择一个固定 H0–H3，再在 DEV 上评价。它的选择空间与“四个 skill 共用一个固定 harness”不同。
+Source-best = for each skill, pick one fixed H0–H3 on TRAIN, then evaluate on DEV. Its selection space differs from "one fixed harness shared by all four skills".
 
 '''
     main_columns=['H0','H1','H2','H3','Source-best','H5','H6']
     for m in MODELS:
         text+='### '+m+'\n\n'+matrix(rows,m,'Default',main_columns)+'\n'
-    text+='''## High：目标基线的实际覆盖
+    text+='''## High: actual coverage of the target baselines
 
-H1/H2 的 Qwen 数值同样平均四个 skill，不能直接与仅 SkillOpt/Trace2Skill 的旧 High 表混用。Qwen H2 High 的 Amazon、Spreadsheet、UCSB 使用历史来源，完整 skill/task 内容绑定仍标探索性。Amazon H1 High 的 skill 绑定由已核对的冻结 runner/S1 协议重建，历史配置没有逐次保存 skill SHA。High 不表示已观测 token 最大；这张表只汇总质量。
+The Qwen H1/H2 values likewise average the four skills and must not be mixed with the old High table that covers only SkillOpt/Trace2Skill. Qwen H2 High for Amazon, Spreadsheet, and UCSB uses historical sources, and full skill/task content binding is still marked exploratory. The Amazon H1 High skill binding was rebuilt from the verified frozen runner/S1 protocol; historical configurations did not save a skill SHA per run. High does not mean the observed token count is maximal; this table summarizes quality only.
 
 '''
     for m in MODELS:
         text+='### '+m+' High\n\n'+matrix(rows,m,'High',['H0','H1','H2','H3','Best Fixed High','H5','H6'])+'\n'
-    text+='''## 配置、解释和来源
+    text+='''## Configuration, Interpretation, and Sources
 
-| 项目 | 本次汇总使用的协议 |
+| Item | Protocol used in this summary |
 |---|---|
-| 分区 | E01 validation/DEV；锁定的 E01 TEST 不读取 |
-| Seed | 沿用 E01 split seed 42、H5 source training seed 42；本轮没有重训 |
-| Default 来源 | H5 online_bandit_v1 已审计 summary 和 per-skill TRAIN-best control；历史温度/采样未捕获项保持 unknown |
-| 新 sweep High | Qwen/Qwen3.5-9B；32768 completion cap、60 turns、720s；历史 High 保留原配置，详见 provenance |
-| H5 资源 | 保留 H1 计一次；重启计 H1 probe + 完整所选执行；不视为同成本实验 |
-| H6 资源与质量 | 未实测；没有通过框架测试推算 benchmark performance |
-| 汇总 command | `UV_CACHE_DIR=/tmp/uv-cache uv run --no-sync python -m paper_router.code.report_h5_h6_matrices_v1` |
+| Split | E01 validation/DEV; the locked E01 TEST is not read |
+| Seed | Reuses E01 split seed 42 and H5 source training seed 42; no retraining in this round |
+| Default source | H5 online_bandit_v1 audited summary and per-skill TRAIN-best control; uncaptured historical temperature/sampling fields stay unknown |
+| New sweep High | Qwen/Qwen3.5-9B; 32768 completion cap, 60 turns, 720s; historical High keeps its original configuration, see provenance |
+| H5 resources | Keep counts H1 once; restart counts H1 probe + the full selected execution; not treated as an equal-cost experiment |
+| H6 resources and quality | Not measured; benchmark performance is not extrapolated from framework tests |
+| Summary command | `UV_CACHE_DIR=/tmp/uv-cache uv run --no-sync python -m paper_router.code.report_h5_h6_matrices_v1` |
 
-这些是已多次查看的 DEV 上的开发结果，不是新的独立最终 TEST。Sonnet 4.6 Amazon 为历史 v1，其他模型为 v2，不能据此做严格跨模型优劣判断。表中的零分来自保存的原生评分，缺失项始终用 NA。
+These are development results on a DEV set that has been viewed many times, not a new independent final TEST. Sonnet 4.6 Amazon is historical v1 and the other models are v2, so no strict cross-model ranking can be drawn. Zero scores in the table come from saved native grading; missing entries are always NA.
 
-当前不能下结论 H5/H6 超过完整 Best Fixed High；需要补齐目标 High 动作集合并进行相应策略评估。H6 还需原生 adapter 与真实新流程 rollout。
+It cannot currently be concluded that H5/H6 beat the full Best Fixed High; the target High action set must be completed and the corresponding policy evaluation run. H6 additionally needs a native adapter and a real new-pipeline rollout.
 
-H0–H3 与 H5 的已有逐 benchmark 图：
+Existing per-benchmark figures for H0–H3 and H5:
 
 ![Default harness comparison](../../H5/online_bandit_v1/harness_comparison.svg)
 
-完整 Default 测量、成本和 CI：[H5 报告](../../H5/online_bandit_v1/analysis.md)。H4 作为 privileged diagnostic 保留于该报告和机器矩阵，不进入主基线。
+Full Default measurements, cost, and CIs: [H5 report](../../H5/online_bandit_v1/analysis.md). H4 is kept as a privileged diagnostic in that report and the machine matrix and does not enter the main baselines.
 
-Qwen 历史/High runtime 记录：[qwen_runtime_config.json](../../H5/online_bandit_v1/qwen_runtime_config.json)。H6 状态：[H6 报告](../../H6/self_evolving_v1/analysis.md)。
+Qwen historical/High runtime records: [qwen_runtime_config.json](../../H5/online_bandit_v1/qwen_runtime_config.json). H6 status: [H6 report](../../H6/self_evolving_v1/analysis.md).
 
-机器结果：[matrix.csv](../../../resuslts/H5_H6/comparison_matrix_v1/matrix.csv)、[matrix.json](../../../resuslts/H5_H6/comparison_matrix_v1/matrix.json)、[provenance.json](../../../resuslts/H5_H6/comparison_matrix_v1/provenance.json)。
+Machine results: [matrix.csv](../../../resuslts/H5_H6/comparison_matrix_v1/matrix.csv), [matrix.json](../../../resuslts/H5_H6/comparison_matrix_v1/matrix.json), [provenance.json](../../../resuslts/H5_H6/comparison_matrix_v1/provenance.json).
 '''
     (REPORT/'analysis.md').write_text(text)
     print(text)

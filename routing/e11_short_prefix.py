@@ -90,18 +90,18 @@ def audit_report():
                 contrasts.append(dict(benchmark=bench,policy=policy,baseline=baseline,**paired_difference([100*(sub[t]['exact_match']-base[t]['exact_match']) for t in tids],[sub[t]['group'] for t in tids])))
     e.save(D/'performance.json',metrics);e.save(D/'contrasts.json',contrasts)
     out=b.ROOT/'paper_router/report/E11/short_prefix_v2';policies=['fixed_k0','short_8','short_16','short_32','full_16384'];report.plot(metrics,policies,out/'performance');report.plot(metrics,policies,out/'tokens','mean_tokens')
-    text='# E11-A：真正触及输出长度的短诊断补充\\n\\n'.replace('\\n','\n')
-    text+='第一轮256/1024/16384 cap未触顶（probe最多27/20 tokens），没有比较到实际不同前缀。本轮预先固定8/16/32，覆盖同24题，不按质量选题，不改路由器。由已观察DEV资源信息触发的探索补充，不是独立确认性迁移。\n\n'
+    text='# E11-A: Short-Prefix Diagnostic That Actually Reaches the Output Length\\n\\n'.replace('\\n','\n')
+    text+='In the first round, the 256/1024/16384 caps were never hit (probes used at most 27/20 tokens), so no genuinely different prefixes were compared. This round pre-fixes 8/16/32, covers the same 24 tasks, does not select tasks by quality, and does not change the router. It is an exploratory supplement triggered by already-observed DEV resource information, not an independent confirmatory transfer.\n\n'
     text+=report.table(metrics,['benchmark','policy','tasks','performance','mean_tokens','mean_probe_tokens','probe_length_finishes','probe_valid_answers'])+'\n\n![Accuracy](performance.svg)\n\n![Tokens](tokens.svg)\n\n'
     for bench in b.BENCHES:
         by={r['policy']:r for r in metrics if r['benchmark']==bench}
         for policy in ('short_8','short_16','short_32'):
-            r=by[policy];base=by['fixed_k0'];full=by['full_16384'];text+=f"{bench} / {policy}: 相对k0 {r['performance']-base['performance']:+.2f}pp，相对完整H1 {r['performance']-full['performance']:+.2f}pp；触顶 {r['probe_length_finishes']}/12。\n\n"
-    text+='## 配置与对照差异\n\n```json\n'+json.dumps(cfg,ensure_ascii=False,indent=2)+'\n```\n\n'
+            r=by[policy];base=by['fixed_k0'];full=by['full_16384'];text+=f"{bench} / {policy}: vs k0 {r['performance']-base['performance']:+.2f}pp, vs full H1 {r['performance']-full['performance']:+.2f}pp; cap hit {r['probe_length_finishes']}/12.\n\n"
+    text+='## Configuration and Control Differences\n\n```json\n'+json.dumps(cfg,ensure_ascii=False,indent=2)+'\n```\n\n'
     runtime=b.read(D/'qwen_runtime_config.json');text+='## Qwen Runtime Configuration\n\n'+report.table([dict(field=k,value=v) for k,v in runtime.items() if not isinstance(v,(dict,list))],['field','value'])+'\n\n'
-    text+='k0/full控制复用第一轮真实执行，属于不同调用批次；相同GPU0模型、seed42、temperature0、thinking=false。短probe后最终执行始终恢复16384。费用包含probe与重新执行，墙钟含两次CPU路由函数，但不含模型加载；不声称美元或严格同费用。原14策略保留第一轮availability/参考结果。\n\n'
-    text+=report.table(contrasts,['benchmark','policy','baseline','mean','ci_low','ci_high'])+'\n\nCI按canonical-group配对bootstrap2000次seed42，条件于当前拟合/执行/随机种子。短输出包含不完整格式和信息变化，模型又是完整H1训练，因此不能把变化全归为纯信息量。\n\n'
-    text+='E11-B替代模型成本匹配仍未执行，缺可用API凭据和审计后的probe接口。所有当前结果是DEV探索，最终TEST保持锁定。\n\n独立核验：`'+json.dumps(audit,ensure_ascii=False)+'`。\n'
+    text+='The k0/full controls reuse the first-round real executions and therefore come from a different call batch; same GPU0 model, seed 42, temperature 0, thinking=false. After the short probe, the final execution always restores 16384. Cost includes the probe and the re-execution; wall clock includes two CPU routing-function calls but excludes model loading; no dollar or strict equal-cost claim is made. The original 14 policies keep the first-round availability/reference results.\n\n'
+    text+=report.table(contrasts,['benchmark','policy','baseline','mean','ci_low','ci_high'])+'\n\nCIs use a canonical-group paired bootstrap with 2000 resamples, seed 42, conditional on the current fit/executions/random seed. Short outputs involve both incomplete formatting and information changes, and the model was trained on full H1, so the change cannot be attributed purely to information content.\n\n'
+    text+='E11-B (alternative-model cost matching) has still not been run: usable API credentials and an audited probe interface are missing. All current results are DEV exploration; the final TEST remains locked.\n\nIndependent verification: `'+json.dumps(audit,ensure_ascii=False)+'`.\n'
     report.write('E11','short_prefix_v2',text,['performance','tokens'],runtime)
     e.save(D/'summary.json',dict(rows=len(metrics),active_cap_records=sum(r['probe_length_finishes'] for r in rows),quality_gate='Compare with k0 and retained full-probe controls; no claim of universal prefix benefit',alternative_model_experiment='not run'))
 

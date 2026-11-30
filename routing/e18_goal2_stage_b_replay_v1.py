@@ -279,7 +279,7 @@ def figure(rows):
 def report(summary,rows,boots,per_bench):
     pct=lambda x:"NA" if x is None else f"{100*x:.2f}%";num=lambda x:"NA" if x is None else f"{x:.2f}";usd=lambda x:"NA" if x is None else f"${x:.6f}"
     out=["# Goal 2 Stage B — Five-input Policy and Full-cost Replay","",
-         "本报告保持 Stage A 的五种 input。每个 Router 使用冻结的 outer-family OOF prediction，在 reference（预测增益固定为 0）与八个 alternative actions 中逐 task/repeat 选预测质量最高者；当前 outcome 和 cost 只在决策冻结后连接。真实 prospective execution 仍按用户要求跳过。","",
+         "This report keeps the five Stage A inputs. Each Router uses the frozen outer-family OOF predictions and, per task/repeat, picks the highest predicted quality among the reference (predicted gain fixed at 0) and eight alternative actions; current outcomes and costs are joined only after decisions are frozen. Real prospective execution is still skipped at the user's request.","",
          "## Shared baselines","","| Policy | Performance | Mean tokens | Token saving vs Trace H2 | Normalized USD† | Latency |","|---|---:|---:|---:|---:|---:|"]
     shared=("trace_h1","trace_h2","train_best_fixed","observed_oracle")
     for x in rows:
@@ -289,13 +289,13 @@ def report(summary,rows,boots,per_bench):
     for view in VIEWS:
         router=by["router::"+view];random=by["random::"+view];b=boots[view];q=b["quality_delta"];t=b["token_saving"];passed=q["ci_low"]>QUALITY_MARGIN and t["ci_low"]>0
         out.append(f"| {LABELS[view]} | {pct(router['quality'])} | {pct(random['quality'])} | {100*q['mean']:+.2f} [{100*q['ci_low']:+.2f}, {100*q['ci_high']:+.2f}] pp | {num(router['mean_tokens'])} | {pct(router['tokens_saving_vs_h2'])} | {pct(t['mean'])} [{pct(t['ci_low'])}, {pct(t['ci_high'])}] | {'PASS' if passed else 'FAIL'} |")
-    out += ["","† `Normalized USD` 固定使用 `$1/M prompt + $1/M completion`，只是统一价格情景；本地 Qwen 没有实际 API invoice。六个 benchmark 均未保存可比较的执行 latency，因此 latency 为 NA，未使用 token 伪造。","",
+    out += ["","† `Normalized USD` always uses `$1/M prompt + $1/M completion`, only as a uniform pricing scenario; local Qwen has no actual API invoice. None of the six benchmarks saved comparable execution latency, so latency is NA and is not fabricated from tokens.","",
             "![Quality-cost replay](goal2_stage_b_quality_cost.svg)","","## Cost accounting","",
-            "- `Action only`、`Text + action`、`Text→predicted root cause + action`：只支付最终 selected action 的完整运行成本。",
-            "- 两个 mechanism inputs：先支付 `Trace2Skill + H1 + Default`；若选择其他 action，再支付该 action 的完整 restart。选择 probe 自身时只收费一次。",
-            "- Cost-matched random 使用同一 direct/paid protocol，在每个 benchmark 的最低与最高平均 token 固定动作之间混合，使 aggregate token 与对应 Router 匹配。",
-            "- Observed Oracle 读取九个 action 的当前 outcome 后选最高质量，tie 时选最低 token；它是不可部署上限，按 direct action 收费。","",
-            "`Aggregate saving` 先计算各 benchmark 的平均 token，再对 benchmark 等权平均后取比值；`Benchmark-relative saving` 先在每个 benchmark 内算相对比例，再等权平均并做 task-cluster bootstrap。Primary criterion 使用后者，避免高 token benchmark 支配结论。","",
+            "- `Action only`, `Text + action`, `Text→predicted root cause + action`: pay only the full run cost of the final selected action.",
+            "- The two mechanism inputs: pay `Trace2Skill + H1 + Default` first; if another action is selected, also pay that action's full restart. Selecting the probe itself is charged once.",
+            "- Cost-matched random uses the same direct/paid protocol, mixing between the lowest- and highest-mean-token fixed actions of each benchmark so that aggregate tokens match the corresponding Router.",
+            "- Observed Oracle reads the current outcomes of all nine actions and picks the highest quality, breaking ties by lowest tokens; it is a non-deployable upper bound, charged as a direct action.","",
+            "`Aggregate saving` first computes each benchmark's mean tokens, averages over benchmarks with equal weight, then takes the ratio; `Benchmark-relative saving` first computes the relative ratio within each benchmark, then averages with equal weight and applies a task-cluster bootstrap. The primary criterion uses the latter so that high-token benchmarks do not dominate the conclusion.","",
             "## Per-benchmark Router quality / tokens","","| Benchmark | Trace H2 | Action only | Text + action | Mechanism H1 | Shuffled H1 | Predicted root |","|---|---:|---:|---:|---:|---:|---:|"]
     for benchmark in summary["benchmarks"]:
         def cell(name):
@@ -303,9 +303,9 @@ def report(summary,rows,boots,per_bench):
         out.append(f"| {benchmark} | {cell('trace_h2')} | {cell('router::action_only')} | {cell('router::text_action')} | {cell('router::text_mechanism_action')} | {cell('router::text_shuffled_mechanism_action')} | {cell('router::text_predicted_root_action')} |")
     out += ["",
             "## Interpretation","",summary["conclusion"],"",
-            "Observed Oracle 达到 **58.12%** performance，并相对 Trace H2 减少 **48.79%** aggregate token；因此候选 action space 中存在很大的 quality–cost Pareto headroom。五种合法 Router 都未捕获该 headroom，瓶颈是 prospective action identification，而不是缺少可选动作。","",
-            "这一结果是 source-TRAIN outer-family OOF historical replay；它没有重新执行模型，也不是 prospective deployment evidence。完整 latency 和真实美元成本仍不可得，因此即使 quality-token criterion 通过，也不能声称完整实际成本 Pareto dominance。","",
-            "## Reproducibility","",f"- Command: `{COMMAND}`",f"- Tasks: {summary['tasks']}; task/repeat observations: {summary['observations']}; benchmarks: {', '.join(summary['benchmarks'])}。","- DEV/TEST 未读取；新增模型调用 0；GPU 0。",""]
+            "Observed Oracle reaches **58.12%** performance and cuts aggregate tokens by **48.79%** relative to Trace H2, so the candidate action space holds large quality–cost Pareto headroom. None of the five legal Routers captures this headroom; the bottleneck is prospective action identification, not a lack of available actions.","",
+            "This result is a source-TRAIN outer-family OOF historical replay; it re-executes no model and is not prospective deployment evidence. Full latency and real dollar cost remain unavailable, so even if the quality-token criterion passes, full actual-cost Pareto dominance cannot be claimed.","",
+            "## Reproducibility","",f"- Command: `{COMMAND}`",f"- Tasks: {summary['tasks']}; task/repeat observations: {summary['observations']}; benchmarks: {', '.join(summary['benchmarks'])}.","- DEV/TEST not read; new model calls 0; GPU 0.",""]
     (R/"analysis.md").write_text("\n".join(out))
 
 

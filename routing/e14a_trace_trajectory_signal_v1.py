@@ -213,9 +213,9 @@ def macro_rows(rows):
 
 def report(summary,metrics,contrasts,fits):
     macro={r['view']:r for r in metrics if r['benchmark']=='Benchmark-equal macro'}
-    out=['# E14A：Trace2Skill-H1 Trajectory Signal for Stable Skill Exceptions','',
-      'E14A 只回答单条 `Trace2Skill+H1+Default` trajectory 是否包含超出 task text 的 stable-exception 预测信息。主结果来自 router TRAIN 上的 nested leave-one-family-out；不训练或评价 override Router，不读取 DEV/TEST outcome。','',
-      '## 主结果：跨家族 OOF','',
+    out=['# E14A: Trace2Skill-H1 Trajectory Signal for Stable Skill Exceptions','',
+      'E14A answers only whether a single `Trace2Skill+H1+Default` trajectory carries stable-exception predictive information beyond the task text. Main results come from nested leave-one-family-out on router TRAIN; no override Router is trained or evaluated, and no DEV/TEST outcome is read.','',
+      '## Main Results: cross-family OOF','',
       '| Input | AUPRC | AUROC | Gain-weighted AUPRC | Gain recall @ top 10% | Selected fraction |','|---|---:|---:|---:|---:|---:|']
     labels={'text_only':'Text only','trajectory_only':'Trajectory only','text_plus_structured':'Text + structured trajectory','text_plus_shuffled':'Text + shuffled trajectory'}
     f=lambda x:'NA' if x is None else f'{100*x:.2f}%'
@@ -223,29 +223,29 @@ def report(summary,metrics,contrasts,fits):
         r=macro[view];out.append(f"| {labels[view]} | {f(r['auprc'])} | {f(r['auroc'])} | {f(r['gain_weighted_auprc'])} | {f(r['gain_recall_at_10pct'])} | {f(r['selected_fraction_at_10pct'])} |")
     out += ['', '### Primary signal contrasts','', '| Contrast | AUPRC Δ [95% CI] | Gate |','|---|---:|---|']
     for c in contrasts:out.append(f"| {labels[c['left']]} − {labels[c['right']]} | {100*c['mean']:+.2f} pp [{100*c['ci_low']:+.2f}, {100*c['ci_high']:+.2f}] | {'pass' if c['ci_low']>0 else 'fail'} |")
-    out += ['', f"**E14B gate：{'PASS，允许启动 selective override' if summary['e14b_enabled'] else 'FAIL，不启动 Router'}。** 门槛要求 Text+structured 的 AUPRC 相对 Text-only 与 shuffled 的 benchmark-bootstrap 95% CI 下界均大于 0，且 macro AUROC > 0.5。",'',
-      '## 分 benchmark','', '| Benchmark | Positive prevalence | Text AUPRC | Trajectory AUPRC | Text+trajectory AUPRC | Shuffled AUPRC |','|---|---:|---:|---:|---:|---:|']
+    out += ['', f"**E14B gate: {'PASS, selective override may start' if summary['e14b_enabled'] else 'FAIL, Router not started'}.** The gate requires the benchmark-bootstrap 95% CI lower bounds of Text+structured AUPRC vs both Text-only and shuffled to be above 0, and macro AUROC > 0.5.",'',
+      '## Per Benchmark','', '| Benchmark | Positive prevalence | Text AUPRC | Trajectory AUPRC | Text+trajectory AUPRC | Shuffled AUPRC |','|---|---:|---:|---:|---:|---:|']
     for b in summary['benchmarks']:
         by={r['view']:r for r in metrics if r['benchmark']==b};out.append(f"| {b} | {f(by['text_only']['prevalence'])} | {f(by['text_only']['auprc'])} | {f(by['trajectory_only']['auprc'])} | {f(by['text_plus_structured']['auprc'])} | {f(by['text_plus_shuffled']['auprc'])} |")
-    out += ['', '## 结论','',
-      f"Stable-positive prevalence 为 **{f(macro['text_only']['prevalence'])}**。Trajectory-only 的 AUPRC 点估计为 **{f(macro['trajectory_only']['auprc'])}**，略高于 text-only 的 **{f(macro['text_only']['auprc'])}**，但 AUROC 为 **{f(macro['trajectory_only']['auroc'])}**，接近随机排序。Text+structured 同时低于 text-only，且与严格 derangement 的 shuffled control 基本相同。",
+    out += ['', '## Conclusions','',
+      f"Stable-positive prevalence is **{f(macro['text_only']['prevalence'])}**. The Trajectory-only AUPRC point estimate is **{f(macro['trajectory_only']['auprc'])}**, slightly above text-only **{f(macro['text_only']['auprc'])}**, but its AUROC is **{f(macro['trajectory_only']['auroc'])}**, close to random ranking. Text+structured is below text-only and essentially equal to the strict-derangement shuffled control.",
       '',
-      '因此，当前 20 个结构化 H1 字段没有提供可跨家族复现的 task-specific stable-exception 信号。该结论只覆盖这套结构化表示和单条 H1 probe；不能推出原始轨迹语义或其他 skill-content retrieval 永远无效。按冻结 gate 停止 E14B，不增加 k，也不在同一数据上更换 classifier。','',
+      'Therefore the current 20 structured H1 fields provide no task-specific stable-exception signal that reproduces across families. This conclusion covers only this structured representation and a single H1 probe; it does not imply that raw trajectory semantics or other skill-content retrieval can never work. Per the frozen gate, E14B is stopped: k is not increased and the classifier is not swapped on the same data.','',
       '## Nested protocol','', '| Outer held family | Source families | Text λ | Trajectory λ | Combined λ |','|---|---|---:|---:|---:|']
     for x in fits:out.append(f"| {x['held_family']} | {', '.join(x['source_families'])} | {x['selected_lambda']['text_only']} | {x['selected_lambda']['trajectory_only']} | {x['selected_lambda']['text_plus_structured']} |")
-    out += ['', '每个 held family 完全不进入 fit、预处理或 λ 选择；λ 在其余 source families 内再做 leave-one-family-out，以 gain-weighted AUPRC 选择。一个 task 的三条 H1 trajectory 是三个单观察视图，task 权重各分为 1/3；没有把它们称为三个独立任务。','',
-      '## 特征和 shuffled control','',
-      '- Structured trajectory：5 个资源字段和 15 个在线可见 telemetry 字段；TRAIN-only median imputation，并追加 missingness mask。',
-      '- Feature construction 不读取 H1 score、evaluation、gold、grader、H2 outcome、其他 repeat 或未来轨迹；H2 repeat outcome 仅用于构造监督 target。',
-      '- Shuffled control：保持 task text 不变，在同 benchmark、同 repeat 内随机置换 trajectory；使用真实 combined 模型和同一 λ，只改变 held-family 输入配对。',
-      '- 当前没有冻结的合法 trajectory embedding，因此 embedding 条件记为 unavailable，没有临时训练 embedding。','',
-      '## 配置与限制','',f'- 命令：`{COMMAND}`。',
-      '- 模型：gain-weighted multi-output ridge，预测三个 alternative 相对 Trace 的 E13 cross-fitted stable advantage；诊断分数是最大预测 advantage。',
-      '- 主样本：Qwen router TRAIN canonical tasks；六个 benchmark、五个 family；每题三条 Trace H1 单轨迹视图。',
-      '- AUPRC/AUROC 是 exception detection 指标，不代表最终 Router performance。只有 gate 通过才允许 E14B。',
-      '- 没有新模型调用或 GPU；最终 TEST 和 E13 DEV outcome 均未用于主诊断。','',
-      '## 审计','',
-      '独立审计重放全部 2,373 个 Trace H1 原始来源、stable label、outer predictions、shuffle 与指标；最终状态见 `independent_validation.json`。','',
+    out += ['', 'Each held family is fully excluded from fitting, preprocessing, and λ selection; λ is chosen by a further leave-one-family-out within the remaining source families using gain-weighted AUPRC. The three H1 trajectories of a task are three single-observation views, each with task weight 1/3; they are not counted as three independent tasks.','',
+      '## Features and Shuffled Control','',
+      '- Structured trajectory: 5 resource fields and 15 online-visible telemetry fields; TRAIN-only median imputation plus a missingness mask.',
+      '- Feature construction does not read H1 score, evaluation, gold, grader, H2 outcome, other repeats, or future trajectories; H2 repeat outcomes are used only to build the supervision target.',
+      '- Shuffled control: keeps task text fixed and randomly permutes trajectories within the same benchmark and repeat; uses the real combined model and the same λ, changing only the held-family input pairing.',
+      '- There is currently no frozen, allowed trajectory embedding, so the embedding condition is marked unavailable; no ad hoc embedding was trained.','',
+      '## Configuration and Limitations','',f'- Command: `{COMMAND}`.',
+      '- Model: gain-weighted multi-output ridge predicting the E13 cross-fitted stable advantage of the three alternatives over Trace; the diagnostic score is the maximum predicted advantage.',
+      '- Main sample: Qwen router TRAIN canonical tasks; six benchmarks, five families; three single-trajectory Trace H1 views per task.',
+      '- AUPRC/AUROC are exception-detection metrics and do not represent final Router performance. E14B is allowed only if the gate passes.',
+      '- No new model calls or GPU; neither the final TEST nor E13 DEV outcomes were used for the main diagnostic.','',
+      '## Audit','',
+      'The independent audit replays all 2,373 Trace H1 raw sources, stable labels, outer predictions, shuffles, and metrics; final status in `independent_validation.json`.','',
       '![E14A signal metrics](signal_metrics.svg)','', '![E14A per benchmark](per_benchmark_auprc.svg)','']
     text='\n'.join(out).rstrip()+'\n';(R/'analysis.md').write_text(text)
     dated=DATED/'paper_router_e14a_trace_trajectory_signal_v1.md';dated.write_text(text.replace('(signal_metrics.svg)','(paper_router_e14a_signal_metrics.svg)').replace('(per_benchmark_auprc.svg)','(paper_router_e14a_per_benchmark_auprc.svg)'))

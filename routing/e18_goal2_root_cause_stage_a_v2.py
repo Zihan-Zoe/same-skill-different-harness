@@ -268,25 +268,25 @@ def figures(rows):
 def report(rows, contrasts, root_diag, summary):
     pct=lambda x:f"{100*x:.2f}%"
     out=["# Goal 2 Stage A v2 — Text-predicted Root-cause Router","",
-         "新增项使用严格 bottleneck：`task text → predicted root-cause distribution → action quality`。下游 action Router 不直接读取 text，也不读取 H1 trajectory；因此它仍是无需 probe 的 k=0 Router。","",
+         "The new entry uses a strict bottleneck: `task text → predicted root-cause distribution → action quality`. The downstream action Router reads neither the text directly nor any H1 trajectory, so it is still a probe-free k=0 Router.","",
          "| Input | Role | AUPRC [95% CI] | AUROC [95% CI] |","|---|---|---:|---:|"]
     roles={"action_only":"Baseline","text_action":"Goal 2 primary","text_mechanism_action":"Paid-H1 diagnostic","text_shuffled_mechanism_action":"Negative control","text_predicted_root_action":"Root-cause bottleneck candidate"}
     for x in rows:out.append(f"| {x['input']} | {roles[x['view']]} | {pct(x['auprc'])} [{pct(x['auprc_ci_low'])}, {pct(x['auprc_ci_high'])}] | {pct(x['auroc'])} [{pct(x['auroc_ci_low'])}, {pct(x['auroc_ci_high'])}] |")
     cr=contrasts["root_minus_text_action"]
     out += ["","![AUPRC](goal2_stage_a_auprc.svg)","","![AUROC](goal2_stage_a_auroc.svg)","",
             "## Root-cause candidate decision","",
-            f"- Root bottleneck − `Text + action` AUPRC：**{100*cr['auprc']['mean']:+.2f} pp**，95% CI **[{100*cr['auprc']['ci_low']:+.2f}, {100*cr['auprc']['ci_high']:+.2f}] pp**。",
-            f"- Root bottleneck − `Text + action` AUROC：**{100*cr['auroc']['mean']:+.2f} pp**，95% CI **[{100*cr['auroc']['ci_low']:+.2f}, {100*cr['auroc']['ci_high']:+.2f}] pp**。",
-            f"- Root bottleneck gate：**{'PASS' if summary['root_candidate_gate_passed'] else 'FAIL'}**；要求两项差异的 95% CI 下界均大于 0。","",
+            f"- Root bottleneck − `Text + action` AUPRC: **{100*cr['auprc']['mean']:+.2f} pp**, 95% CI **[{100*cr['auprc']['ci_low']:+.2f}, {100*cr['auprc']['ci_high']:+.2f}] pp**.",
+            f"- Root bottleneck − `Text + action` AUROC: **{100*cr['auroc']['mean']:+.2f} pp**, 95% CI **[{100*cr['auroc']['ci_low']:+.2f}, {100*cr['auroc']['ci_high']:+.2f}] pp**.",
+            f"- Root bottleneck gate: **{'PASS' if summary['root_candidate_gate_passed'] else 'FAIL'}**; requires the 95% CI lower bounds of both differences to be above 0.","",
             "## Root predictor diagnostic","",
-            f"Root predictor 仅在 outer-held family 的冻结 root labels 上诊断：**{root_diag['labeled_oof_tasks']}** 个任务，accuracy **{pct(root_diag['accuracy'])}**，macro-F1 **{pct(root_diag['macro_f1'])}**。该诊断不把 held-family root labels反馈给 Router。","",
-            "Root labels 来自 Qwen `NoSkill + H1 + Medium + repeat 1` 的失败轨迹，采用冻结九类上层标签（八类 root cause 加 `undetermined`）。没有 root label 的任务仍可在部署时由 text predictor 得到分布，但不进入 root-classifier 监督。","",
+            f"The root predictor is diagnosed only on frozen root labels of the outer-held family: **{root_diag['labeled_oof_tasks']}** tasks, accuracy **{pct(root_diag['accuracy'])}**, macro-F1 **{pct(root_diag['macro_f1'])}**. This diagnostic does not feed held-family root labels back to the Router.","",
+            "Root labels come from failed Qwen `NoSkill + H1 + Medium + repeat 1` trajectories, using the frozen nine top-level classes (eight root causes plus `undetermined`). Tasks without a root label can still get a distribution from the text predictor at deployment but do not enter root-classifier supervision.","",
             "## Protocol boundary","",
-            "- Outer held family 同时从 root predictor、action-quality predictor 和 hyperparameter selection 中排除。",
-            "- Inner fold 联合选择 root ridge 与 quality ridge 的正则强度。",
-            "- 当前 repeat 的 outcome、grader、gold 和任何 H1 trajectory 均不进入 root-cause candidate。",
-            "- Stage A 不计算成本；完整 token/money/latency 仍属于 Stage B。",
-            "- Source TRAIN only；DEV/TEST 未读取；新增模型调用/GPU 为 0/0。","",summary["conclusion"],""]
+            "- The outer held family is excluded from the root predictor, the action-quality predictor, and hyperparameter selection.",
+            "- Inner folds jointly select the regularization strengths of the root ridge and the quality ridge.",
+            "- The current repeat's outcome, grader, gold, and any H1 trajectory never enter the root-cause candidate.",
+            "- Stage A computes no cost; full token/money/latency belongs to Stage B.",
+            "- Source TRAIN only; DEV/TEST not read; new model calls/GPU: 0/0.","",summary["conclusion"],""]
     (R/"analysis.md").write_text("\n".join(out))
 
 

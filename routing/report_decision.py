@@ -17,18 +17,18 @@ def load(name):
 
 def comparison_table(rows,contrasts,scope,subgroup='all'):
     selected=[r for r in rows if r['scope']==scope and r['subgroup']==subgroup and float(r['penalty'])==0]
-    lines=['| Benchmark | n | 固定 Q% / 资源 | 随机混合 Q% / 资源 | 收缩 reference Q% / 资源 | Ref−mix pp [95% CI] | Ref−mix 资源 |',
+    lines=['| Benchmark | n | Fixed Q% / resource | Random mixture Q% / resource | Shrinkage reference Q% / resource | Ref−mix pp [95% CI] | Ref−mix resource |',
            '|---|---:|---:|---:|---:|---:|---:|']
     for b in sorted({r['benchmark'] for r in selected}):
         policies={r['policy']:r for r in selected if r['benchmark']==b}
         def value(name):
             r=policies.get(name)
-            return f"{float(r['quality'])*100:.2f} / {float(r['cost']):.3f}" if r else '训练预算不可行'
+            return f"{float(r['quality'])*100:.2f} / {float(r['cost']):.3f}" if r else 'Train budget infeasible'
         delta=next((c for c in contrasts if c['scope']==scope and c['benchmark']==b and c['subgroup']==subgroup
                     and float(c['penalty'])==0 and c['baseline']=='cost_matched_random'),None)
         diff=(f"{float(delta['quality_delta_pp']):+.2f} [{float(delta['quality_ci_low_pp']):.2f}, {float(delta['quality_ci_high_pp']):.2f}]"
-              if delta else '不可估计')
-        gap=f"{float(delta['cost_delta']):+.3f}" if delta else '不可估计'
+              if delta else 'Not estimable')
+        gap=f"{float(delta['cost_delta']):+.3f}" if delta else 'Not estimable'
         lines.append(f"| {b} | {policies['best_fixed']['validation_tasks']} | {value('best_fixed')} | {value('cost_matched_random')} | {value('conservative_reference')} | {diff} | {gap} |")
     return '\n'.join(lines)
 
@@ -75,16 +75,16 @@ def main():
     for c in contrasts:
         if c['subgroup']!='all' or float(c['penalty'])!=0 or c['baseline']!='cost_matched_random':continue
         dq=float(c['quality_delta_pp']);low=float(c['quality_ci_low_pp']);dc=float(c['cost_delta'])
-        if dq<=0:decision='当前无正向点估计；保留简单基线，不据此投入复杂 router'
-        elif low<=0:decision='正向点估计但区间包含零；先做简单开发基线/噪声诊断'
-        elif dc>0:decision='正向质量信号但消耗更多资源代理；继续成本约束下的简单 router 验证'
-        else:decision='正向质量信号且资源代理点估计不增；可优先进行简单 router 验证'
+        if dq<=0:decision='No positive point estimate yet; keep simple baselines and do not invest in a complex router on this basis'
+        elif low<=0:decision='Positive point estimate but interval includes zero; do simple development baselines/noise diagnostics first'
+        elif dc>0:decision='Positive quality signal but uses more resource proxy; continue simple router validation under cost constraints'
+        else:decision='Positive quality signal with no increase in resource-proxy point estimate; simple router validation can be prioritized'
         sample=next(r for r in rows if r['scope']==c['scope'] and r['benchmark']==c['benchmark']
                     and r['subgroup']=='all' and float(r['penalty'])==0)
         if int(sample['validation_tasks'])<20:
-            decision+='；验证任务少于20，精度有限，不能据此确定优先投入'
+            decision+='; fewer than 20 validation tasks, limited precision, cannot set investment priority on this basis'
         decisions.append(dict(scope=c['scope'],benchmark=c['benchmark'],decision=decision,
-            qualification='开发探索、固定训练策略条件下的CI；非确认性结论，不含在线标签/probe成本'))
+            qualification='Development exploration; CI conditional on fixed trained policies; not confirmatory; excludes online label/probe cost'))
     write(DEST/'next_decisions.json',decisions)
     write(DEST/'combined_summary.json',dict(
         base=read(DEST/'decision_summary.json'),
@@ -93,54 +93,54 @@ def main():
         qwen_main_benchmarks=sorted({r['benchmark'] for r in rows if r['scope'] in ('qwen_main_tokens','qwen_missing_token_calls')}),
         cross_model_benchmarks=sorted({r['benchmark'] for r in rows if r['scope']=='cross_model_calls'}),
         proxy_caveat='model calls are not dollars or comparable compute; reference label acquisition excluded'))
-    text=['# E02：固定策略、训练预算随机混合与收缩 reference',
-      '\n## 本次实现与证据状态',
-      '\n实现了同候选集合下的三参照质量/资源/不确定性比较、固定先验的 reference 规则、最小跨模型配置审计。旧 E02 v1/v2 结果保留。',
-      '所有结果为开发分区的离线分析。这里的“资源”仅为历史可观察 token 或调用次数，不能称为完整美元、计算量、端到端成本或已部署 router 的收益。',
-      '\n历史版本：[v1 pilot](pilot/analysis.md) · [v2 refinement](refinement/analysis.md)。完整表与机器可读结论：[all_three_references.csv](../../resuslts/E02/decision/all_three_references.csv) · [combined_summary.json](../../resuslts/E02/decision/combined_summary.json) · [next_decisions.json](../../resuslts/E02/decision/next_decisions.json)。',
-      '\n## 统一规则',
-      '\n- 固定策略：每个 benchmark/分组在 train 上最大化 Q−λC，validation 独立评估。该固定基线没有被强行约束到 reference 的预算，实际成本单列。',
-      '- 收缩 reference：两次 repeats 的质量/成本估计加训练 action 均值，相当于固定 2 次先验观测，第三次 repeat 评估并轮换。先验强度没有按验证结果调优；它是正则化估计，不保证是下界或无偏。',
-      '- 随机混合：预算 B 来自 train 上 leave-one-task-out 先验 reference 的实测平均资源；仅根据 train 的各 action 均值求最大质量、平均资源≤B的混合（最多两个 action）。无需强制花满预算，最优解可以退化为固定策略。',
-      '- Validation 不重调混合权重。实际资源可能与 reference 不同，表中显式给出差额；不能称为验证集精确成本匹配。',
-      '- 原始无先验 cross-fit 保留为敏感性，额外 λ 点均预先写入本次开发配置。主表 λ=0；λ>0 结果全在 CSV，不挑最有利的点作为主结论。',
-      '- Reference 的资源只统计所选 action。历史正确性标签是特权离线监督，未当作免费在线 probe；reference 不是可执行策略。',
-      '\n95% CI 为 2,000 次 seed42 canonical-group bootstrap；SQuAD article 共同重采样，LiveMath 同任务 repeats 一起保留。区间条件于训练策略和历史执行，不覆盖全部训练/服务随机性；多分项属探索。',
-      '\n## Qwen 主实验：8 个 skill×harness 配置',
-      '\n资源单位：千个已返回目标请求 input+output tokens。重试未返回的 usage、工具费用、grader 等不包含。Spreadsheet/UCSB 完整 token 代理缺失，因此整 benchmark 的代理比较暂停，未删掉部分任务制造完整子集。',
+    text=['# E02: fixed policy, train-budget random mixture, and shrinkage reference',
+      '\n## Implementation and evidence status',
+      '\nImplemented a three-reference quality/resource/uncertainty comparison over the same candidate set, a fixed-prior reference rule, and a minimal cross-model configuration audit. Old E02 v1/v2 results are kept.',
+      'All results are offline analyses on the development partition. "Resource" here means only historically observable tokens or call counts; it cannot be called full dollars, compute, end-to-end cost, or the gain of a deployed router.',
+      '\nHistorical versions: [v1 pilot](pilot/analysis.md) · [v2 refinement](refinement/analysis.md). Full tables and machine-readable conclusions: [all_three_references.csv](../../resuslts/E02/decision/all_three_references.csv) · [combined_summary.json](../../resuslts/E02/decision/combined_summary.json) · [next_decisions.json](../../resuslts/E02/decision/next_decisions.json).',
+      '\n## Common rules',
+      '\n- Fixed policy: each benchmark/group maximizes Q−λC on train and is evaluated independently on validation. This fixed baseline is not forced to the reference budget; its actual cost is listed separately.',
+      '- Shrinkage reference: quality/cost estimates from two repeats plus the training action mean, equivalent to a fixed prior of 2 observations, evaluated on the third repeat with rotation. The prior strength was not tuned on validation results; it is a regularized estimate and is not guaranteed to be a lower bound or unbiased.',
+      '- Random mixture: budget B is the measured mean resource of the leave-one-task-out prior reference on train; using only per-action train means, find the maximum-quality mixture (at most two actions) with mean resource ≤B. The budget need not be fully spent, and the optimum may degenerate to a fixed policy.',
+      '- Mixture weights are not re-tuned on validation. Actual resources may differ from the reference, and the table shows the gap explicitly; this cannot be called exact cost matching on the validation set.',
+      '- The original prior-free cross-fit is kept as a sensitivity analysis, and extra λ points were pre-registered in this development config. The main table uses λ=0; all λ>0 results are in the CSV, and the most favorable point is not picked as the main conclusion.',
+      '- Reference resources count only the selected action. Historical correctness labels are privileged offline supervision, not treated as a free online probe; the reference is not an executable policy.',
+      '\n95% CIs are from a 2,000-resample seed42 canonical-group bootstrap; SQuAD articles are resampled together, and LiveMath repeats of the same task are kept together. Intervals are conditional on the trained policies and historical executions and do not cover all training/serving randomness; multiple sub-analyses are exploratory.',
+      '\n## Qwen main experiment: 8 skill×harness configurations',
+      '\nResource unit: thousands of input+output tokens of returned target requests. Unreturned usage from retries, tool costs, graders, etc. are excluded. Spreadsheet/UCSB lack a complete token proxy, so their whole-benchmark proxy comparison is paused; tasks were not dropped to manufacture a complete subset.',
       '\n'+comparison_table(rows,contrasts,'qwen_main_tokens'),
-      '\n每个参照自身的质量和资源 CI、固定 action、混合权重、训练预算见 [all_three_references.csv](../../resuslts/E02/decision/all_three_references.csv)；差值 CI 见 [all_paired_contrasts.csv](../../resuslts/E02/decision/all_paired_contrasts.csv)。',
-      '\n缺 token 的两项另用调用次数代理（单位不同，不与上表合并宏平均）：',
+      '\nEach reference\'s own quality and resource CIs, fixed action, mixture weights and train budget are in [all_three_references.csv](../../resuslts/E02/decision/all_three_references.csv); difference CIs are in [all_paired_contrasts.csv](../../resuslts/E02/decision/all_paired_contrasts.csv).',
+      '\nThe two benchmarks lacking tokens use a call-count proxy instead (different unit; not macro-averaged with the table above):',
       '\n'+comparison_table(rows,contrasts,'qwen_missing_token_calls'),
-      '\n## 四模型：相同任务上的最小 H1/H2 NoSkill 集合',
-      '\n四模型为 Qwen、Sonnet 4.6、Sonnet 5、GPT-5.6；每模型 H1/H2 NoSkill，共 8 个候选。范围为 LiveMath、SQuAD、SimpleQA，以及补审计后加入的 BigCode、UCSB。对应冻结输入、预算与 evaluator 检查见 [cross_model_audit.json](../../resuslts/E02/decision/cross_model_audit.json) 和 [补充审计](../../resuslts/E02/decision/cross_model_additional_audit.json)。SimpleQA 使用共同 Qwen grader 的最终得分。',
-      '该集合不含 Qwen SkillOpt/Trace2Skill 等候选，所以不能声称它超过 Qwen 的最佳 skill 配置；这是模型配置选择的最小对照，还不是完整联合 action set。',
-      '资源单位：已返回 model calls。不同模型一次调用的价格、生成量和计算量不同；相同调用次数不是相同费用/compute。GPT 历史 inputTokens 异常置为 unknown，未参与 token 成本比较。',
+      '\n## Four models: minimal H1/H2 NoSkill set on the same tasks',
+      '\nThe four models are Qwen, Sonnet 4.6, Sonnet 5 and GPT-5.6; H1/H2 NoSkill per model, 8 candidates in total. Scope: LiveMath, SQuAD, SimpleQA, plus BigCode and UCSB added after a supplementary audit. Frozen inputs, budgets and evaluator checks are in [cross_model_audit.json](../../resuslts/E02/decision/cross_model_audit.json) and the [supplementary audit](../../resuslts/E02/decision/cross_model_additional_audit.json). SimpleQA uses final scores from the shared Qwen grader.',
+      'This set excludes candidates such as Qwen SkillOpt/Trace2Skill, so it cannot be claimed to beat Qwen\'s best skill configuration; it is a minimal control for model-configuration selection, not yet the full joint action set.',
+      'Resource unit: returned model calls. A single call differs across models in price, generation length and compute; equal call counts are not equal cost/compute. Anomalous historical GPT inputTokens are set to unknown and excluded from token-cost comparison.',
       '\n'+comparison_table(rows,contrasts,'cross_model_calls'),
-      '\n同一批任务、仅 Qwen H1/H2 NoSkill 的对照（不是全部 Qwen skills）：',
+      '\nControl on the same tasks with only Qwen H1/H2 NoSkill (not all Qwen skills):',
       '\n'+comparison_table(rows,contrasts,'qwen_only_matched_calls'),
-      '\n扩大动作集合带来的变化不能当作算法提升。各模型的 provider、实际温度/seed 支持差异是配置属性，不能将结果全归因于模型能力。Sonnet 4.6 Hotpot 的 S0/S1 不完整，Hotpot 未纳入此四模型主比较；Amazon 的 v1/v2 与 Spreadsheet 的实现差异仍待解决。BigCode 四模型共享历史 v1，不能因为当前源码已到 v2 就排除历史共同版本；UCSB 的 token 缺失不妨碍另作明确标注的调用数代理比较。',
-      '\n## 完整预算候选的资源代理比较',
-      '\n候选为 4 skills×H1/H2×三档预算，共24个，仍使用旧冻结 train/validation。LiveMath 虽已完成执行覆盖，但部分 timeout 记录缺失完整返回usage；其预算代理比较暂停，原质量分析保留。',
+      '\nChanges from enlarging the action set cannot be counted as algorithmic improvement. Differences in each model\'s provider and actual temperature/seed support are configuration properties; results cannot be attributed entirely to model capability. Sonnet 4.6 Hotpot S0/S1 are incomplete, so Hotpot is excluded from this four-model main comparison; the Amazon v1/v2 and Spreadsheet implementation differences remain unresolved. BigCode\'s four models share historical v1, and the shared historical version is not excluded just because the current source is at v2; missing UCSB tokens do not prevent a clearly labeled call-count proxy comparison.',
+      '\n## Resource-proxy comparison with full budget candidates',
+      '\nCandidates are 4 skills × H1/H2 × three budget levels, 24 in total, still using the old frozen train/validation. LiveMath has complete execution coverage, but some timeout records lack full returned usage; its budget proxy comparison is paused, and the original quality analysis is kept.',
       '\n'+comparison_table(rows,contrasts,'qwen_budget_tokens'),
-      '\n## LiveMath 分层',
-      '\n只用公开 choices 判断 meta/non-meta，沿用原分区；验证 meta14/non-meta12。以下分别训练分组固定策略/先验，不改变 suite 权重。',
-      '\nQwen 主实验 Meta：\n\n'+comparison_table(rows,contrasts,'qwen_main_tokens','meta'),
-      '\nQwen 主实验 Non-meta：\n\n'+comparison_table(rows,contrasts,'qwen_main_tokens','non_meta'),
-      '\n跨模型分层及所有敏感性结果完整保留在 CSV。小样本结论仅用于开发，不据此改 test split 或筛有利群体。',
-      '\n![Reference 与随机混合](reference_vs_mixture.svg)',
-      '\n## 书面下一步决定',
-      '\n| 范围 | Benchmark | 开发决定 |\n|---|---|---|']
+      '\n## LiveMath strata',
+      '\nMeta/non-meta is determined only from public choices, keeping the original partition; validation has meta 14 / non-meta 12. Below, per-group fixed policies/priors are trained separately, without changing suite weights.',
+      '\nQwen main experiment, Meta:\n\n'+comparison_table(rows,contrasts,'qwen_main_tokens','meta'),
+      '\nQwen main experiment, Non-meta:\n\n'+comparison_table(rows,contrasts,'qwen_main_tokens','non_meta'),
+      '\nCross-model strata and all sensitivity results are kept in full in the CSV. Small-sample conclusions are for development only; the test split is not changed and favorable subgroups are not selected on this basis.',
+      '\n![Reference vs random mixture](reference_vs_mixture.svg)',
+      '\n## Written next-step decisions',
+      '\n| Scope | Benchmark | Development decision |\n|---|---|---|']
     text.extend(f"| {d['scope']} | {d['benchmark']} | {d['decision']} |" for d in decisions)
-    text += ['\n以上决定不是统一显著性门槛，也不保证在线 router 能实现特权 reference。先推进 E04 简单基线与 E05 方法设计；是否新增 repeats 由噪声是否影响关键决策决定，不整套重跑。',
-      '\n## 执行配置与运行记录',
+    text += ['\nThese decisions are not a uniform significance threshold and do not guarantee an online router can achieve the privileged reference. Proceed first with E04 simple baselines and E05 method design; whether to add repeats depends on whether noise affects key decisions, without rerunning everything.',
+      '\n## Execution configuration and run records',
       '\n```json\n'+json.dumps(read(DEST/'decision_freeze.json'),ensure_ascii=False,indent=2)+'\n```',
-      '\n命令（既有项目环境）：',
+      '\nCommands (existing project environment):',
       '\n```bash\nUV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.cross_model_inputs\nOPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.decision_e02\nUV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.cross_model_additional\nOPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.decision_additional\nOPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.report_decision\n```',
       '\n## Qwen Runtime Configuration',
-      '\n| 项目 | 本次范围 |\n|---|---|\n| Target | 历史 Qwen/Qwen3.5-9B |\n| Optimizer | 未调用；历史 skill 冻结 |\n| 推理配置 | 逐来源保留，不能以当前默认值补写历史 |\n| 新 sweep | temperature0、seed42、enable_thinking=false；三档tokens/turns/timeout见旧freeze |\n| vLLM/并发/历史serve命令 | 来源未完整捕获时标unknown，见 qwen_runtime_config.json / cross_model_audit.json |\n| 本次 GPU/API 调用 | 0；只做离线解析与统计 |\n| 分析 CPU | BLAS/OMP线程1，bootstrap seed42 |',
-      '\n没有训练 epoch、技能更新或accept/reject，相关训练字段不适用。原始逐题数据保留在 [resuslts/E02/decision/paired/](../../resuslts/E02/decision/paired/) 并由 Git 忽略；同目录 CSV/JSON 提供汇总与配置证据。',
-      '\n[实现入口](../../code/decision_e02.py) · [参照计算](../../code/decision_methods.py) · [覆盖缺口](../../resuslts/E02/decision/all_comparison_coverage.csv)']
+      '\n| Item | This run |\n|---|---|\n| Target | Historical Qwen/Qwen3.5-9B |\n| Optimizer | Not called; historical skills frozen |\n| Inference config | Kept per source; history is not backfilled with current defaults |\n| New sweep | temperature 0, seed42, enable_thinking=false; three-level tokens/turns/timeout in the old freeze |\n| vLLM/concurrency/historical serve command | Marked unknown when the source did not fully capture it; see qwen_runtime_config.json / cross_model_audit.json |\n| GPU/API calls this run | 0; offline parsing and statistics only |\n| Analysis CPU | BLAS/OMP threads 1, bootstrap seed42 |',
+      '\nThere are no training epochs, skill updates or accept/reject; the related training fields do not apply. Raw per-task data are kept in [resuslts/E02/decision/paired/](../../resuslts/E02/decision/paired/) and ignored by Git; CSV/JSON in the same directory provide summary and configuration evidence.',
+      '\n[Implementation entry](../../code/decision_e02.py) · [Reference computation](../../code/decision_methods.py) · [Coverage gaps](../../resuslts/E02/decision/all_comparison_coverage.csv)']
     (NOTE/'analysis.md').write_text('\n'.join(text)+'\n')
 
 

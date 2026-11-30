@@ -329,17 +329,17 @@ def make_figure(nested, stability_rows):
 def report(summary,nested,concentration_rows,stability_rows,harness,budget,decisions):
     macro='Benchmark-equal macro';q={r['layer']:r for r in nested if r['backend']=='Qwen' and r['benchmark']==macro}
     g={r['layer']:r for r in nested if r['backend']==REPLICATION_BACKEND and r['benchmark']==macro}
-    out=['# E12：Stable Headroom / Gap Audit','',
-      '本实验只使用历史 DEV 三次执行。`2→1 cross-repeat` 用两次执行逐题选 action，再在未参与选择的第三次执行上评价，三种 held-out repeat 等权。它仍然读取同题的历史结果，因此是不可部署的稳定性诊断，不是 Router，也不是严格的性能下界。最终 TEST 未读取；没有新增模型调用或 GPU 运行。','',
-      '## 主要结论','',
-      '| Qwen 嵌套层 | Observed performance | Cross-repeat 2→1 | Observed conditional gain | Stable conditional gain [95% CI] | E13 gate |','|---|---:|---:|---:|---:|---|']
-    names={'Skill':'Skill','Skill×Harness':'Harness｜Skill','Full':'Budget｜Skill,Harness'}
+    out=['# E12: Stable Headroom / Gap Audit','',
+      'This experiment uses only the three historical DEV executions. `2→1 cross-repeat` picks an action per task from two executions and evaluates it on the third execution that did not take part in selection, with the three held-out repeats equally weighted. It still reads historical results of the same task, so it is a non-deployable stability diagnostic: neither a Router nor a strict performance lower bound. The final TEST was not read; there are no new model calls or GPU runs.','',
+      '## Main Conclusions','',
+      '| Qwen nested layer | Observed performance | Cross-repeat 2→1 | Observed conditional gain | Stable conditional gain [95% CI] | E13 gate |','|---|---:|---:|---:|---:|---|']
+    names={'Skill':'Skill','Skill×Harness':'Harness given Skill','Full':'Budget given Skill,Harness'}
     dec={d['dimension']:d for d in decisions};keys={'Skill':'skill','Skill×Harness':'harness_given_skill','Full':'budget_given_skill_harness'}
     for layer in ('Skill','Skill×Harness','Full'):
         r=q[layer];s=r['stable_increment'];o=r['observed_increment'];d=dec[keys[layer]]
         out.append(f"| {names[layer]} | {r['observed_performance']:.2f}% | {r['cross_repeat_2to1_performance']:.2f}% | {o['delta_pp']:+.2f} pp | {s['delta_pp']:+.2f} [{s['ci_low_pp']:+.2f}, {s['ci_high_pp']:+.2f}] | {d['status']} |")
-    out += ['', '这里的增量是嵌套且不重叠的：Skill 相对固定 `Trace2Skill+H2+Default`；Harness｜Skill 相对 Skill Oracle；Budget｜Skill,Harness 相对 Skill×Harness Oracle。只有 cross-repeat 点估计为正且 benchmark-bootstrap 95% CI 下界大于 0 的维度才进入 E13。','',
-      '### Qwen 分 benchmark 与 1→2 敏感性','',
+    out += ['', 'These increments are nested and non-overlapping: Skill is relative to the fixed `Trace2Skill+H2+Default`; Harness given Skill is relative to the Skill Oracle; Budget given Skill,Harness is relative to the Skill×Harness Oracle. Only dimensions whose cross-repeat point estimate is positive and whose benchmark-bootstrap 95% CI lower bound is above 0 enter E13.','',
+      '### Qwen per benchmark and 1→2 sensitivity','',
       '| Benchmark | Layer | Fixed | Observed | 2→1 | 1→2 | Stable increment [95% CI] |','|---|---|---:|---:|---:|---:|---:|']
     for benchmark in summary['qwen_benchmarks']:
         for layer in ('Skill','Skill×Harness','Full'):
@@ -351,41 +351,41 @@ def report(summary,nested,concentration_rows,stability_rows,harness,budget,decis
     for layer in ('Skill','Skill×Harness','Full'):
         r=next(x for x in concentration_rows if x['benchmark']=='Benchmark-equal pooled contributions' and x['layer']==layer)
         out.append(f"| {names[layer]} | {r['positive_tasks']}/{r['tasks']} | {r['tasks_for_50pct']} ({100*r['fraction_for_50pct']:.1f}%) | {r['tasks_for_80pct']} ({100*r['fraction_for_80pct']:.1f}%) | {r['tasks_for_90pct']} ({100*r['fraction_for_90pct']:.1f}%) | {fmt(None if r['top10pct_gain_share'] is None else 100*r['top10pct_gain_share'])}% |")
-    out += ['', '## 预注册 replication backend：GPT-5.6','',
-      'GPT-5.6 在计算结果前固定为唯一主 replication backend。它有五项 benchmark 的完整 `4 skills × H1/H2 × 3 repeats`，但没有可比 High budget，因此仅复现 Skill 与 Harness 稳定性。','',
+    out += ['', '## Pre-registered replication backend: GPT-5.6','',
+      'GPT-5.6 was fixed as the sole primary replication backend before results were computed. It has complete `4 skills × H1/H2 × 3 repeats` on five benchmarks but no comparable High budget, so it replicates only Skill and Harness stability.','',
       '| Backend | Layer | Fixed Trace H2 | Observed | Cross-repeat 2→1 | Stable conditional gain [95% CI] | Repeat variance | Winner all-3 agreement |','|---|---|---:|---:|---:|---:|---:|---:|']
     for backend,source in [('Qwen',q),(REPLICATION_BACKEND,g)]:
         for layer in ('Skill','Skill×Harness'):
             r=source[layer];st=next(x for x in stability_rows if x['backend']==backend and x['benchmark']==macro and x['layer']==layer);d=r['stable_increment']
             out.append(f"| {backend} | {names[layer]} | {r['fixed_reference_performance']:.2f}% | {r['observed_performance']:.2f}% | {r['cross_repeat_2to1_performance']:.2f}% | {d['delta_pp']:+.2f} [{d['ci_low_pp']:+.2f}, {d['ci_high_pp']:+.2f}] | {st['within_task_action_repeat_variance']:.4f} | {100*st['deterministic_winner_all3_agreement']:.1f}% |")
-    out += ['', '### Winner stability 完整指标（benchmark 等权）','',
+    out += ['', '### Full winner-stability metrics (benchmark-equal)','',
       '| Backend | Layer | Variance | Deterministic all-3 | Common best all-3 | Tie-aware pair agreement | Repeat tie rate |','|---|---|---:|---:|---:|---:|---:|']
     for r in stability_rows:
         if r['benchmark']!=macro:continue
         out.append(f"| {r['backend']} | {names[r['layer']]} | {r['within_task_action_repeat_variance']:.4f} | {100*r['deterministic_winner_all3_agreement']:.1f}% | {100*r['common_best_all3']:.1f}% | {100*r['fractional_pairwise_best_agreement']:.1f}% | {100*r['repeat_tie_rate']:.1f}% |")
-    out += ['', 'Deterministic agreement 使用固定 tie-break；common-best 检查三个 repeat 的最佳集合是否至少共享一个 action；tie-aware pair agreement 将每个并列最佳集合均匀分配后计算两次执行的重合。三者共同报告，避免大量并列使单一 winner 指标过于乐观。','',
-      '## 条件审计','',
+    out += ['', 'Deterministic agreement uses a fixed tie-break; common-best checks whether the best sets of the three repeats share at least one action; tie-aware pair agreement spreads each tied best set uniformly and then computes the overlap between two executions. All three are reported so that many ties do not make a single winner metric overly optimistic.','',
+      '## Conditional Audit','',
       '### H1/H2 within skill','', '| Backend | Skill | Observed headroom | Stable headroom [95% CI] |','|---|---|---:|---:|']
     for r in harness:
         if r['benchmark']!=macro:continue
         s=r['stable_headroom'];out.append(f"| {r['backend']} | {r['condition']} | {r['observed_headroom']['delta_pp']:+.2f} | {s['delta_pp']:+.2f} [{s['ci_low_pp']:+.2f}, {s['ci_high_pp']:+.2f}] |")
-    out += ['', 'Qwen 的 NoSkill-H1 是外部 probe，不属于九动作 restart 集合，因此不进入 Qwen 条件表或嵌套 Harness 层；GPT-5.6 的八格是同一历史 cross-model action set。','',
-      '### Default/High within skill（Qwen only）','', '| Skill | Observed headroom | Stable headroom [95% CI] |','|---|---:|---:|']
+    out += ['', 'Qwen NoSkill-H1 is an external probe outside the nine-action restart set, so it enters neither the Qwen conditional table nor the nested Harness layer; the eight GPT-5.6 cells are the same historical cross-model action set.','',
+      '### Default/High within skill (Qwen only)','', '| Skill | Observed headroom | Stable headroom [95% CI] |','|---|---:|---:|']
     for r in budget:
         if r['benchmark']!=macro:continue
         s=r['stable_headroom'];out.append(f"| {r['condition']} | {r['observed_headroom']['delta_pp']:+.2f} | {s['delta_pp']:+.2f} [{s['ci_low_pp']:+.2f}, {s['ci_high_pp']:+.2f}] |")
     enabled=[d['dimension'] for d in decisions if d['enabled_for_e13']]
-    out += ['', '## E13 决定','']
+    out += ['', '## E13 Decision','']
     if enabled:
-        out.append('按预注册门槛，E13 只允许路由：**'+', '.join(enabled)+'**。其他维度固定；E13 不恢复 flat 九动作 Router。')
+        out.append('Under the pre-registered threshold, E13 may route only: **'+', '.join(enabled)+'**. Other dimensions stay fixed; E13 does not restore the flat nine-action Router.')
     else:
-        out.append('没有维度通过严格稳定性门槛，因此当前不启动多层 E13；需要新独立数据或更明确的机制假设，而不是继续在已查看 DEV 上加模型。')
-    out += ['', '## 配置与边界','',f'- 命令：`{COMMAND}`。',
-      '- Qwen：六项 E09-eligible DEV；九动作；三次历史执行。GPT-5.6：五项 cross-model DEV；八个 Default H1/H2 动作；三次历史执行。',
-      '- 主要估计：2→1；1→2 保存为敏感性。平局按固定 reference 优先、其余 lexical 排序打破。',
-      '- CI：每 benchmark 使用 canonical-group bootstrap；宏平均以 benchmark 为重采样单位；2,000 次，seed=42。',
-      '- Stable cross-repeat Oracle 仍按每个新题的其他 repeats 选择，部署时不可获得。它测 winner 可重复性，不等于 text-only Router 能实现的收益。',
-      '- GPT-5.6 历史 provider sampling 记录不完整；报告保留这一配置限制。Budget replication 不可用。','',
+        out.append('No dimension passes the strict stability threshold, so the multi-layer E13 is not started; this needs new independent data or a sharper mechanism hypothesis, not more models on the already-viewed DEV.')
+    out += ['', '## Configuration and Boundaries','',f'- Command: `{COMMAND}`.',
+      '- Qwen: six E09-eligible DEV benchmarks; nine actions; three historical executions. GPT-5.6: five cross-model DEV benchmarks; eight Default H1/H2 actions; three historical executions.',
+      '- Primary estimate: 2→1; 1→2 is kept as a sensitivity analysis. Ties prefer the fixed reference, otherwise lexical order.',
+      '- CI: canonical-group bootstrap per benchmark; macro averages use the benchmark as the resampling unit; 2,000 resamples, seed=42.',
+      '- The stable cross-repeat Oracle still selects using the other repeats of each new task, which is unavailable at deployment. It measures winner reproducibility, not the gain a text-only Router can achieve.',
+      '- GPT-5.6 historical provider sampling records are incomplete; the report keeps this configuration limitation. Budget replication is unavailable.','',
       '![Stable conditional headroom](stable_conditional_headroom.svg)','',
       '![Backend stability](backend_stability.svg)','']
     text='\n'.join(out).rstrip()+'\n';(R/'analysis.md').write_text(text)

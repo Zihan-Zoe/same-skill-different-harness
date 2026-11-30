@@ -373,70 +373,70 @@ def _fmt(value):
 def _report(summary,metrics,contrasts,fit_index,states,strata):
     by={(r['benchmark'],r['policy']):r for r in metrics}
     benches=summary['benchmarks']
-    lines=['# E09：Trajectory-Conditioned tuned-RBF，k=0/1/2/3', '',
-      '本实验在相同九动作候选、相同跨来源家族协议和相同 RBF 调参规则下，只改变 Router 在决策前可见的固定 probe 数量。结果是历史 **DEV** 的离线重放；最终 TEST 保持锁定，没有新增模型调用或 GPU 运行。', '',
-      '## 方法与目的', '',
-      '| Router | Input | Predictor | 目的 |', '|---|---|---|---|',
-      '| RBF-k0 | Text | tuned RBF | 当前主结果 |',
-      '| RBF-k1 | Text + 1 trajectory | tuned RBF | 单 trajectory gain |',
+    lines=['# E09: Trajectory-Conditioned tuned-RBF, k=0/1/2/3', '',
+      'With the same nine candidate actions, the same cross-source-family protocol, and the same RBF tuning rule, this experiment changes only the number of fixed probes visible to the Router before it decides. Results are an offline replay of historical **DEV**; the final TEST remains locked, and there are no new model calls or GPU runs.', '',
+      '## Methods and Purpose', '',
+      '| Router | Input | Predictor | Purpose |', '|---|---|---|---|',
+      '| RBF-k0 | Text | tuned RBF | Current main result |',
+      '| RBF-k1 | Text + 1 trajectory | tuned RBF | Single-trajectory gain |',
       '| RBF-k2 | Text + 2 trajectories | tuned RBF | repeat scaling |',
-      '| **RBF-k3** | **Text + 3 trajectories** | **tuned RBF** | 最大信息量 |',
+      '| **RBF-k3** | **Text + 3 trajectories** | **tuned RBF** | Maximum information |',
       '| SkillOpt H2 High | — | fixed | quality baseline |',
       '| Trace2Skill H2 High | — | fixed | quality baseline |',
       '| Observed Oracle | — | — | action headroom |', '',
-      '固定 probe 是 `Qwen|H1|no_skill|Default`。它不属于九个 restart 候选。trajectory 特征只包含 E05 allowlist 中决策时可见的响应、工具、运行、格式、步数和 token 信号；不含 evaluator correctness、gold 或最终候选得分。k=1/2 对三次 repeat 的所有子集等权积分，k=3 使用 repeat-invariant 均值、总体标准差、可得率与资源和。', '',
-      '## 主表：Performance（%）', '',
+      'The fixed probe is `Qwen|H1|no_skill|Default`. It is not one of the nine restart candidates. Trajectory features contain only the decision-time-visible response, tool, run, format, step, and token signals in the E05 allowlist; they exclude evaluator correctness, gold, and final candidate scores. k=1/2 integrate equally over all subsets of the three repeats; k=3 uses repeat-invariant means, population standard deviations, availability rates, and resource sums.', '',
+      '## Main Table: Performance (%)', '',
       '| Benchmark | RBF-k0 | RBF-k1 | RBF-k2 | RBF-k3 | SkillOpt H2 High | Trace2Skill H2 High | Observed Oracle |',
       '|---|---:|---:|---:|---:|---:|---:|---:|']
     for b in benches:
         lines.append('| '+b+' | '+' | '.join(_fmt(by[b,p]['performance']) for p in POLICIES)+' |')
     lines.append('| **Benchmark-equal macro** | '+' | '.join('**'+_fmt(summary['performance_macro'][p])+'**' if p in ROUTERS else _fmt(summary['performance_macro'][p]) for p in POLICIES)+' |')
-    lines += ['', '按预先固定策略先做 benchmark 等权宏平均后，较强 High 是 **'+summary['stronger_fixed_high_policy']+'（'+_fmt(summary['stronger_fixed_high_macro'])+'%）**。作为更保守的诊断，逐 benchmark 取两个 High 中较高者再平均的 envelope 为 **'+_fmt(summary['per_benchmark_high_envelope_macro'])+'%**；它使用目标 benchmark 的 DEV 均值选择固定策略，不是主 endpoint，也不是逐题 Oracle。', '',
-      '## k-scaling 与固定 High', '',
+    lines += ['', 'After benchmark-equal macro averaging of the pre-fixed policies, the stronger High is **'+summary['stronger_fixed_high_policy']+' ('+_fmt(summary['stronger_fixed_high_macro'])+'%)**. As a more conservative diagnostic, the envelope that takes the better of the two Highs per benchmark and then averages is **'+_fmt(summary['per_benchmark_high_envelope_macro'])+'%**; it selects the fixed policy using the target benchmark DEV mean, so it is neither the main endpoint nor a per-task Oracle.', '',
+      '## k-scaling vs Fixed High', '',
       '| Router | Macro performance | Δ vs RBF-k0 | Δ vs stronger fixed High [95% CI] | Win / tie / loss vs per-benchmark High envelope |',
       '|---|---:|---:|---:|---:|']
     for p in ROUTERS:
         w=summary['router_vs_stronger_high'][p]
         c=next(r for r in contrasts if r['benchmark']=='Benchmark-equal macro' and r['policy']==p)
         lines.append(f"| {p} | {_fmt(summary['performance_macro'][p])} | {summary['performance_macro'][p]-summary['performance_macro']['RBF-k0']:+.2f} pp | {c['mean']:+.2f} [{c['ci_low']:+.2f}, {c['ci_high']:+.2f}] | {w['wins']} / {w['ties']} / {w['losses']} |")
-    lines += ['', '宏平均区间对六个 benchmark 的配对差重采样，以保持 benchmark 等权。逐 benchmark 区间按原 task 的 canonical group bootstrap（2,000 次，seed 42）计算；对两种 High 和 k=0 的完整结果保存在 `contrasts.json`。区间条件于当前冻结拟合与三次历史执行，不包含重新训练或新模型采样的不确定性。', '',
-      '## 完整运行 token 代理', '',
+    lines += ['', 'Macro-average intervals resample the paired differences over the six benchmarks to keep benchmarks equally weighted. Per-benchmark intervals use a canonical-group bootstrap over the original tasks (2,000 resamples, seed 42); full results against both Highs and k=0 are saved in `contrasts.json`. Intervals are conditional on the current frozen fit and the three historical executions, and exclude uncertainty from retraining or new model sampling.', '',
+      '## Full-Run Token Proxy', '',
       '| Benchmark | Router / baseline | Restart tokens | Probe tokens | Total tokens | Coverage |',
       '|---|---|---:|---:|---:|---:|']
     for b in benches:
         for p in POLICIES:
             row=by[b,p]
             lines.append(f"| {b} | {p} | {_fmt(row['restart_tokens'])} | {_fmt(row['probe_tokens'])} | {_fmt(row['total_tokens'])} | {row['known_cost_tasks']}/{row['tasks']} |")
-    lines += ['', 'Router-k0 和两种固定 High 的 probe 成本为 0。Router-k1/2/3 的总成本是固定 H1 probe 的 k 次历史成本，加上 Router 选择后从头执行一次最终配置的完整链成本；不会把其他独立 H0/H1 实验重复相加。Observed Oracle 只计其事后所选动作的执行成本，不计穷举九个动作的代价，因此仅用于 action headroom。High 的孤立上下文超限缺失沿用 E08 预先定义的 max-fill sensitivity，原始缺失与估计记录见 `max_fill.json`。token 是历史响应链代理，不是美元或完整端到端成本。', '',
-      '## 结论', '']
+    lines += ['', 'Router-k0 and both fixed Highs have zero probe cost. The total cost of Router-k1/2/3 is k times the historical cost of the fixed H1 probe, plus the full-chain cost of running the Router-selected final configuration once from scratch; other independent H0/H1 experiments are not added again. Observed Oracle counts only the execution cost of its post-hoc selected action, not the cost of exhausting all nine actions, so it is used only for action headroom. Isolated High context-limit gaps follow the E08 pre-defined max-fill sensitivity; raw gaps and estimates are recorded in `max_fill.json`. Tokens are a historical response-chain proxy, not dollars or full end-to-end cost.', '',
+      '## Conclusions', '']
     best=max(ROUTERS,key=lambda p:summary['performance_macro'][p])
     base=summary['stronger_fixed_high_macro'];delta=summary['performance_macro'][best]-base
     if delta>1e-12:
-        lines.append(f'- 最佳 trajectory router 是 **{best} ({summary["performance_macro"][best]:.2f}%)**，超过较强的预先固定 High（{summary["stronger_fixed_high_policy"]}）**{delta:+.2f} pp**。')
+        lines.append(f'- The best trajectory router is **{best} ({summary["performance_macro"][best]:.2f}%)**, exceeding the stronger pre-fixed High ({summary["stronger_fixed_high_policy"]}) by **{delta:+.2f} pp**.')
     else:
-        lines.append(f'- 最佳 trajectory router 是 **{best} ({summary["performance_macro"][best]:.2f}%)**，仍低于较强的预先固定 High（{summary["stronger_fixed_high_policy"]}）**{delta:+.2f} pp**。')
+        lines.append(f'- The best trajectory router is **{best} ({summary["performance_macro"][best]:.2f}%)**, still below the stronger pre-fixed High ({summary["stronger_fixed_high_policy"]}): **{delta:+.2f} pp**.')
     for p in ROUTERS[1:]:
-        lines.append(f'- {p} 相对 k=0 的宏平均变化为 **{summary["performance_macro"][p]-summary["performance_macro"]["RBF-k0"]:+.2f} pp**。')
-    lines += ['- k=1/2 只在 Hotpot Context 得到 **+0.61 pp**，但在 Hotpot FullWiki 分别下降 **−2.42/−4.24 pp**；其余四项 benchmark 的 performance 与 k=0 相同。可见轨迹未形成可迁移的普遍增益。']
-    lines += [f'- k=0 对较强固定 High 的主 endpoint 为 **{summary["performance_macro"]["RBF-k0"]-base:+.2f} pp**；k=3 为 **{summary["performance_macro"]["RBF-k3"]-base:+.2f} pp**。新增 trajectory 没有提高这个 endpoint。',
-      '- 因此保留 tuned RBF k=0；不继续追逐 trajectory-conditioned quality predictor，下一步转入性能–成本 Pareto 与 transfer。', '',
-      '## 配置与复现', '',
-      f'命令：`{COMMAND}`', '',
-      '- action space：E08 `unified_router_v4` 的九个无 H3 restart 动作，含两种 H2 High。',
-      '- outer split：leave-one-family-out；Hotpot Context/FullWiki 共同作为 Hotpot family；目标 family 的 TRAIN 与 DEV 标签均不参与拟合。',
-      '- inner tuning：来源 family leave-one-out，RBF λ ∈ {0.1, 1, 10, 100}，按来源 OOF 实际选择质量最大化，精确平局取更大 λ。',
-      '- k=0 使用原 69 维文本特征并逐题复现 E08 RBF；k>0 使用 135 维合法 trajectory aggregate。每个 k 独立按同一规则拟合。',
-      '- TRAIN 中每题总权重为 1；k=1/2 的三个子集各占 1/3。DEV 对六个 repeat 顺序取平均，使每个无序子集等权。',
-      '- train/split/bootstrap seed 均为 42；质量先在同一动作的三次历史执行间取平均。最终 TEST 未读取。', '',
+        lines.append(f'- Macro-average change of {p} vs k=0: **{summary["performance_macro"][p]-summary["performance_macro"]["RBF-k0"]:+.2f} pp**.')
+    lines += ['- k=1/2 gain **+0.61 pp** only on Hotpot Context, but drop **-2.42/-4.24 pp** respectively on Hotpot FullWiki; performance on the other four benchmarks equals k=0. Trajectories therefore do not yield a transferable general gain.']
+    lines += [f'- Main endpoint of k=0 vs the stronger fixed High: **{summary["performance_macro"]["RBF-k0"]-base:+.2f} pp**; k=3: **{summary["performance_macro"]["RBF-k3"]-base:+.2f} pp**. Adding trajectories does not improve this endpoint.',
+      '- We therefore keep tuned RBF k=0 and stop pursuing a trajectory-conditioned quality predictor; the next step moves to the performance-cost Pareto frontier and transfer.', '',
+      '## Configuration and Reproduction', '',
+      f'Command: `{COMMAND}`', '',
+      '- Action space: the nine non-H3 restart actions of E08 `unified_router_v4`, including two H2 High actions.',
+      '- Outer split: leave-one-family-out; Hotpot Context/FullWiki together form the Hotpot family; neither TRAIN nor DEV labels of the target family enter fitting.',
+      '- Inner tuning: source-family leave-one-out, RBF λ ∈ {0.1, 1, 10, 100}, maximizing source-OOF realized selection quality; exact ties take the larger λ.',
+      '- k=0 uses the original 69-dim text features and reproduces E08 RBF per task; k>0 uses the 135-dim allowed trajectory aggregate. Each k is fitted independently under the same rule.',
+      '- In TRAIN each task has total weight 1; for k=1/2 each of the three subsets gets 1/3. DEV averages over the six repeat orderings so that each unordered subset is equally weighted.',
+      '- train/split/bootstrap seeds are all 42; quality is first averaged over the three historical executions of the same action. The final TEST was not read.', '',
       '### Qwen Runtime Configuration', '',
-      '| 项目 | 值 |', '|---|---|',
-      '| 模型 | Qwen/Qwen3.5-9B；历史 revision 未捕获则 unknown |',
-      '| 当前离线实验 | 0 次新调用；0 GPU |',
-      '| 新 High sweep | temperature=0, thinking=false, max_tokens=32768, max_turns=60, timeout=720, seed=42 |',
-      '| Default / 历史 LiveMath High | 保留历史有效配置；未捕获项标为 unknown，不改写成当前默认 |',
-      '| 服务端 | 历史 vLLM-compatible；完整可得字段见 `qwen_runtime_config.json` |', '',
-      '## 原 14 项 roster 的状态', '',
-      'E09 的主问题要求固定 RBF family 并只改变 k，因此主表采用用户指定的七行。原 14 项定义没有删除；其结果保留在 E08，`comparison_availability.json` 明确标注本次聚焦实验未重跑的项目。', '']
+      '| Item | Value |', '|---|---|',
+      '| Model | Qwen/Qwen3.5-9B; historical revision unknown if not captured |',
+      '| Current offline experiment | 0 new calls; 0 GPU |',
+      '| New High sweep | temperature=0, thinking=false, max_tokens=32768, max_turns=60, timeout=720, seed=42 |',
+      '| Default / historical LiveMath High | Historical effective configuration kept; uncaptured fields marked unknown, not rewritten to current defaults |',
+      '| Server | Historical vLLM-compatible; all available fields in `qwen_runtime_config.json` |', '',
+      '## Status of the Original 14-Item Roster', '',
+      'The main E09 question fixes the RBF family and varies only k, so the main table uses the seven user-specified rows. The original 14 definitions are not deleted; their results remain in E08, and `comparison_availability.json` explicitly marks items not rerun in this focused experiment.', '']
 
     # Lightweight figure: all requested methods over benchmarks.
     import matplotlib

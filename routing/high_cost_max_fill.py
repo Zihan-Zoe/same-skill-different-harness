@@ -59,11 +59,11 @@ def run():
         router=selected['router_k0'];h=selected['always_hybrid_max_budget::Qwen']
         main.append(dict(benchmark=b,router_tokens=router['estimated_mean_tokens'],high_estimated_tokens=h['estimated_mean_tokens'],router_relative_token_change_pct=100*(router['estimated_mean_tokens']/h['estimated_mean_tokens']-1)))
     e.save(dest/'summary.json',dict(rows=main,quality_changed=False,decisions_changed=False,original_measurements_changed=False))
-    body='## 单题上下文超限：按最大值补算成本（估计）\n\n按用户要求，对每个 benchmark 仅一题受影响的上下文超限记录补算。每条缺失重复取 `max(32768, 此执行已记录 token 小计, 同 benchmark High 完整执行最大总 token)`，再与其余两次重复求均值。不能把 32768 当作整条 H2 的物理成本上限；本节只是补值敏感性分析，不能据此宣称完整资源优势。\n\n| Benchmark | 缺失 repeat 补值 | High 每题平均 token（估计） | Router 每题平均 token | Router 相对 High（估计） |\n|---|---:|---:|---:|---:|\n'
+    body='## Single-Task Context-Limit Overflow: Max-Fill Cost Imputation (Estimate)\n\nAt the user\'s request, context-limit overflow records are imputed for the single affected task in each benchmark. Each missing repeat takes `max(32768, tokens already recorded for this execution, max total tokens of a complete High execution on the same benchmark)` and is then averaged with the other two repeats. 32768 must not be treated as a physical upper bound on the cost of a whole H2 chain; this section is only an imputation sensitivity analysis and cannot support a claim of a full resource advantage.\n\n| Benchmark | Imputed missing repeat | High mean tokens per task (estimate) | Router mean tokens per task | Router vs High (estimate) |\n|---|---:|---:|---:|---:|\n'
     for r in main:
         value=next(x['estimated_repeat_total'] for x in fills if x['benchmark']==r['benchmark'])
         body+=f"| {r['benchmark']} | {value} | {r['high_estimated_tokens']:.2f} | {r['router_tokens']:.2f} | {r['router_relative_token_change_pct']:+.2f}% |\n"
-    body+='\n质量、失败分母、拟合与全部选择均不变。原始 measured token 仍保留 NA，新增 estimated 列不冒充测量值。Random、Oracle 及其他策略若用到该 High 成本也同步补算；Spreadsheet/UCSB 等大范围无记录不使用此规则。结果保存在 `paper_router/resuslts/E08/high_candidate_v1/max_fill/`。\n'
+    body+='\nQuality, failure denominators, fitting, and all selections are unchanged. The original measured tokens remain NA, and the new estimated column does not pose as a measurement. Random, Oracle, and other policies that use this High cost are imputed in the same way; large unrecorded ranges such as Spreadsheet/UCSB do not use this rule. Results are saved in `paper_router/resuslts/E08/high_candidate_v1/max_fill/`.\n'
     for path in (R/'analysis.md',e.ROOT/'paper_router/report/dated/20260910/paper_router_high_candidate_v1.md'):
         text=path.read_text();start='<!-- HIGH_MAX_FILL_START -->';end='<!-- HIGH_MAX_FILL_END -->';block=start+'\n'+body+'\n'+end
         if start in text:
@@ -71,7 +71,7 @@ def run():
         else:
             first,_,rest=text.partition('\n');text=first+'\n\n'+block+'\n'+rest
         path.write_text(text)
-    (R/'max_fill.md').write_text('# High 成本补算\n\n'+body)
+    (R/'max_fill.md').write_text('# High Cost Imputation\n\n'+body)
     print(json.dumps(main),flush=True)
 
 if __name__=='__main__':run()

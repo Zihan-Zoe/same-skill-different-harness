@@ -111,18 +111,18 @@ def write_report(rows,vectors,table,comp,matched):
     bs=e.io.read(u.D/'summary.json')['benchmarks']
     def quality(b,p):return next(r['performance'] for r in table if r['benchmark']==b and r['policy']==p)
     names=list(OLD_NAMES.values())+['v1 Static','v1 Adaptive','Static','Adaptive']
-    text='\n## 恢复调参后：是否超过旧四种方法\n\n同六项九候选、相同原始任务和质量/token；旧四种方法仅在本节作方法变更诊断，主表仍为两种 Router、两种 High 和 Oracle。四个内部专家的最终完整来源拟合预测与旧版在数值精度内一致，动作也一致；从而排除了上一版固定 RBF λ=10 的混杂。\n\n| Benchmark | '+' | '.join(names)+' |\n|---|'+'---:|'*len(names)+'\n'
+    text='\n## After restoring tuning: does it beat the four old methods?\n\nSame six benchmarks and nine candidates, same raw tasks and quality/tokens; the four old methods appear only in this section as a method-change diagnostic, and the main table remains the two Routers, two Highs and Oracle. The final full-source fit predictions of the four internal experts match the old version within numerical precision, and so do the actions, which removes the confound from the fixed RBF λ=10.\n\n| Benchmark | '+' | '.join(names)+' |\n|---|'+'---:|'*len(names)+'\n'
     for b in bs:text+=f'| {b} | '+' | '.join(f'{quality(b,p):.2f}' for p in names)+' |\n'
-    text+='| benchmark 等权平均 | '+' | '.join(f'{np.mean([quality(b,p) for b in bs]):.2f}' for p in names)+' |\n'
-    text+='\n以下胜/平/负和宏平均为点估计，不代表显著性。不能按 DEV 选每个 benchmark 上最好的旧专家再当作可部署策略。\n\n'
+    text+='| Benchmark equal-weight mean | '+' | '.join(f'{np.mean([quality(b,p) for b in bs]):.2f}' for p in names)+' |\n'
+    text+='\nThe wins/ties/losses and macro averages below are point estimates and do not indicate significance. Picking the best old expert per benchmark on DEV cannot be treated as a deployable policy.\n\n'
     summary=[]
     for p in ['Static','Adaptive']:
         for reference in ['Old RBF','v1 '+p,'best old expert per benchmark']:
             ds=[quality(b,p)-(max(quality(b,x) for x in OLD_NAMES.values()) if reference.startswith('best') else quality(b,reference)) for b in bs]
             summary.append(dict(policy=p,reference=reference,macro_delta_pp=float(np.mean(ds)),wins=sum(d>1e-9 for d in ds),ties=sum(abs(d)<=1e-9 for d in ds),losses=sum(d<-1e-9 for d in ds)))
-            text+=f"- {p} vs {reference}：{sum(d>1e-9 for d in ds)} 胜 / {sum(abs(d)<=1e-9 for d in ds)} 平 / {sum(d<-1e-9 for d in ds)} 负，benchmark 等权平均差 {np.mean(ds):+.2f} pp。\n"
+            text+=f"- {p} vs {reference}: {sum(d>1e-9 for d in ds)} wins / {sum(abs(d)<=1e-9 for d in ds)} ties / {sum(d<-1e-9 for d in ds)} losses; benchmark equal-weight mean difference {np.mean(ds):+.2f} pp.\n"
     e.save(u.D/'comparison_summary.json',summary)
-    text+='\n**判定：恢复调参改善了 v1 的宏平均结果，但当前 Static/Adaptive 仍未整体超过旧 RBF，也没有相对旧 RBF 下界严格为正的逐 benchmark 配对质量区间。** 两种 router 的 LiveMath 点估计高出旧 RBF 1.28 pp，区间仍触及零。Static 在 FullWiki 相对 v1 恢复 +9.09 pp，但仍低于旧 RBF；Adaptive 在 FullWiki 持平旧 RBF，在 SQuAD 和 SimpleQA 出现损失。动态混合尚无稳定增益证据。与较强 High 的质量目标也尚未可靠达成。可能的下一步是检查来源内动作排名能否泛化，以及门控为何在 SQuAD/SimpleQA 降权 RBF；这只是后续诊断方向，不据本轮 DEV 继续挑参数。\n'
+    text+='\n**Verdict: restoring tuning improves on the v1 macro average, but Static/Adaptive still do not beat the old RBF overall, and no per-benchmark paired quality interval against the old RBF has a strictly positive lower bound.** The LiveMath point estimates of both routers exceed the old RBF by 1.28 pp, but the intervals still touch zero. Static recovers +9.09 pp on FullWiki relative to v1 but remains below the old RBF; Adaptive ties the old RBF on FullWiki and loses on SQuAD and SimpleQA. There is no evidence yet of a stable gain from dynamic mixing. The quality goal against the stronger High is also not yet reliably met. A possible next step is to check whether within-source action rankings generalize and why the gate down-weights RBF on SQuAD/SimpleQA; this is only a direction for later diagnosis, and parameters will not be tuned further on the DEV of this round.\n'
     text+='\n| Benchmark | Router | Δ vs old RBF [95% CI], pp | Δ vs own v1 [95% CI], pp |\n|---|---|---|---|\n'
     for b in bs:
         for p in ['Static','Adaptive']:
@@ -131,9 +131,9 @@ def write_report(rows,vectors,table,comp,matched):
                 z=next(z for z in comp if z['benchmark']==b and z['policy']==p and z['baseline']==ref)
                 vals.append(f"{z['mean']:+.2f} [{z['ci_low']:+.2f}, {z['ci_high']:+.2f}]")
             text+=f'| {b} | {p} | '+' | '.join(vals)+' |\n'
-    text+='\n这些区间为 canonical-group 配对 bootstrap，未包含重训/方法选择不确定性，未多重比较校正；宏平均只作描述，不为它构造虚假的独立 benchmark 区间。完整对旧四种方法的配对结果保存在 historical_contrasts.json。\n\n## 嵌套协议与核对\n\n外层排除目标家族；来源内一层验证选择 Static 结构或 Adaptive 门控正则；门控训练特征来自再内一层的专家折外预测；每个专家的 RBF 还在它实际允许的来源子集内做 λ CV。最深处专家有两个可用来源家族，RBF 调参用一个家族训练、另一个验证，始终不借用上层验证家族。Hotpot 两视图属于同一家族。所有预处理、动作并列偏好都只用当前拟合来源。\n\n| Target benchmark | 完整来源 RBF λ | 与旧四专家预测/动作一致 |\n|---|---:|---|\n'
-    for r in matched:text+=f"| {r['benchmark']} | {r['rbf_lambda']} | 是 |\n"
-    text+='\n保存每个来源子集的 λ 分数和每层训练/验证家族。核对覆盖：嵌套子集排除、排除家族分数及文本扰动不影响拟合、旧四专家预测/动作一致、原始数组一致、冻结文件哈希、主表 token/quality 和配对质量 CI。TEST 始终锁定。软件新增依赖与 v1 相同：SciPy 1.15.3。\n\n## 分区、成本覆盖和 High 超限\n\n成本规则与 v1 完全相同；下面只对选中的 High 审计上下文事件，未把 Default 未审计事件当作零。Oracle 的成本是被选动作的反事实执行 token，不含获知全部答案的开销。\n\n| Benchmark | Policy | Measured token task coverage | High context errors / selected High repeats |\n|---|---|---:|---:|\n'
+    text+='\nThese intervals are paired canonical-group bootstrap intervals, without retraining/method-selection uncertainty or multiple-comparison correction; macro averages are descriptive only, and no spurious independent benchmark interval is built for them. Full paired results against the four old methods are saved in historical_contrasts.json.\n\n## Nested protocol and checks\n\nThe outer level excludes the target family; one level of within-source validation selects the Static structure or the Adaptive gate regularization; gate training features come from expert out-of-fold predictions one level further in; the RBF of each expert also runs λ CV within the source subset it is actually allowed. The deepest experts have two usable source families, so RBF tuning trains on one family and validates on the other, never borrowing an upper-level validation family. The two Hotpot views belong to the same family. All preprocessing and action tie preferences use only the current fitting sources.\n\n| Target benchmark | Full-source RBF λ | Matches old four-expert predictions/actions |\n|---|---:|---|\n'
+    for r in matched:text+=f"| {r['benchmark']} | {r['rbf_lambda']} | yes |\n"
+    text+='\nλ scores for each source subset and the training/validation families at every level are saved. Checks cover: nested subset exclusion, that excluded-family scores and text perturbations do not affect fits, agreement with the predictions/actions of the old four experts, raw array consistency, frozen-file hashes, main-table tokens/quality and paired quality CIs. TEST stays locked throughout. New software dependencies are the same as v1: SciPy 1.15.3.\n\n## Splits, cost coverage and High overflows\n\nCost rules are identical to v1; context events below are audited only for selected High actions, and unaudited Default events are not treated as zero. Oracle cost is the counterfactual execution tokens of the selected action, excluding the cost of learning all answers.\n\n| Benchmark | Policy | Measured token task coverage | High context errors / selected High repeats |\n|---|---|---:|---:|\n'
     high=e.io.read(u.inputs.D/'private/high.json');actions=e.io.read(u.D/'candidate_manifest.json')['actions']
     for v in vectors:
         for p in u.POLICIES:
@@ -157,7 +157,7 @@ def write_report(rows,vectors,table,comp,matched):
     svg=u.R/'historical_comparison.svg';svg.write_text('\n'.join(s.rstrip() for s in svg.read_text().splitlines())+'\n')
     text+='\n![Historical comparison](historical_comparison.svg)\n'
     for path in [u.R/'analysis.md',NOTE]:
-        base=path.read_text().split('\n## 恢复调参后：是否超过旧四种方法')[0]
+        base=path.read_text().split('\n## After restoring tuning: does it beat the four old methods?')[0]
         content=text if path!=NOTE else text.replace('(historical_comparison.svg)','(paper_router_unified_v2_historical.svg)')
         path.write_text(base+content)
     (NOTE.parent/'paper_router_unified_v2_historical.svg').write_bytes(svg.read_bytes())

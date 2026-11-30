@@ -255,15 +255,15 @@ def main():
     decisions=[]
     for bench in b.BENCHES:
         k0=lookup[bench,'shared_k0'];k1=lookup[bench,'shared_k1'];rd=lookup[bench,'uniform_random'];fx=lookup[bench,'best_fixed']
-        decisions.append(f"- **{bench}**：k0/k1 accuracy {k0['accuracy']:.2f}% / {k1['accuracy']:.2f}%，Random {rd['accuracy']:.2f}%，强固定 {fx['accuracy']:.2f}%。k1 相对 k0 token {100*(k1['mean_tokens']/k0['mean_tokens']-1):+.1f}%。Shared 动作数 {len(k0['action_counts'])}/{len(k1['action_counts'])}；超过 Random 的点估计不自动证明逐题选择收益。")
+        decisions.append(f"- **{bench}**: k0/k1 accuracy {k0['accuracy']:.2f}% / {k1['accuracy']:.2f}%, Random {rd['accuracy']:.2f}%, strong fixed {fx['accuracy']:.2f}%. k1 vs k0 tokens {100*(k1['mean_tokens']/k0['mean_tokens']-1):+.1f}%. Shared action counts {len(k0['action_counts'])}/{len(k1['action_counts'])}; a point estimate above Random does not by itself prove a per-task selection gain.")
     stagecost=table(['Stage','Policy executions','Requests','Tokens','Sum client wall(s)','Failures','Length finishes'],[
         [stage,len(rs),sum(r['calls'] for r in rs),sum(r['tokens'] for r in rs) if all(r['tokens'] is not None for r in rs) else 'unknown',f"{sum(r['wall_seconds'] for r in rs):.2f}",sum(r['failed_calls'] for r in rs),sum(r['length_finishes'] for r in rs)]
         for stage in ('calibration','evaluation') for rs in [[r for r in rows if r['stage']==stage]]])
-    text=f'''# E07：TRAIN 成本校准、真实 DEV 对比与稳定性复核
+    text=f'''# E07: TRAIN cost calibration, real DEV comparison and stability re-check
 
-本轮完成 {status['calibration_executions']} 次 TRAIN 校准策略执行、{status['evaluation_executions']} 次 DEV 策略执行、12 次定向稳定性请求。DEV 为原先冻结的 SQuAD12题＋Hotpot Context12题的新执行；不与前两轮不同时间段的延迟混算。最终 router TEST 未使用。独立审计已重放所有选择、原生执行接口、评分和逐请求成本。
+This round completed {status['calibration_executions']} TRAIN calibration policy executions, {status['evaluation_executions']} DEV policy executions and 12 targeted stability requests. DEV is a new execution of the previously frozen 12 SQuAD + 12 Hotpot Context tasks; latencies are not pooled with the two earlier rounds from different time windows. The final router TEST was not used. An independent audit replayed all selections, native execution interfaces, scoring and per-request costs.
 
-## 主要结果和决策
+## Main results and decisions
 
 {chr(10).join(decisions)}
 
@@ -271,108 +271,108 @@ def main():
 
 ![Accuracy](accuracy.svg)
 
-## 三种成本口径
+## Three cost measures
 
-- **Token**：逐策略实际 prompt＋completion，包含 probe、重启、恢复与强制第二次执行；输入/输出分列见 summary.json。它是资源代理，不是美元账单。模型调用以外的 router CPU 没有 token，单独计时。
-- **时间**：client wall 包含路由计算、请求及服务等待；mean/median/P95/max 与 router 毫秒均保留。共享 GPU 服务，不能反推独占 GPU 秒数；不能用中位耗时替代总费用。
-- **金钱**：actual/estimated dollars 都不可得。本地 GPU 不免费，但没有可靠 GPU 分摊/费率，未伪造折算。跨 API 模型需分别记录输入、输出、缓存等计费项和当次费率/账单。
+- **Tokens**: actual per-policy prompt + completion, including probes, restarts, recoveries and forced second executions; the input/output split is in summary.json. This is a resource proxy, not a dollar bill. Router CPU outside model calls has no tokens and is timed separately.
+- **Time**: client wall time includes routing computation, requests and server waiting; mean/median/P95/max and router milliseconds are all kept. The GPU server is shared, so exclusive GPU seconds cannot be inferred; median latency cannot substitute for total cost.
+- **Money**: neither actual nor estimated dollars are available. Local GPUs are not free, but there is no reliable GPU amortization/rate, so no conversion is fabricated. Cross-API models need input, output, cache and other billing items recorded separately, with the rate/bill at the time.
 
 {stagecost}
 
-12 次稳定性请求另计，见 stability.json；校准、研究审计和部署单题成本分开。没有将离线拟合或校准成本隐藏在免费部署中。
+The 12 stability requests are counted separately (see stability.json); calibration, research audit and per-task deployment costs are kept separate. Offline fitting or calibration cost is not hidden inside a free deployment.
 
-## 同预期 token 校准及实际漂移
+## Equal-expected-token calibration and actual drift
 
-每 benchmark 从 E01 TRAIN 按 canonical-group hash round robin 固定选12题。只读取这24题的成本，不读取质量来定比例。对 k0/k1，分别将固定或随机策略的一次/两次完整执行做混合：`p(two)=(target-c1)/(c2-c1)`。固定先后执行次数，选首个有效接口答案，否则第二个；不访问 hidden correctness。随机每次在同七配置内独立均匀抽样，不更名替换原始 Uniform random。
+For each benchmark, 12 tasks are fixed from E01 TRAIN by canonical-group hash round robin. Only the costs of these 24 tasks are read to set ratios, not their quality. For k0/k1, one/two full executions of the fixed or random policy are mixed: `p(two)=(target-c1)/(c2-c1)`. The execution order is fixed; the first valid-interface answer is chosen, otherwise the second; hidden correctness is never accessed. Each random draw is an independent uniform sample over the same seven configurations and does not rename or replace the original Uniform random.
 
 {matching}
 
 {matched_quality}
 
-本轮 k1 与两种校准重试控制的 accuracy 均持平。Hotpot 的固定两次执行实际 token 与 k1 相同，质量仍持平；SQuAD 的匹配控制存在明显成本漂移，不能称严格同成本比较。两项 k0 的 token 目标均低于校准的单次随机平均成本，无法仅靠“随机执行一次或两次”降到目标，故这两项 NA 是可行区间限制。
+In this round, k1 and both calibrated retry controls have equal accuracy. On Hotpot, the fixed two-execution control has the same actual tokens as k1 and quality is still equal; the SQuAD matched control shows clear cost drift and cannot be called a strict equal-cost comparison. Both k0 token targets are below the calibrated single random execution mean cost, so "run random once or twice" alone cannot reach the target; these two NAs are feasible-range limits.
 
-在 one/two 区间外即 unavailable；不截断 p、不借用 Default 充当 Low/High、不事后改变 DEV 比例。校准后 SHA 冻结才开始 DEV。**这是 TRAIN 上预期 token 匹配的策略，不能把 DEV 成本偏离仍称为严格同成本优势。** 只用12题校准且一次随机抽样，成本区间/混合比例本身有不确定性，本轮 CI 条件于该冻结比例；没有覆盖重新校准或随机 seed 波动。部分 p 很接近1也不强行四舍五入。
+Outside the one/two range the policy is unavailable; p is not clipped, Default is not borrowed as Low/High, and DEV ratios are not changed post hoc. DEV started only after the calibration SHA was frozen. **This policy matches expected tokens on TRAIN; DEV cost deviations cannot still be called a strict equal-cost advantage.** Calibration uses only 12 tasks and one random draw, so the cost range/mixture ratio is itself uncertain, and this round's CIs are conditional on the frozen ratio; recalibration or random-seed variation is not covered. Some p values very close to 1 are not forcibly rounded.
 
 ![Quality vs measured tokens](quality_tokens.svg)
 
-## 逐题选择价值：每个 router 对应自己的 TRAIN-modal
+## Per-task selection value: each router against its own TRAIN-modal
 
-新 Additive、Joint、Joint 容量匹配版 modal 分别使用全部 TRAIN 文本预测的众数动作；不使用质量标签、DEV 选择或 DEV 得分。Shared k0/k1 沿用已核对的同一 TRAIN 规则。所有固定对照重新真实执行，不复用 router 答案。强固定是 TRAIN 平均质量最高配置，modal 是 TRAIN 预测动作频数最高配置，定义不同，重合时仍报告。
+The new Additive, Joint and capacity-matched Joint modal controls each use the modal action predicted over all TRAIN text; quality labels, DEV selections and DEV scores are not used. Shared k0/k1 keep the same already-verified TRAIN rule. All fixed controls are re-executed for real and do not reuse router answers. Strong fixed is the configuration with the highest TRAIN mean quality, while modal is the configuration most often predicted on TRAIN; the definitions differ and both are reported even when they coincide.
 
 {adapt}
 
-本轮 Shared、Joint、容量匹配 Joint 均未相对自身 TRAIN-modal 改变动作。Additive 只在 SQuAD 有7/12题改变动作，带来0题改善、2题退化，accuracy 低16.67个百分点；不能将“确实动态选择了”写成“动态选择有效”。先前83题中的局部正向结果仍保留，它们与本轮任务不同；这里不以12题的结果否定所有 router。
+In this round, Shared, Joint and capacity-matched Joint never changed action relative to their own TRAIN-modal. Additive changed action on 7/12 tasks only on SQuAD, yielding 0 improvements and 2 regressions, with accuracy 16.67 percentage points lower; "did select dynamically" must not be written as "dynamic selection works". The locally positive results on the earlier 83 tasks are kept; those are different tasks from this round, and these 12-task results are not used to dismiss all routers.
 
-动作变化只是逐题适配的必要迹象；还需比较它带来的质量变化。不同动作上的 wins/losses 是机制诊断，不能拿这个事后子集的表现替代全部 DEV 主比较。若相对 modal 不改善，不能把超过 Random 全部解释为适配。这里不基于 DEV 重新挑模型、调参或改候选集合。
+Action changes are only a necessary sign of per-task adaptation; the resulting quality change must also be compared. Wins/losses on changed actions are a mechanism diagnostic, and this post-hoc subset cannot replace the full DEV main comparison. If there is no improvement over modal, beating Random cannot be attributed entirely to adaptation. Models, hyperparameters and candidate sets are not re-chosen based on DEV.
 
-## 配对不确定性
+## Paired uncertainty
 
 {ci}
 
-同题差值按 E01 canonical group bootstrap2000、seed42、2.5/97.5百分位；任务等权，相关任务成组重采样。仅24题开发复核，历史上已查看，不能称新独立测试；不覆盖训练、校准或服务波动，不做多重比较确认性宣称。用户开发门槛仍为 router accuracy 点估计超过 Random，允许低于强固定；CI 描述证据强弱。
+Per-task differences use an E01 canonical group bootstrap with 2000 resamples, seed42, 2.5/97.5 percentiles; tasks are weighted equally and related tasks are resampled as groups. This is only a 24-task development re-check on data already viewed, not a new independent test; training, calibration and serving variation are not covered, and no confirmatory multiple-comparison claims are made. The user's development threshold remains a router accuracy point estimate above Random, with falling below strong fixed allowed; the CI describes evidence strength.
 
-## 相同请求稳定性
+## Identical-request stability
 
-固定重放历史全部4组异常请求，各3次，相同模型/messages/seed/temperature/max_tokens/thinking，不改服务，round robin 次序。任务因为历史异常被选择，不能据此估计整个 benchmark 的异常率。
+All 4 historical anomalous request groups are replayed 3 times each with the same model/messages/seed/temperature/max_tokens/thinking, without changing the server, in round-robin order. These tasks were selected because of historical anomalies, so they cannot be used to estimate the anomaly rate of the whole benchmark.
 
 {st}
 
-四组请求在本轮各自三次输出完全一致，均未达到 completion 上限。本轮没有复现组内波动；没有修改服务，也没有证明历史问题的根因或修复。
+In this round, each of the four request groups produced identical output across its three runs, and none hit the completion cap. Within-group variation was not reproduced; the server was not modified, and neither the root cause nor a fix of the historical issue was demonstrated.
 
-若三个新回答一致，只能说这三次没有复现同轮差异，不能证明服务确定性已经修复；历史矛盾记录保留。若仍不一致，成本/回答重复波动仍存在。实际原因没有通过单变量服务实验隔离；不能直接归因于 GPU 负载，也不据此修改 vLLM 或占用其他 GPU。达到16384 completion cap 是按预算截断，不是超过预算；恢复请求完整计账。
+If the three new answers agree, we can only say these three runs did not reproduce the same-round variation; this does not prove server determinism has been fixed, and the historical conflicting records are kept. If they still disagree, repeat variation in cost/answers persists. The actual cause has not been isolated by single-variable server experiments; it cannot be attributed directly to GPU load, and vLLM is not modified or other GPUs used on this basis. Hitting the 16384 completion cap is truncation by budget, not exceeding the budget; recovery requests are fully accounted.
 
-## 全部策略与可用性
+## All policies and availability
 
 {full}
 
 {av}
 
-原14项定义完整保留；Default-only/no-H3 范围中的 High/Low/H3 明确 unavailable，未用零补缺。另保留 generic、length rule、Shared0/1、cascade、two-attempt-fixed、Shared modal；新增两个随机尝试、三个文本 modal 和可校准匹配策略。只检验原七 no-H3 restart 动作；NoSkill H1 为额外简单固定/probe 对照。
+The original 14 definitions are kept in full; High/Low/H3 in the Default-only/no-H3 scope are explicitly unavailable and not filled with zero. Also kept: generic, length rule, Shared0/1, cascade, two-attempt-fixed, Shared modal; newly added: two random-attempt controls, three text modal controls and calibratable matched policies. Only the original seven no-H3 restart actions are tested; NoSkill H1 is an extra simple fixed/probe control.
 
-## 配置与来源
+## Configuration and sources
 
-有效值来自本轮 protocol.json、当前 checked-in native protocol.json 与 configs/_base_/default.yaml。两项无 configs/<bench>/default.yaml；本轮从上述源重新解析和验证，没有沿用历史临时 CLI 采样参数。每角色 Qwen temp0、thinking=false、max_tokens16384；seed/split42、top_p1、请求timeout700、H2最多3次接口恢复、SDK重试0、客户端并发1。仅复用 GPU0:8100，GPU1预算 sweep 不调整，不用GPU2+。
+Effective values come from this round's protocol.json, the current checked-in native protocol.json and configs/_base_/default.yaml. The two benchmarks have no configs/<bench>/default.yaml; this round re-parses and validates from the sources above and does not reuse historical ad hoc CLI sampling parameters. Every role uses Qwen temp 0, thinking=false, max_tokens 16384; seed/split 42, top_p 1, request timeout 700, H2 at most 3 interface recoveries, SDK retries 0, client concurrency 1. Only GPU0:8100 is reused; the GPU1 budget sweep is untouched, and GPU2+ is not used.
 
-| 项目 | SQuAD | Hotpot Context |
+| Item | SQuAD | Hotpot Context |
 | --- | --- | --- |
-| Router TRAIN / 全部 DEV | 168 / 52 | 181 / 55 |
-| 本轮成本校准 TRAIN | 12 | 12 |
-| 本轮 DEV真实重跑 | 12 | 12 |
-| 最终 TEST 使用 | 0 | 0 |
-| 候选 | 冻结七 no-H3 Default | 同定义 |
-| 模型 / 后端 | Qwen3.5-9B / local vLLM | 相同 |
-| Skill 来源 | 冻结 Direct/SkillOpt/Trace2Skill，各包 SHA 绑定 | 同定义、各自包 |
-| 不可控差异 | 与旧轮次的服务时间段/共享负载 | 相同，另有历史长输出波动 |
+| Router TRAIN / all DEV | 168 / 52 | 181 / 55 |
+| Cost-calibration TRAIN this round | 12 | 12 |
+| Real DEV re-run this round | 12 | 12 |
+| Final TEST used | 0 | 0 |
+| Candidates | Frozen seven no-H3 Default | Same definition |
+| Model / backend | Qwen3.5-9B / local vLLM | Same |
+| Skill source | Frozen Direct/SkillOpt/Trace2Skill, each package SHA-bound | Same definition, own packages |
+| Uncontrolled differences | Server time window/shared load vs earlier rounds | Same, plus historical long-output variation |
 
-源数据路径和 snapshot/skill/模型拟合 SHA 在 protocol.json bindings。源文件名 test 不改变 E01 router train/dev 分区角色；匹配校准与评价 task ID、canonical group 均不交叉。使用冻结 E06 当前候选 TRAIN 拟合，没有新增 optimizer/epochs/batch/reflection/edit/gate/slow-update/meta-skill/checkpoint selection；这些字段本轮为 N/A，历史训练配置不变。没有用 DEV/test 作 checkpoint 选择。
+Source data paths and snapshot/skill/model-fit SHAs are in protocol.json bindings. "test" in source file names does not change the E01 router train/dev partition role; matching-calibration and evaluation task IDs and canonical groups do not overlap. The frozen E06 current-candidate TRAIN fit is used, with no new optimizer/epochs/batch/reflection/edit/gate/slow-update/meta-skill/checkpoint selection; these fields are N/A this round and historical training configs are unchanged. DEV/test were not used for checkpoint selection.
 
 ### Qwen Runtime Configuration
 
 {table(['Field','Effective value'],[[k,str(v)] for k,v in runtime.items() if k!='serve_command'])}
 
-完整当前 serve command 另存同目录 qwen_runtime_config.json，无凭证；启动命令、snapshot核对一致。版本记录来源在 runtime 中明确。冲突 Qwen 环境变量名见 environment_resolution.json，已移除；不存密钥。
+The full current serve command is saved separately in qwen_runtime_config.json in the same directory, without credentials; the launch command and snapshot were checked to be consistent. The source of version records is stated in the runtime config. Names of conflicting Qwen environment variables are in environment_resolution.json and were removed; no secrets are stored.
 
-## 失败、改善与退化记录
+## Failure, improvement and regression records
 
-基础设施失败、最终错误、截断与 budget violation 全部按原计划计入，不删除任务。逐题非满分和截断索引见 failures.json；不是所有非满分都可归因于接口错误。每个 router 相对 modal 的改善/退化计数见 adaptation.json。原答案、金标准和消息只保存在本地 outputs；没有上传原始输出。
+Infrastructure failures, final errors, truncations and budget violations are all counted as planned, and no tasks are removed. The per-task non-perfect and truncation index is in failures.json; not every non-perfect score can be attributed to interface errors. Per-router improvement/regression counts relative to modal are in adaptation.json. Raw answers, gold labels and messages are kept only in local outputs; no raw outputs were uploaded.
 
-## 下一步与完成边界
+## Next steps and completion boundary
 
-本轮完成两项 QA 的定向稳定性复核、TRAIN 校准后真实 DEV 对比、各自 modal 的逐题收益检查。期望成本匹配失败/漂移也是结果，不能通过事后配比修复。保留 k0、Additive、Joint 与强固定/Random；k1 尚需额外质量收益证明其诊断开销。不能用一个 benchmark 上选择了不同动作就宣布普遍适配成功。
+This round completed a targeted stability re-check for the two QA benchmarks, a real DEV comparison after TRAIN calibration, and per-task gain checks against each router's own modal. Failure/drift of expected-cost matching is also a result and cannot be fixed by post-hoc ratios. Keep k0, Additive, Joint and strong fixed/Random; k1 still needs an extra quality gain to justify its diagnostic overhead. Selecting different actions on one benchmark does not justify declaring general adaptation success.
 
-E08 下一步应冻结 leave-one-family-out 开发协议：相关变体整体留出，只在来源家族拟合/调参/校准；目标家族分数不参与拟合。保留全部比较定义和不兼容动作 fallback，区分 benchmark 固定选择与逐题路由。**本轮没有执行 E08，也没有完成九 benchmark/四模型/H3/美元成本的整个 E07。** 最终 TEST 继续留到 E13。
+Next, E08 should freeze a leave-one-family-out development protocol: related variants are held out together, and fitting/tuning/calibration happen only on source families; target-family scores do not enter fitting. Keep all comparison definitions and the incompatible-action fallback, and distinguish benchmark-level fixed selection from per-task routing. **This round did not run E08, nor did it complete the full E07 across nine benchmarks/four models/H3/dollar cost.** The final TEST remains reserved for E13.
 
-## 复现和产物
+## Reproduction and artifacts
 
 ```bash
 {cfg['command']}
 MPLCONFIGDIR=/tmp/paper-router-mpl OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.report_e07_cost
 ```
 
-- code：paper_router/code/e07_cost.py、report_e07_cost.py、test_e07_cost.py。
-- public results：paper_router/resuslts/E07/cost_v1/；报告与图：paper_router/report/E07/cost_v1/。
-- private：结果 private/ 包含固定分区、精确请求和校验清单；outputs/paper_router/E07_cost_v1/ 包含所有原始执行。均不上传。
-- validation_manifest.json：独立决策/原生请求重放、评分重算、TRAIN校准/众数重算、成本和 SHA 检查。
+- code: paper_router/code/e07_cost.py, report_e07_cost.py, test_e07_cost.py.
+- public results: paper_router/resuslts/E07/cost_v1/; report and figures: paper_router/report/E07/cost_v1/.
+- private: results private/ holds the fixed partitions, exact requests and checksum manifests; outputs/paper_router/E07_cost_v1/ holds all raw executions. Neither is uploaded.
+- validation_manifest.json: independent decision/native request replay, score recomputation, TRAIN calibration/modal recomputation, cost and SHA checks.
 '''
     (REPORT/'analysis.md').write_text(text)
     notes=b.ROOT/'paper_router/report/dated'/cfg['date'];notes.mkdir(parents=True,exist_ok=True)

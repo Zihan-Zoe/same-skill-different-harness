@@ -35,18 +35,18 @@ def main():
         status='needs_new_rollout',reason='new harness primitive/spec graph not represented by historical H0-H4 outputs')
         for m in MODELS for b in BENCHMARKS])
     REPORT.mkdir(parents=True,exist_ok=True)
-    text='''# H6：RL + self-evolving harness
+    text='''# H6: RL + self-evolving harness
 
-**H6 执行器、在线更新、source-only 演化/回退、快照冻结及约束测试已实现；真实 benchmark rollout 尚未执行。四模型九 benchmark 的 H6 performance/token 均为 NA。**
+**The H6 executor, online updates, source-only evolution/rollback, snapshot freezing and constraint tests are implemented; real benchmark rollouts have not been run yet. H6 performance/tokens for all four models x nine benchmarks are NA.**
 
-## H5 与 H6 的区别
+## Difference between H5 and H6
 
-| 方法 | 每题动态决策 | 训练阶段改变什么 | 当前结果 |
+| Method | Per-task dynamic decision | What training changes | Current result |
 |---|---|---|---|
-| H5 | keep H1 或 restart H0/H2/H3 | 已有 harness 的选择策略 | 已完成四模型九 benchmark 的历史回放 |
-| H6 | keep / repair / reflect / restart | 决策策略，以及修复指令、恢复次数、反思开关、额外调用上限 | 实现完成，真实新流程分数待 rollout |
+| H5 | keep H1 or restart H0/H2/H3 | Selection policy over existing harnesses | Historical replay done for four models x nine benchmarks |
+| H6 | keep / repair / reflect / restart | Decision policy, plus repair instruction, recovery count, reflection switch, extra-call cap | Implemented; real scores for the new pipeline await rollout |
 
-`HarnessSpec` 的变化会传到 primitive adapter：例如将 general repair 改成面向可见 runtime error 的修复指令，或者允许一次 outcome-blind critique，再执行后续修复。每个新 spec 是不同的执行流程，质量需要通过实际模型调用评估。
+Changes to `HarnessSpec` propagate to the primitive adapter: for example, switching general repair to a repair instruction targeting visible runtime errors, or allowing one outcome-blind critique before the subsequent repair. Each new spec is a different execution pipeline, and its quality must be evaluated with actual model calls.
 
 ```mermaid
 flowchart LR
@@ -65,29 +65,29 @@ flowchart LR
     S --> Z[Freeze version for DEV]
 ```
 
-## 已实现的学习和演化
+## Implemented learning and evolution
 
-1. RL policy 使用当前可见的 task/output 长度、运行错误、格式标志、步骤、剩余资源和历史操作等 12 个结构特征，选择 `keep / repair / reflect / restart`。任务文本同时传给实际执行模型；当前 RL 特征不是语义 embedding。
-2. `update_from_feedback` 只接受完成后的 `source_train` episode。每个已选决策用该 episode 的终局回报更新线性 action-value estimate；这是 episodic contextual-bandit / Monte Carlo credit assignment，不是 PPO 或 LLM 权重微调，也不声称估计了每一步的因果贡献。
-3. `propose_mutations` 仅使用 allowlisted source runtime summaries。规则可以提出 general/runtime/format 修复模板切换、0–3 次恢复、反思开关、额外调用上限变更；始终受已冻结的整体资源上限约束。
-4. `evolve_source_round` 对 incumbent 和候选分别执行真实 source TRAIN 与 source validation rollout；canonical groups 必须互斥。相同 quality–token utility 严格提高才晋升，否则回退。模型、skill、dataset、预算硬上限不能随 spec 偷换。
-5. 每轮输出冻结的 policy/spec/config/version SHA；DEV/TEST 阶段既不更新权重，也不产生或挑选新 spec。未经真实独立评估，快照中的 performance 始终是 null。
+1. The RL policy uses 12 structural features currently visible, such as task/output length, runtime errors, format flags, step, remaining resources and past operations, to choose `keep / repair / reflect / restart`. The task text is also passed to the actual executor model; the current RL features are not semantic embeddings.
+2. `update_from_feedback` only accepts completed `source_train` episodes. Each chosen decision updates a linear action-value estimate with the episode's terminal return; this is episodic contextual-bandit / Monte Carlo credit assignment, not PPO or LLM weight fine-tuning, and it does not claim to estimate the causal contribution of each step.
+3. `propose_mutations` uses only allowlisted source runtime summaries. Rules may propose switching among general/runtime/format repair templates, 0-3 recoveries, toggling reflection, and changing the extra-call cap; all remain bound by the frozen overall resource cap.
+4. `evolve_source_round` runs real source TRAIN and source validation rollouts for both the incumbent and the candidate; canonical groups must be disjoint. A candidate is promoted only if the same quality-token utility strictly improves; otherwise it rolls back. Model, skill, dataset and hard budget caps cannot be swapped via the spec.
+5. Each round outputs frozen policy/spec/config/version SHAs; the DEV/TEST stages neither update weights nor produce or select new specs. Without a real independent evaluation, performance in the snapshot is always null.
 
-拒绝晋升指拒绝候选 spec：沿用原 spec，但本轮 source TRAIN 更新后的 policy 仍会保存为新版本。输入快照不被改写；这不表示未通过 spec 晋升时整个 policy 自动恢复到训练前权重。
+Rejecting promotion means rejecting the candidate spec: the original spec is kept, but the policy updated on this round's source TRAIN is still saved as a new version. The input snapshot is not rewritten; this does not mean the whole policy automatically reverts to pre-training weights when the spec is not promoted.
 
-当前 reward 定义为 `native quality − token_penalty × full_run_tokens / max_total_tokens`。第一阶段使用预先固定的 `token_penalty=0` 先检验 performance；成本敏感阶段需在 source 协议内固定系数后独立评价。不能根据已看到的 DEV 选择最有利的系数。
+The current reward is defined as `native quality − token_penalty × full_run_tokens / max_total_tokens`. The first stage uses a pre-fixed `token_penalty=0` to test performance first; the cost-sensitive stage must fix the coefficient within the source protocol and then evaluate independently. The most favorable coefficient must not be chosen based on already-seen DEV.
 
-## 执行与计费边界
+## Execution and billing boundaries
 
-- Adapter 每次只执行一个可计量 target call。调用前提供保守 input-token 上界，执行器据剩余总预算裁剪 completion cap。每次调用的真实 input/output token、时间、状态和固定身份写入 receipt。
-- 修复、反思、失败调用和被丢弃的重启全部计费。反思得到的 critique 不直接冒充最终答案。
-- 已知用量的失败调用记录真实成本；发送后未返回用量的失败采用预留上限作为显式估计，并将 cost_complete 标成 false，不能冒充实测成本或用于 source 晋升。
-- `initial_h1` 是计量后的首个 H1-style generation primitive，**不是已经适配完九个原生 H1 runner**。工具型 benchmark 必须把后续模型调用和公开工具反馈逐次暴露给 adapter；不能用一个隐藏多调用 callback 绕过计量和 policy。
-- 新流程需要重新资格核对任务、skill、工具权限、评分器、终止规则以及恢复语义。H4 的隐藏评分反馈不进入执行器观察。
+- The adapter executes only one meterable target call at a time. Before the call it provides a conservative input-token upper bound, and the executor clips the completion cap according to the remaining total budget. Each call's actual input/output tokens, time, status and fixed identity are written to a receipt.
+- Repairs, reflections, failed calls and discarded restarts are all billed. A critique produced by reflection is never passed off as the final answer.
+- Failed calls with known usage record their real cost; failures that return no usage after sending use the reserved cap as an explicit estimate and mark cost_complete as false, which cannot pass as measured cost or be used for source promotion.
+- `initial_h1` is the first metered H1-style generation primitive, **not an adaptation of all nine native H1 runners**. Tool-based benchmarks must expose each subsequent model call and public tool feedback to the adapter one at a time; a hidden multi-call callback must not bypass metering and the policy.
+- The new pipeline needs re-qualification of tasks, skills, tool permissions, graders, termination rules and recovery semantics. H4's hidden grading feedback does not enter executor observations.
 
-## 配置与运行
+## Configuration and running
 
-代码：[h6_evolving_harness.py](../../../code/h6_evolving_harness.py)。测试：[test_h6_evolving_harness.py](../../../code/test_h6_evolving_harness.py)。
+Code: [h6_evolving_harness.py](../../../code/h6_evolving_harness.py). Tests: [test_h6_evolving_harness.py](../../../code/test_h6_evolving_harness.py).
 
 ```python
 resolved = resolve_config(resolved_benchmark_defaults, explicit_overrides)
@@ -102,36 +102,36 @@ dump(trained, "frozen_h6.json")
 dev_episode = execute_frozen(trained, dev_task, actual_metered_adapter)
 ```
 
-以上为 Python API 接入方式，`actual_metered_adapter` 必须实现真实运行，不能传入旧 H0–H4 得分表。未提供模型 API、benchmark adapter、source reward 或完整配置时，不会产生新分数。
+The above is the Python API integration; `actual_metered_adapter` must implement real execution and cannot be given old H0-H4 score tables. Without a model API, benchmark adapter, source reward or complete configuration, no new scores are produced.
 
-| 配置 | 要求 |
+| Config | Requirement |
 |---|---|
-| model_id / benchmark / dataset_id / skill_sha256 | 调用前冻结；receipt 与 task 均逐次核验 |
-| max_completion_tokens | 从 checked-in default YAML/原生协议及继承配置解析 |
-| max_total_tokens / max_total_calls | 明确的全流程上限；不能从单次 max_tokens 推断 |
-| 初始 spec | general repair；1 recovery；reflection=false；最多 2 次额外调用，且不超过整体 cap |
-| source split / seed | E01 TRAIN 内部分组；seed42；E01 DEV/TEST 不参与晋升 |
-| online RL 更新 | source_train 完成后的外部反馈 |
-| 版本晋升 | source validation 上相同固定 utility 严格提高 |
+| model_id / benchmark / dataset_id / skill_sha256 | Frozen before calls; receipt and task verified on every call |
+| max_completion_tokens | Resolved from the checked-in default YAML/native protocol and inherited config |
+| max_total_tokens / max_total_calls | Explicit whole-pipeline caps; cannot be inferred from per-call max_tokens |
+| Initial spec | general repair; 1 recovery; reflection=false; at most 2 extra calls, never exceeding the overall cap |
+| source split / seed | Groups within E01 TRAIN; seed42; E01 DEV/TEST not used for promotion |
+| online RL update | External feedback after source_train completes |
+| Version promotion | Strict improvement of the same fixed utility on source validation |
 
 ### Qwen Runtime Configuration
 
-| 参数 | 当前状态 |
+| Parameter | Current status |
 |---|---|
-| 新 target runtime | 未启动 |
-| model / revision / serve command | 等真实 adapter 从 resolved benchmark configuration 记录 |
-| 温度 / thinking / token caps | 新调用前按 checked-in 默认解析并保存；本轮未执行 |
-| optimizer LLM / GPU | 未调用 / 未启动新 GPU 任务 |
+| New target runtime | Not started |
+| model / revision / serve command | To be recorded by the real adapter from the resolved benchmark configuration |
+| Temperature / thinking / token caps | Resolved from checked-in defaults and saved before new calls; not run this round |
+| optimizer LLM / GPU | Not called / no new GPU job started |
 
-当前只有实现与测试，没有可以从运行 config 复制的实测模型配置。机器协议明确记录 `new_benchmark_rollouts=0`，不给未执行的过程填入虚构配置。
+Currently there are only implementation and tests, with no measured model configuration to copy from a run config. The machine protocol explicitly records `new_benchmark_rollouts=0`, and no fictitious configuration is filled in for processes that were not run.
 
-## 实现验证
+## Implementation validation
 
-联合测试共 41 项通过，其中 H6 有 15 项，覆盖预算预留、失败计费、可见输入边界、source 分区、冻结版本、spec 晋升、反馈防重复和修改后记录拒绝。反馈更新前会核验 episode 哈希、逐调用账本和派生特征；非有限 reward 或 penalty 会被拒绝，策略参数只在全部检查通过后一次性更新。独立复核确认这些约束成立。
+All 41 joint tests pass, 15 of them for H6, covering budget reservation, failure billing, visible-input boundaries, source partitions, frozen versions, spec promotion, duplicate-feedback prevention and rejection of modified records. Before a feedback update, the episode hash, per-call ledger and derived features are verified; non-finite rewards or penalties are rejected, and policy parameters are updated in one step only after all checks pass. An independent review confirmed these constraints hold.
 
-这些测试使用确定性 adapter，验证执行与训练协议，不能替代真实模型的质量比较。验证记录见 [implementation_validation.json](../../../resuslts/H6/self_evolving_v1/implementation_validation.json)。
+These tests use a deterministic adapter to verify the execution and training protocol and cannot replace quality comparisons with real models. Validation records are in [implementation_validation.json](../../../resuslts/H6/self_evolving_v1/implementation_validation.json).
 
-## 四模型九 benchmark 的结果状态
+## Result status for four models x nine benchmarks
 
 | Benchmark | Qwen H6 | Sonnet 4.6 H6 | Sonnet 5 H6 | GPT-5.6 H6 |
 |---|---|---|---|---|
@@ -139,11 +139,11 @@ dev_episode = execute_frozen(trained, dev_task, actual_metered_adapter)
     text+='\n'.join(f'| {b} | NA | NA | NA | NA |' for b in BENCHMARKS)
     text+='''
 
-NA = needs_new_rollout。H0–H5 的历史 DEV 表见 [H5 报告](../../H5/online_bandit_v1/analysis.md)，只能提供背景参照；H6 的正式比较应在统一新执行条件下配对跑基线。不得把 H5 分数复制进 H6。
+NA = needs_new_rollout. Historical H0-H5 DEV tables are in the [H5 report](../../H5/online_bandit_v1/analysis.md) and provide background reference only; a formal H6 comparison should run paired baselines under uniform new execution conditions. H5 scores must not be copied into H6.
 
-下一步是完成首个 benchmark 的真实 metered adapter，固定整体调用/token cap、source reward 和 source train/validation 分区，进行 qualification，再运行一个冻结 H6 版本的 source 训练和独立 DEV 比较。先验证适配与成本账本，再扩展到四模型九 benchmark。
+The next step is to complete a real metered adapter for the first benchmark, fix the overall call/token cap, source reward and source train/validation partition, run qualification, and then run source training of a frozen H6 version and an independent DEV comparison. Validate the adaptation and cost ledger first, then expand to four models x nine benchmarks.
 
-协议与状态：[protocol.json](../../../resuslts/H6/self_evolving_v1/protocol.json)、[36-cell availability](../../../resuslts/H6/self_evolving_v1/availability.json)。
+Protocol and status: [protocol.json](../../../resuslts/H6/self_evolving_v1/protocol.json), [36-cell availability](../../../resuslts/H6/self_evolving_v1/availability.json).
 '''
     (REPORT/'analysis.md').write_text(text)
     save(REPORT/'qwen_runtime_config.json',dict(mode='not_launched',new_target_calls=0,

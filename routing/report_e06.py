@@ -22,9 +22,9 @@ from paper_router.code.report_e05 import public_metadata, save_csv, truth
 
 
 SCOPES = ('qwen_main', 'cross_model_shared_skills', 'qwen_budget')
-SCOPE_NAMES = {'qwen_main':'Qwen 九项主实验 / 9 actions',
-    'cross_model_shared_skills':'四模型五项共同集合 / 39 actions',
-    'qwen_budget':'Qwen 三项预算 / 24 actions'}
+SCOPE_NAMES = {'qwen_main':'Nine Qwen main experiments / 9 actions',
+    'cross_model_shared_skills':'Five four-model shared portfolios / 39 actions',
+    'qwen_budget':'Three Qwen budget portfolios / 24 actions'}
 SCOPE_ENGLISH = {'qwen_main':'Qwen main / 9 actions',
     'cross_model_shared_skills':'Cross-model / 39 actions',
     'qwen_budget':'Qwen budget / 24 actions'}
@@ -171,12 +171,12 @@ def quality_ci(row):
 def full_tables(rows, report, required):
     order={p:i for i,p in enumerate(required+['generic_task_only','length_rule','model_only',
         'harness_only','budget_only','no_hybrid','evidence_shared','evidence_separate','evidence_shuffled'])}
-    lines=['# E06 全部策略与证据数量', '',
-        '全部质量按同任务六种nested排列先均值，再对任务均值；相同task的子集/排列不当作新增独立任务。每个k采用相同9/39/24动作空间。', '',
-        '固定/旧文本控制实际不需要probe；复制其质量到各k是相同策略的明确参考，不是新增独立rollout。每个模型的具名recipe分列。', '']
-    availability=['# E06 十四项比较名单可用性', '',
-        '删除精确Qwen NoSkill H1 Default作为restart候选，用于使probe与最终执行源分离。该recipe在主实验/跨模型主候选中保持NA；其他模型NoSkill H1、预算Low/Medium/High按真实可用性保留。', '',
-        '缺失H3 sweep和必要TRAIN token仍是unavailable。策略定义保留；所有TRAIN-derived固定策略与学习器在本次候选集重选/重拟合。', '']
+    lines=['# E06 all policies and evidence count', '',
+        'All quality values first average the six nested orderings within a task, then average over tasks; subsets/orderings of the same task are not treated as new independent tasks. Each k uses the same 9/39/24 action space.', '',
+        'Fixed/old text controls need no probe in practice; copying their quality to every k is an explicit reference for the same policy, not a new independent rollout. Named recipes for each model are listed separately.', '']
+    availability=['# E06 availability of the 14-item comparison roster', '',
+        'The exact Qwen NoSkill H1 Default is removed as a restart candidate so that the probe and the final execution source are separated. That recipe stays NA among the main/cross-model main candidates; NoSkill H1 of other models and budget Low/Medium/High are kept according to actual availability.', '',
+        'A missing H3 sweep and missing required TRAIN tokens are still unavailable. Strategy definitions are kept; all TRAIN-derived fixed policies and learners are reselected/refit on this candidate set.', '']
     for entry in portfolio_list(rows):
         name=SCOPE_NAMES[entry['scope']]+' · '+entry['benchmark']
         lines+=['## '+name,'']
@@ -186,17 +186,17 @@ def full_tables(rows, report, required):
             if not chosen:
                 raise ValueError('Missing required benchmark/stratum: '+name+' '+subgroup)
             lines+=['### '+subgroup,'',table(
-                ['策略','固定模型 / 范围','k','状态','TRAIN质量 / %','验证质量 / % [95% CI]',
-                 'Quality regret / pp','验证任务 / 组','所用actions','实际总tokens','共同probe协议tokens','不可用原因 / 常数action'],
-                [[LABELS.get(r['policy'],r['policy']),r.get('model') or '完整候选',r.get('k'),r.get('status','available'),
+                ['Policy','Fixed model / scope','k','Status','TRAIN quality / %','Validation quality / % [95% CI]',
+                 'Quality regret / pp','Validation tasks / groups','Actions used','Actual total tokens','Common probe protocol tokens','Unavailable reason / constant action'],
+                [[LABELS.get(r['policy'],r['policy']),r.get('model') or 'Full candidate set',r.get('k'),r.get('status','available'),
                   fmt(r.get('train_quality'),percent=True),fmt(r.get('quality'),percent=True)+' '+quality_ci(r),
                   fmt(r.get('quality_regret'),percent=True),
                   str(r.get('validation_tasks','—'))+' / '+str(r.get('validation_groups','—')),
                   r.get('unique_validation_actions','—'),fmt(r.get('observed_tokens'),1),
                   fmt(r.get('forced_k_protocol_total_tokens',r.get('probe_protocol_total_tokens')),1),
                   r.get('reason') or r.get('constant_action') or '—'] for r in chosen]),'']
-        availability+=['## '+name,'',table(['策略族','固定模型','k=0/1/2/3质量可用','不可用原因'],[
-            [LABELS.get(policy,policy),model or '完整候选',
+        availability+=['## '+name,'',table(['Strategy family','Fixed model','k=0/1/2/3 quality available','Unavailable reason'],[
+            [LABELS.get(policy,policy),model or 'Full candidate set',
              ' / '.join('✓' if is_available(get_row(rows,entry['portfolio'],policy,k,model=model)) else 'NA' for k in range(4)),
              '; '.join(sorted({r.get('reason') or r.get('status','unavailable') for r in choices if not is_available(r)})) or '—']
             for policy in required
@@ -226,7 +226,7 @@ def macro_report(rows, report):
                     macro_quality_percent=100*sum(num(r['quality']) for r in available)/len(expected) if complete else None,
                     family_macro_quality_percent=100*sum(sum(v)/len(v) for v in family.values())/len(family) if complete else None))
     save_csv(report/'macro_quality.csv',values)
-    return table(['范围','策略','k=0 / %','k=1 / %','k=2 / %','k=3 / %'],[
+    return table(['Scope','Policy','k=0 / %','k=1 / %','k=2 / %','k=3 / %'],[
         [SCOPE_NAMES[scope],LABELS[policy]]+[fmt(next(r for r in values if r['scope']==scope and r['policy']==policy
             and not r['model'] and r['k']==k)['macro_quality_percent']) for k in range(4)]
         for scope in SCOPES for policy in MAIN_POLICIES])
@@ -337,17 +337,17 @@ def stability_figure(records, report):
 
 
 def common_config_tables():
-    return table(['项目','E05','本次E06'],[
-        ['固定probe','Qwen NoSkill H1 Default','相同；3条历史重复不假定统计独立'],
-        ['每次观察数','1','k=0/1/2/3'],
-        ['主/跨模型/预算动作数','10 / 40 / 24','9 / 39 / 24；主/跨集合删除精确probe配置'],
-        ['Restart监督','排除当前probe repeat、其余2次均值','不同配置的3次历史repeat均值'],
-        ['拟合','三个单次输入消融','一个跨k共享RBF；另做4个per-k拟合敏感性'],
-        ['任务权重','3条probe状态总权重1','8子集总权重1；每k权重1/4，k内子集均分'],
-        ['输入表示','69维文本＋20单次资源/诊断','135维：文本69、k/3、20项mean/std/可用比例、5项累计资源'],
-        ['评价视图','3种单次轮换','6个固定排列的嵌套前缀；先任务均值再组bootstrap'],
-        ['输出复用','主分析无；另有keep/restart gate','纯诊断主分析无keep、投票或hidden best-of-k'],
-        ['旧控制','TRAIN重选/重拟合','在缩减后动作集重新TRAIN选择/拟合，不能沿用旧选中配置'],
+    return table(['Item','E05','E06 (this run)'],[
+        ['Fixed probe','Qwen NoSkill H1 Default','Same; the 3 historical repeats are not assumed statistically independent'],
+        ['Observations per decision','1','k=0/1/2/3'],
+        ['Main/cross-model/budget action counts','10 / 40 / 24','9 / 39 / 24; exact probe configuration removed from main/cross portfolios'],
+        ['Restart supervision','Mean of the other 2 runs, excluding the current probe repeat','Mean of the 3 historical repeats of a different configuration'],
+        ['Fitting','Three single-input ablations','One RBF shared across k; plus 4 per-k fits as sensitivity'],
+        ['Task weights','Total weight 1 over 3 probe states','Total weight 1 over 8 subsets; weight 1/4 per k, split equally among subsets within k'],
+        ['Input representation','69-dim text + 20 single-probe resource/diagnostic','135-dim: text 69, k/3, 20 items of mean/std/available fraction, 5 cumulative resources'],
+        ['Evaluation view','3 single-probe rotations','Nested prefixes of 6 fixed orderings; task mean first, then group bootstrap'],
+        ['Output reuse','None in main analysis; separate keep/restart gate','Pure-diagnostic main analysis has no keep, voting, or hidden best-of-k'],
+        ['Old controls','TRAIN reselect/refit','Reselected/refit on TRAIN with the reduced action set; old selected configurations are not reused'],
     ])
 
 
@@ -389,13 +389,13 @@ def utility_figure(records,report):
 
 
 def resource_tables(rows,utilities,report):
-    lines=['# E06 资源与全部预设代理效用', '',
-        '实际开销模式与同k强制probe协议分开：direct基线不需要执行probe，evidence策略使用真实k条probe累计量加被选restart执行。仅完整token集合可比较完整资源前沿；缺失不填零。', '',
-        '所有六个λ均预先固定；TRAIN token尺度固定。这里评价质量训练策略的token代理效用，并未按验证结果挑λ/k，也未训练一个美元成本最优策略。', '']
+    lines=['# E06 resources and all predeclared proxy utilities', '',
+        'The actual cost mode is kept separate from the forced same-k probe protocol: direct baselines need no probe execution, while evidence policies use the real cumulative cost of k probes plus the selected restart execution. Only complete-token portfolios can be compared on the full resource frontier; missing values are not filled with zero.', '',
+        'All six λ values are fixed in advance, and the TRAIN token scale is fixed. This evaluates the token-proxy utility of quality-trained policies; λ/k are not chosen on validation results, and no dollar-cost-optimal policy is trained.', '']
     for entry in portfolio_list(rows):
         lines+=['## '+SCOPE_NAMES[entry['scope']]+' · '+entry['benchmark'],'',table(
-            ['策略','模型','k','状态','质量 / %','probe tokens','restart tokens','实际总tokens','共同probe协议tokens','完整矩阵'],
-            [[LABELS.get(r['policy'],r['policy']),r.get('model') or '全部',r.get('k'),r.get('status','available'),
+            ['Policy','Model','k','Status','Quality / %','probe tokens','restart tokens','Actual total tokens','Common probe protocol tokens','Complete matrix'],
+            [[LABELS.get(r['policy'],r['policy']),r.get('model') or 'All',r.get('k'),r.get('status','available'),
               fmt(r.get('quality'),percent=True),fmt(r.get('probe_tokens'),1),fmt(r.get('execution_tokens'),1),
               fmt(r.get('observed_tokens'),1),fmt(r.get('forced_k_protocol_total_tokens',r.get('probe_protocol_total_tokens')),1),
               r.get('resource_frontier_eligible','')]
@@ -403,17 +403,17 @@ def resource_tables(rows,utilities,report):
              and r['policy'] in ('best_fixed','generic_task_only','evidence_shared','evidence_separate','evidence_shuffled')]),'']
         group=[r for r in utilities if r['portfolio']==entry['portfolio'] and r['policy'] in ('best_fixed','generic_task_only','evidence_shared','evidence_separate')]
         if group:
-            lines+=[table(['策略','λ','k=0 utility','k=1 utility','k=2 utility','k=3 utility'],[
+            lines+=[table(['Policy','λ','k=0 utility','k=1 utility','k=2 utility','k=3 utility'],[
                 [LABELS.get(policy,policy),penalty]+[fmt(next((r['utility'] for r in group if r['policy']==policy and r['lambda']==penalty and r['k']==k),None),4) for k in range(4)]
                 for policy in ('best_fixed','generic_task_only','evidence_shared','evidence_separate')
                 for penalty in (0.,.01,.03,.1,.3,1.)]),'']
-            lines += [table(['Shared router λ','k','后续选择regret','含probe总regret','两者差：probe penalty'],[
+            lines += [table(['Shared router λ','k','Post-probe selection regret','Total regret incl. probe','Difference: probe penalty'],[
                 [r['lambda'],r['k'],fmt(r.get('postprobe_selection_regret'),4),fmt(r.get('total_direct_oracle_regret'),4),
                  fmt(num(r['total_direct_oracle_regret'])-num(r['postprobe_selection_regret']),4)
                  if num(r.get('total_direct_oracle_regret')) is not None and num(r.get('postprobe_selection_regret')) is not None else '—']
                 for r in group if r['policy']=='evidence_shared']),'']
         else:
-            lines+=['该集合没有完整的同候选token效用结果，保持NA。','']
+            lines+=['This portfolio has no complete same-candidate token utility results; kept as NA.','']
     (report/'resource_tables.md').write_text('\n'.join(lines).rstrip()+'\n')
 
 
@@ -442,31 +442,31 @@ def report_interpretation(rows, marginal_records, model_records, utility_records
 
 def prose_protocol():
     return [
-        '## 协议、配置与结论边界','',common_config_tables(),'',
-        'E05与E06的候选集合、监督repeat均值和学习协议不同，所以不能把跨步骤的成绩差当成增加probe数量的因果效应。E06共享模型在整个k=0/1/2/3过程中保持固定，同一个任务/排列的相邻k对比才是本次证据增量。per-k曲线包含重新训练、重新调参和四套参数的影响，单独标记为敏感性。','',
-        '共享训练对每task均匀覆盖8个唯一子集，其权重为1/[4·C(3,k)]。每个k总权重1/4、每个任务总权重1；等价于对均匀k与该k均匀子集做精确遮蔽积分。没有将1/3/3/1子集数不平衡误当任务权重。每个per-k模型内按其子集均匀、任务总权重1。','',
-        '全部TRAIN内标准化、缺失值插补、缺失mask、核带宽和λ∈{0.1,1,10,100}的分组CV选择都在训练分区内完成，外层validation只用于冻结策略评价。调参后的OOF成绩是开发诊断，不是无偏nested-CV估计。Qwen等执行模型不会参与在线配置决策的第二次LLM推理；选择器是本地加权RBF核岭回归。','',
-        '135维聚合只包含：冻结文本69维、k/3、20个合法单次字段在已有观察中的变换后均值/总体标准差/可用比例，以及5项累计原始资源和的log1p。k=0的证据均值/标准差缺失，observed fraction为0、真实累计probe成本为0；k>0缺失资源不变成0。没有gold、grader正确性、其它未选择probe或未来action结果作为特征。','',
-        '三条probe是分别保存的历史重复，不保证是统计独立的随机样本。隔离配置/不同文件/相同任务的独立执行源不等于独立噪声；同seed和历史温度/服务条件可造成相关。六种排列只是同三条记录的嵌套前缀视图，k=0和k=3重复同一状态六次，不增加样本量。','',
-        '每题先平均六排列，之后按E01 canonical group做2,000次配对percentile bootstrap，seed42。SQuAD文章、Spreadsheet任务组和共享Hotpot身份保持分组。CI条件于这些历史结果和已拟合参数，不包括重新训练不确定性；多benchmark/k/λ检验没有多重比较校正。LiveMath meta/non_meta使用同一冻结模型单独报告，不分别择k或拟合。','',
-        '动作稳定性是同任务同排列的P(a_k=a_{k+1})，不是准确率。稳定地选错也可得到100%。随机策略的相邻动作耦合并不由其边缘均匀分布唯一决定，本次不会把任意随机抽样耦合当观测稳定性。','',
-        '## 成本与reference如何解释','',
-        '诊断策略总token = 实际所选k条probe消耗之和 + 最终restart动作的三次历史均值。direct强固定/文本策略实际不需要probe；相同k强制获得并丢弃证据的额外成本另列，不能作为部署时必付费用。均匀遍历子集后probe token均值随k线性是算术结果，不是发现了power law，也不假定各条probe同价。','',
-        '资源前沿要求同候选所有TRAIN/validation动作与probe token完整；即使某个策略避开缺失项，也不因此把整个候选集合称为完整。token是返回target记录的代理，不是美元、总时延或GPU时间，未捕获的工具/失败重试/路由开销仍须E07真实核算。','',
-        '代理效用对全部预设λ∈{0,.01,.03,.1,.3,1}报告Q−λ·C/scale，scale只由TRAIN完整候选token定义。图中evidence router按质量训练，不因画了效用曲线就变成成本最优方法。不能看validation以后挑最有利λ或k作为独立有效结果。','',
-        '逐题max三repeat平均quality的oracle是乐观且有噪声的评价reference，禁止部署时访问。质量regret等于该reference减所选质量，与质量曲线是代数关联，不能计成另一份独立证据。效用reference采用不需要probe的max_a[Q_a−λ·C_a/scale]；postprobe_selection_regret只扣所选restart动作的效用，total_direct_oracle_regret还扣已付probe成本，二者之差恰为probe penalty。不能把后续动作选择regret当成已经包含诊断开销的净收益。','',
-        '同预算直接重试、投票、答案选择若没有合法benchmark执行/选择规则则保持不可用。不能用hidden best-of-k补成baseline；纯信息主分析不复用probe产物，也没有制造continuation。输出复用与真实controller需要各自公平的动作空间与费用协议。','',
+        '## Protocol, configuration, and conclusion boundaries','',common_config_tables(),'',
+        'E05 and E06 differ in candidate sets, supervision repeat means, and learning protocols, so score differences across steps cannot be taken as the causal effect of adding probes. The E06 shared model stays fixed across k=0/1/2/3, and only adjacent-k contrasts on the same task/ordering are the evidence increment in this run. The per-k curves include the effects of retraining, retuning, and four parameter sets, and are marked separately as sensitivity.','',
+        'Shared training covers the 8 unique subsets of each task uniformly, with weight 1/[4·C(3,k)]. Each k has total weight 1/4 and each task total weight 1; this is equivalent to exact masking integration over uniform k and uniform subsets within that k. The 1/3/3/1 imbalance in subset counts is not mistaken for task weights. Within each per-k model, subsets are weighted uniformly with total task weight 1.','',
+        'All in-TRAIN standardization, missing-value imputation, missing masks, kernel bandwidths, and grouped-CV selection of λ∈{0.1,1,10,100} are done within the training partition; outer validation is used only to evaluate frozen policies. Post-tuning OOF scores are development diagnostics, not unbiased nested-CV estimates. Execution models such as Qwen take no part in a second LLM inference for online configuration decisions; the selector is a local weighted RBF kernel ridge regression.','',
+        'The 135-dimensional aggregate contains only: the frozen 69-dim text features, k/3, the transformed mean/population standard deviation/available fraction of 20 legal single-probe fields over the observations so far, and log1p of 5 cumulative raw resource sums. At k=0 the evidence mean/std are missing, the observed fraction is 0, and the real cumulative probe cost is 0; for k>0 missing resources do not become 0. No gold, grader correctness, other unselected probes, or future action results are used as features.','',
+        'The three probes are separately saved historical repeats and are not guaranteed to be statistically independent random samples. Isolated configurations/different files/independent execution sources for the same task are not the same as independent noise; the same seed and historical temperature/serving conditions can induce correlation. The six orderings are just nested-prefix views of the same three records; k=0 and k=3 repeat the same state six times and add no sample size.','',
+        'Each task first averages the six orderings, followed by 2,000 paired percentile bootstrap resamples by E01 canonical group, seed42. SQuAD articles, Spreadsheet task groups, and shared Hotpot identities stay grouped. CIs are conditional on these historical results and fitted parameters and exclude retraining uncertainty; tests across benchmarks/k/λ have no multiple-comparison correction. LiveMath meta/non_meta are reported separately with the same frozen model, without separate k selection or fitting.','',
+        'Action stability is P(a_k=a_{k+1}) on the same task and ordering, not accuracy. Consistently choosing wrong can also give 100%. The adjacent-action coupling of a random policy is not uniquely determined by its uniform marginal, so this run does not treat any arbitrary random-sampling coupling as observed stability.','',
+        '## How to interpret cost and reference','',
+        'Total tokens of a diagnostic policy = the sum of the k probes actually selected + the three-run historical mean of the final restart action. Direct strong-fixed/text policies need no probe in practice; the extra cost of forcibly acquiring and discarding evidence at the same k is listed separately and is not a mandatory deployment cost. Mean probe tokens growing linearly in k after uniformly enumerating subsets is an arithmetic result, not the discovery of a power law, and does not assume every probe costs the same.','',
+        'The resource frontier requires complete TRAIN/validation action and probe tokens for all candidates; even if a policy avoids the missing items, the whole candidate portfolio is not thereby called complete. Tokens are a proxy from returned target records, not dollars, total latency, or GPU time; uncaptured tool/failed-retry/routing overheads still need real accounting in E07.','',
+        'Proxy utility reports Q−λ·C/scale for all predeclared λ∈{0,.01,.03,.1,.3,1}, with scale defined only by complete-candidate TRAIN tokens. The evidence router in the figure is trained on quality and does not become a cost-optimal method just because utility curves are drawn. Picking the most favorable λ or k after looking at validation cannot be reported as an independently valid result.','',
+        'The oracle of the per-task max over three-repeat mean quality is an optimistic and noisy evaluation reference and must not be accessed at deployment. Quality regret equals that reference minus the selected quality; it is algebraically tied to the quality curve and cannot be counted as separate independent evidence. The utility reference uses the probe-free max_a[Q_a−λ·C_a/scale]; postprobe_selection_regret only deducts the utility of the selected restart action, while total_direct_oracle_regret also deducts the probe cost already paid, and their difference is exactly the probe penalty. Post-probe action-selection regret must not be treated as a net gain that already includes diagnostic overhead.','',
+        'Same-budget direct retries, voting, and answer selection stay unavailable without a legal benchmark execution/selection rule. hidden best-of-k cannot be used to fill in a baseline; the pure-information main analysis does not reuse probe outputs and creates no continuation. Output reuse and a real controller each need their own fair action space and cost protocol.','',
         '## Qwen Runtime Configuration','',
-        table(['字段','记录'],[
-            ['Probe模型/配置','Qwen/Qwen3.5-9B；NoSkill H1 Default；全部k共用相同历史recipe'],
-            ['目标/optimizer backend','本次只做CPU分析；历史Qwen local/vLLM与跨模型来源沿E00–E05审计'],
-            ['温度/thinking/max tokens/timeout/seed','逐source采用保存的实际值；旧缺失项unknown，不套用当前统一默认'],
-            ['Reasoning effort','local Qwen backend忽略；不能由reasoning_effort或think文本反推enable_thinking'],
-            ['vLLM/revision/serve/GPU配置','本次没有新serve或target调用；历史未捕获项继续unknown'],
-            ['分析随机性','TRAIN/split沿42；CV5；bootstrap2000、seed42；6个固定repeat排列'],
-            ['故意变化','删除精确probe final action、k聚合、shared/per-k学习与token代理分析；未改历史执行'],
+        table(['Field','Record'],[
+            ['Probe model/configuration','Qwen/Qwen3.5-9B; NoSkill H1 Default; all k share the same historical recipe'],
+            ['Target/optimizer backend','CPU analysis only in this run; historical Qwen local/vLLM and cross-model sources follow the E00–E05 audits'],
+            ['Temperature/thinking/max tokens/timeout/seed','Saved actual values per source; old missing fields are unknown and current uniform defaults are not applied'],
+            ['Reasoning effort','Ignored by the local Qwen backend; enable_thinking cannot be inferred from reasoning_effort or think text'],
+            ['vLLM/revision/serve/GPU configuration','No new serve or target calls in this run; uncaptured historical fields remain unknown'],
+            ['Analysis randomness','TRAIN/split follow 42; CV5; bootstrap 2000, seed42; 6 fixed repeat orderings'],
+            ['Intentional changes','Removed the exact probe final action; k aggregation, shared/per-k learning, and token-proxy analysis; historical runs unchanged'],
         ]),'',
-        '精确分析设置见 `resolved_analysis_config.json` 与 `effective_learning_config.json`（若保存后补提取时明确标为post-run extraction）；同源未知Qwen运行项另存 [qwen_runtime_config.json](qwen_runtime_config.json)。历史LiveMath sweep配置记录有限，不能统一写成当前temperature=0，也不能把某一temperature=0.7运行推广到全部来源。','',
+        'Exact analysis settings are in `resolved_analysis_config.json` and `effective_learning_config.json` (explicitly labeled post-run extraction if extracted after saving); unknown Qwen runtime fields from the same sources are saved separately in [qwen_runtime_config.json](qwen_runtime_config.json). Historical LiveMath sweep configuration records are limited; they cannot be uniformly written as the current temperature=0, nor can one temperature=0.7 run be generalized to all sources.','',
     ]
 
 
@@ -653,57 +653,57 @@ def generate(source=RESULTS_DIR/'E06',report=REPORT_DIR/'E06',note_date='2026090
     cumulative_positive=sum(num(r['quality_ci_low_pp'])>0 for r in cumulative)
     cumulative_negative=sum(num(r['quality_ci_high_pp'])<0 for r in cumulative)
     conclusions['k3_vs_k0']=dict(comparisons=len(cumulative),positive_ci=cumulative_positive,negative_ci=cumulative_negative)
-    decision=('目前没有支持普遍增加probe或直接进入更复杂E09策略的稳定增量证据。保持k=0/1作为实际执行验证的强控制；任何定向扩展都先冻结任务/候选与成本协议。'
+    decision=('There is currently no stable incremental evidence supporting a general increase in probes or a direct move to the more complex E09 policy. Keep k=0/1 as strong controls for real-execution validation; any targeted extension must first freeze tasks/candidates and the cost protocol.'
               if marginal['positive_ci']==0 and cumulative_positive==0 else
-              '存在局部正向历史增量，但应结合完整token开销、范围重叠和多重比较限制逐项核验。仅把预先限定的局部条件带入E07；不能据此普遍增加probe或宣称E09自适应诊断已获支持。')
-    lines=['# E06｜诊断证据数量 k=0/1/2/3','',
-        '**本次完成基于冻结历史记录的纯诊断证据数量分析：一次共享选择器在相同候选集合上读取0–3条H1记录，再选择不同配置重启。** 同时保留per-k重新训练敏感性、14策略名单、完整token子集的成本/效用与动作稳定性。没有新增GPU/API执行，也没有真实continuation或完整美元成本结论。','',
-        f"**共享router的k=3相对k=0：{len(cumulative)}个集合中{cumulative_positive}个95%区间严格为正、{cumulative_negative}个严格为负。** 17集合×3个相邻k对比中，{marginal['positive_ci']}个区间全正、{marginal['negative_ci']}个全负；{conclusions['quality_equal_across_all_k']}个集合的质量点估计在四个k完全相同。各比较重用任务且候选范围重叠，不能作为独立成功次数。四个k点不支持普适scaling/power law。",'',
-        '## 结果与判断','',table(['增加观察','同集合比较数','点估计提高 / 降低','95%CI全正 / 全负'],[
+              'There are local positive historical increments, but they must be checked one by one against full token cost, scope overlap, and multiple-comparison limits. Only carry pre-specified local conditions into E07; this does not justify generally increasing probes or claiming support for E09 adaptive diagnostics.')
+    lines=['# E06 | Diagnostic evidence count k=0/1/2/3','',
+        '**This run completes the pure-diagnostic evidence-count analysis on frozen historical records: a single shared selector reads 0–3 H1 records on the same candidate set and then chooses a different configuration to restart.** It also keeps the per-k retraining sensitivity, the 14-policy roster, cost/utility on the complete-token subset, and action stability. There are no new GPU/API runs, and no real continuation or full dollar-cost conclusions.','',
+        f"**Shared router k=3 vs k=0: among {len(cumulative)} portfolios, {cumulative_positive} 95% intervals are strictly positive and {cumulative_negative} strictly negative.** Across 17 portfolios x 3 adjacent-k contrasts, {marginal['positive_ci']} intervals are all positive and {marginal['negative_ci']} all negative; in {conclusions['quality_equal_across_all_k']} portfolios the quality point estimates are identical across all four k. Comparisons reuse tasks and candidate scopes overlap, so they cannot be counted as independent successes. Four k points do not support a universal scaling/power law.",'',
+        '## Results and judgment','',table(['Added observation','Same-portfolio comparisons','Point estimate higher / lower','95% CI all positive / all negative'],[
             [transition.replace('_to_',' → '),values['n'],f"{values['positive_points']} / {values['negative_points']}",
              f"{values['positive_ci']} / {values['negative_ci']}"] for transition,values in by_step.items()]),'',
         decision,'',
-        table(['范围','Benchmark','Shared k=0 / %','Shared k=3 / %','k3−k0 / pp [95% CI]'],[
+        table(['Scope','Benchmark','Shared k=0 / %','Shared k=3 / %','k3−k0 / pp [95% CI]'],[
             [SCOPE_NAMES[r['scope']],r['benchmark'],
              fmt(get_row(rows,r['portfolio'],'evidence_shared',0)['quality'],percent=True),
              fmt(get_row(rows,r['portfolio'],'evidence_shared',3)['quality'],percent=True),
              fmt(r['quality_delta_pp'],sign=True)+' ['+fmt(r['quality_ci_low_pp'])+', '+fmt(r['quality_ci_high_pp'])+']']
             for r in cumulative]),'',
-        '共享模型跨k保持不变。相邻Δ反映这些历史输入下新增信息怎样改变最终配置选择，既可能改善，也可能无变化或退化；不是仅把预测AUROC变高等同为任务质量提高。','',
-        '![新增一次诊断的配对质量差](marginal_quality.png)','','[矢量 SVG](marginal_quality.svg)','',
-        '### 每个范围的benchmark等权宏平均','',macro,'',
-        '宏平均不跨范围池化。Family宏平均另存 [macro_quality.csv](macro_quality.csv)，其中两个Hotpot视图先合成一族；缺少必要benchmark则对应宏平均NA。这里不把各benchmark CI平均成宏平均CI。','',
-        '## 各benchmark的quality与k','',
-        '每个小图横轴为观察条数k，纵轴为原生质量百分制。实心为学习router、空心为固定/随机控制。直接固定或文本策略的横向平线是同一冻结策略的重复参考，未为它额外执行probe，也不是四次独立rollout。','',
+        'The shared model stays unchanged across k. Adjacent Δ reflects how new information changes the final configuration choice under these historical inputs; it can improve, stay the same, or degrade. A higher predictive AUROC alone is not equated with higher task quality.','',
+        '![Paired quality difference from one more diagnostic](marginal_quality.png)','','[Vector SVG](marginal_quality.svg)','',
+        '### Equal-weight benchmark macro-average per scope','',macro,'',
+        'Macro-averages are not pooled across scopes. The family macro-average is saved separately in [macro_quality.csv](macro_quality.csv), where the two Hotpot views are first merged into one family; if a required benchmark is missing, the corresponding macro-average is NA. Per-benchmark CIs are not averaged into a macro CI here.','',
+        '## Quality vs k per benchmark','',
+        'In each panel the x-axis is the number of observations k and the y-axis is native quality in percent. Solid markers are learned routers, hollow markers fixed/random controls. The flat horizontal line of a direct fixed or text policy is a repeated reference for the same frozen policy; no extra probe was run for it, and it is not four independent rollouts.','',
     ]
     for scope in SCOPES:
         stem=scope+'_quality_vs_k'
-        lines+=['### '+SCOPE_NAMES[scope],'',f'![{SCOPE_NAMES[scope]}]({stem}.png)','',f'[矢量 SVG]({stem}.svg)','']
-    lines+=['[完整策略表](policy_tables.md)保留全部14定义、具名模型recipe、TRAIN/validation质量、quality regret、动作数与LiveMath meta/non_meta分层；[可用性表](availability.md)解释删除probe配置及缺失budget/resource后的NA。限制动作空间对照改变候选集合，不直接解释为同动作空间的算法差异。','',
-        '## 共享模型与分别训练','',
-        '共享模型同时学习所有k；per-k敏感性训练四个不同模型。后者有更多独立参数/超参数选择，因此优势不能直接说成“新增诊断本身更有信息”。图中正数表示共享模型质量较高；所有结果保留，不依据validation择较好的版本作为主方法。','',
-        '![共享减分别训练](shared_vs_separate.png)','','[矢量 SVG](shared_vs_separate.svg)','',
-        '## 动作变化是否有价值','',
-        '![嵌套动作稳定性](nested_action_stability.png)','','[矢量 SVG](nested_action_stability.svg)','',
-        f"原始 [{bindings['stability']['filename']}]({bindings['stability']['filename']})同时记录changed-prefix比例与这些变化对应的质量差；条件于发生变化的差只作描述，不将其误写成对所有任务的平均效果。最终质量没有增加时，稳定性增加本身不支持路由有益。",'',
-        '## Token成本与全部预设效用','',
-        f"完整token图覆盖{conclusions['complete_utility_portfolios']}个候选集合。每个k按真实选择的记录累加probe开销，重启成本由所选不同配置的历史结果提供。完整账本与两种regret见 [resource_tables.md](resource_tables.md)；缺失项保持NA。",'',
+        lines+=['### '+SCOPE_NAMES[scope],'',f'![{SCOPE_NAMES[scope]}]({stem}.png)','',f'[Vector SVG]({stem}.svg)','']
+    lines+=['The [full policy tables](policy_tables.md) keep all 14 definitions, named model recipes, TRAIN/validation quality, quality regret, action counts, and LiveMath meta/non_meta strata; the [availability table](availability.md) explains the NAs after removing the probe configuration and missing budget/resource data. Restricted-action-space controls change the candidate set and are not directly interpreted as algorithmic differences within the same action space.','',
+        '## Shared model vs separate training','',
+        'The shared model learns all k jointly; the per-k sensitivity trains four different models. The latter has more independent parameter/hyperparameter choices, so its advantage cannot be directly described as "the added diagnostics themselves are more informative". Positive values in the figure mean the shared model has higher quality; all results are kept, and the better version is not chosen as the main method based on validation.','',
+        '![Shared minus separate training](shared_vs_separate.png)','','[Vector SVG](shared_vs_separate.svg)','',
+        '## Are action changes valuable','',
+        '![Nested action stability](nested_action_stability.png)','','[Vector SVG](nested_action_stability.svg)','',
+        f"The raw [{bindings['stability']['filename']}]({bindings['stability']['filename']}) records both the changed-prefix fraction and the quality difference for those changes; the difference conditional on a change is descriptive only and must not be misreported as an average effect over all tasks. When final quality does not increase, higher stability by itself does not support routing being beneficial.",'',
+        '## Token cost and all predeclared utilities','',
+        f"The complete-token figure covers {conclusions['complete_utility_portfolios']} candidate portfolios. For each k, probe cost is accumulated over the records actually selected, and restart cost comes from the historical results of the selected different configuration. The full ledger and both regrets are in [resource_tables.md](resource_tables.md); missing items stay NA.",'',
     ]
     if token_stem:
-        lines += [f'![实际总token随k变化]({token_stem}.png)','',f'[矢量 SVG]({token_stem}.svg)','']
+        lines += [f'![Actual total tokens vs k]({token_stem}.png)','',f'[Vector SVG]({token_stem}.svg)','']
     if utility_stem:
-        lines += [f'![全部λ的token代理效用]({utility_stem}.png)','',f'[矢量 SVG]({utility_stem}.svg)','']
+        lines += [f'![Token-proxy utility for all λ]({utility_stem}.png)','',f'[Vector SVG]({utility_stem}.svg)','']
     lines+=prose_protocol()
-    lines += ['## Regret 与观测资源前沿','',
-        '![质量reference差](quality_regret_vs_k.png)','',
-        '质量regret与所选质量相对同一个乐观reference计算；不是独立于质量的第二份证据。','',
-        '![观测token前沿](observed_token_frontier.png)','',
-        '黑线仅连接本次验证集上观测到的非支配点，用于描述取舍，不据此选择部署策略或保证同预算收益。灰色为直接控制；有色证据策略包含probe开销。','']
-    lines+=['## 保存位置与下一步','',
-        '代码：`paper_router/code/e06*.py`；原始新分析产物：`paper_router/resuslts/E06/`；本目录只发布聚合表、配置审计与图，不上传逐题输入/选择/模型参数或raw outputs。最终router test继续锁定。','',
+    lines += ['## Regret and observed resource frontier','',
+        '![Quality gap to reference](quality_regret_vs_k.png)','',
+        'Quality regret and selected quality are computed against the same optimistic reference; it is not a second piece of evidence independent of quality.','',
+        '![Observed token frontier](observed_token_frontier.png)','',
+        'Black lines only join nondominated points observed on this validation set, to describe trade-offs; they are not used to choose a deployment policy or guarantee equal-budget gains. Gray markers are direct controls; colored evidence policies include probe cost.','']
+    lines+=['## Storage locations and next steps','',
+        'Code: `paper_router/code/e06*.py`; raw new analysis artifacts: `paper_router/resuslts/E06/`; this directory publishes only aggregate tables, configuration audits, and figures, and does not upload per-task inputs/selections/model parameters or raw outputs. The final router test stays locked.','',
         decision,'',
-        'E07需要实际支付probe、路由、切换/重启、验证、错误和重试的完整成本；若允许答案复用，应单独加入合法keep/投票等对照。真正checkpoint continuation必须有实际分支样本。当前E06无法替代这些在线证据，也不自动支持增加k=5/8或训练RL。','',
-        '运行：`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.e06`。渲染：`UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.report_e06`。','']
+        'E07 needs to actually pay the full cost of probes, routing, switching/restarting, validation, errors, and retries; if answer reuse is allowed, legal keep/voting controls should be added separately. True checkpoint continuation requires actual branch samples. The current E06 cannot replace this online evidence, nor does it automatically support increasing to k=5/8 or training RL.','',
+        'Run: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.e06`. Render: `UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.report_e06`.','']
     (report/'analysis.md').write_text('\n'.join(lines).rstrip()+'\n')
     runtime=dict(probe_model='Qwen/Qwen3.5-9B',probe='NoSkill H1 Default',saved_records_per_task=3,
         stochastic_independence_assumed=False,target_calls=0,grader_calls=0,gpu_count=0,
@@ -719,11 +719,11 @@ def generate(source=RESULTS_DIR/'E06',report=REPORT_DIR/'E06',note_date='2026090
         token_points=len(token_points),utility_points=len(utility_points),new_target_calls=0,gpu_count=0)
     (report/'report_summary.json').write_text(json.dumps(report_summary,indent=2,ensure_ascii=False)+'\n')
     note=ROOT/'paper_router/report/dated'/note_date;note.mkdir(parents=True,exist_ok=True)
-    note_lines=['# E06 诊断证据数量分析','',
-        '[完整报告与配置](../../../report/E06/analysis.md)。','',
-        f"17个候选集合×3个相邻k对比：{marginal['positive_ci']}个95%区间全正、{marginal['negative_ci']}个全负；{conclusions['complete_utility_portfolios']}集合具完整token代理分析。历史重复与nested排列不是独立新任务，无新增GPU/API调用。",'',
-        '![相邻诊断质量差](../../../report/E06/marginal_quality.png)','',decision,'',
-        'Qwen runtime未知项：[qwen_runtime_config.json](../../../report/E06/qwen_runtime_config.json)。','']
+    note_lines=['# E06 diagnostic evidence count analysis','',
+        '[Full report and configuration](../../../report/E06/analysis.md).','',
+        f"17 candidate portfolios x 3 adjacent-k contrasts: {marginal['positive_ci']} 95% intervals all positive and {marginal['negative_ci']} all negative; {conclusions['complete_utility_portfolios']} portfolios have a complete token-proxy analysis. Historical repeats and nested orderings are not new independent tasks; no new GPU/API calls.",'',
+        '![Adjacent diagnostic quality difference](../../../report/E06/marginal_quality.png)','',decision,'',
+        'Qwen runtime unknowns: [qwen_runtime_config.json](../../../report/E06/qwen_runtime_config.json).','']
     (note/'paper_router_e06_analysis.md').write_text('\n'.join(note_lines).rstrip()+'\n')
     return report_summary
 

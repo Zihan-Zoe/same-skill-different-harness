@@ -9,9 +9,9 @@ def run():
         rr=high[b]['records'];bad=[r for r in rr if r['context_limit_exceeded']]
         rows.append(dict(benchmark=b,policy='H2 High',context_limit_executions=len(bad),executions=len(rr),affected_tasks=len({r['task_id'] for r in bad}),tasks=len(high[b]['tasks'])))
     e.save(D/'context_limits.json',rows)
-    text='\n## High 上下文超限与成本覆盖\n\n| Benchmark | 超限 task-repeat / 总执行 | 受影响题数 / DEV 题数 |\n|---|---:|---:|\n'
+    text='\n## High Context-Limit Overflow and Cost Coverage\n\n| Benchmark | Overflow task-repeats / total executions | Affected tasks / DEV tasks |\n|---|---:|---:|\n'
     for r in rows:text+=f"| {r['benchmark']} | {r['context_limit_executions']}/{r['executions']} | {r['affected_tasks']}/{r['tasks']} |\n"
-    text+='\n表中为 High baseline 的最终错误事件，不是底层 API 重试次数。其他动作未在此另做错误分类，不暗示其错误数为零。超限不等于 cost=max，失败仍计入质量分母，缺失 token 不填零或预算上限。\n\n独立审计见 validation.json：6 项、112 行质量/成本/质量CI、全部冻结决策、来源成员与 High 原始哈希核验通过。\n\n复现本节：`uv run --no-sync python -m paper_router.code.report_high_candidate_failures`。\n'
+    text+='\nThe table shows final error events of the High baseline, not underlying API retry counts. Other actions are not separately error-classified here, which does not imply they have zero errors. Overflow does not mean cost=max; failures still count in the quality denominator, and missing tokens are not filled with zero or the budget cap.\n\nIndependent audit in validation.json: 6 items, 112 rows of quality/cost/quality CI, all frozen decisions, source membership, and High raw hashes verified.\n\nReproduce this section: `uv run --no-sync python -m paper_router.code.report_high_candidate_failures`.\n'
     for path in (R/'analysis.md',e.ROOT/'paper_router/report/dated/20260910/paper_router_high_candidate_v1.md'):
         raw=path.read_text();start='<!-- HIGH_FAILURES_START -->';end='<!-- HIGH_FAILURES_END -->'
         block=start+text+end+'\n'

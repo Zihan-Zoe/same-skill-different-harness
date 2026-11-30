@@ -23,7 +23,7 @@ echo "[$(date -u +%H:%M:%S)] watchdog armed, ignoring audit records before $SINC
 CHAINS='[g]_(squad|hotpot|simpleqa|livemath|amazon|ucsb|bigcode)|[c]_(no_skill|direct_synthesis|skillopt|trace2skill)_r[123]\.sh|[g]_sb_freeze'
 
 kill_all() {
-  echo "[$(date -u +%H:%M:%S)] 熔断: $1" | tee -a outputs/gpt56/WATCHDOG_TRIPPED.txt
+  echo "[$(date -u +%H:%M:%S)] Circuit breaker tripped: $1" | tee -a outputs/gpt56/WATCHDOG_TRIPPED.txt
   for p in $(ps -eo pid,cmd | grep -E "$CHAINS" | awk '{print $1}'); do kill "$p" 2>/dev/null; done
   for p in $(ps -eo pid,cmd | grep -E '[p]aper1_spreadsheet_final|[f]ull_pipeline|[p]aper1_(squad|hotpotqa|simpleqa|livemath|aircraft|bigcodebench)' | awk '{print $1}'); do kill "$p" 2>/dev/null; done
 }
@@ -32,12 +32,12 @@ for i in $(seq 1 3000); do
   sleep 180
   alive=$(ps -eo cmd | grep -cE "$CHAINS")
   if [ "$alive" -eq 0 ]; then
-    echo "[$(date -u +%H:%M:%S)] 所有 chain 结束,看门狗退出"; exit 0
+    echo "[$(date -u +%H:%M:%S)] All chains finished, watchdog exiting"; exit 0
   fi
 
   up=0
   for p in 9310 9311; do ss -ltn 2>/dev/null | grep -q ":$p " && up=$((up+1)); done
-  [ "$up" -eq 0 ] && { kill_all "两个 bridge 都已下线"; exit 1; }
+  [ "$up" -eq 0 ] && { kill_all "Both bridges are down"; exit 1; }
 
   [ -f "$A" ] || continue
 
@@ -66,7 +66,7 @@ PY
   rate=$(echo "$out" | awk '{print $2}')
   # A handful of ExpiredToken is survivable: RefreshableCredentials re-runs ada
   # and the bridge fails those calls fast. Sustained rejection is not.
-  [ "${fatal:-0}" -gt 50 ] && { kill_all "AWS 凭证被拒 ${fatal} 次 (窗口内)"; exit 1; }
-  [ "${rate:-0}" -gt 40 ] && { kill_all "非凭证失败率 ${rate}%"; exit 1; }
+  [ "${fatal:-0}" -gt 50 ] && { kill_all "AWS credentials rejected ${fatal} times (within window)"; exit 1; }
+  [ "${rate:-0}" -gt 40 ] && { kill_all "Non-credential failure rate ${rate}%"; exit 1; }
   echo "[$(date -u +%H:%M:%S)] ok: chains=$alive bridges=$up fatal=${fatal} fail=${rate}%"
 done

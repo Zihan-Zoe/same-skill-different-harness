@@ -18,9 +18,9 @@ from paper_router.code.paths import CODE_DIR, E03_DIR, REPORT_DIR
 from paper_router.code.report_e03 import fmt, num, read, read_csv, table
 
 
-SCOPE_NAMES = {'qwen_main': 'Qwen / Default / 10 配置',
-               'cross_model_shared_skills': '四模型 / Default / 40 配置',
-               'qwen_budget': 'Qwen / 三档预算 / 24 配置'}
+SCOPE_NAMES = {'qwen_main': 'Qwen / Default / 10 configs',
+               'cross_model_shared_skills': 'Four models / Default / 40 configs',
+               'qwen_budget': 'Qwen / three budgets / 24 configs'}
 
 
 COLORS = {
@@ -262,7 +262,7 @@ def result_table(entries, models, policies, baseline, learning):
             rows.append([p['benchmark'], model, f"{fixed['validation_tasks']} / {fixed['validation_groups']}"] +
                 [fmt(value_row(p['name'], model, policy, baseline, learning)['quality'], percent=True)
                  for policy in policies])
-    return table(['Benchmark', '固定模型', '任务 / 组'] + [LABELS[p] for p in policies], rows)
+    return table(['Benchmark', 'Fixed model', 'Tasks / groups'] + [LABELS[p] for p in policies], rows)
 
 
 def contrast_table(learning, contrasts):
@@ -275,8 +275,8 @@ def contrast_table(learning, contrasts):
         rows.append([SCOPE_NAMES.get(portfolio.split('__')[0], portfolio.split('__')[0]), fixed['benchmark'],
             fmt(ja['quality_delta_pp'], sign=True), f"[{fmt(ja['quality_ci_low_pp'])}, {fmt(ja['quality_ci_high_pp'])}]",
             fmt(jf['quality_delta_pp'], sign=True), f"[{fmt(jf['quality_ci_low_pp'])}, {fmt(jf['quality_ci_high_pp'])}]"])
-    return table(['候选集合', 'Benchmark', 'Joint−Additive / pp', '95% CI / pp',
-                  'Joint−训练最佳固定 / pp', '95% CI / pp'], rows)
+    return table(['Portfolio', 'Benchmark', 'Joint−Additive / pp', '95% CI / pp',
+                  'Joint−Train-best fixed / pp', '95% CI / pp'], rows)
 
 
 def resource_aux_table(baseline_rows):
@@ -288,8 +288,8 @@ def resource_aux_table(baseline_rows):
             r.get('action') or '—', fmt(r.get('train_observed_tokens'), 1),
             fmt(r.get('validation_observed_tokens'), 1), fmt(r.get('quality'), percent=True),
             r.get('reason') or '—'])
-    return table(['候选集合', 'Benchmark', '状态', '选择的固定 action', '训练 tokens/任务',
-                  '验证 tokens/任务', '验证质量', '原因'], rows)
+    return table(['Portfolio', 'Benchmark', 'Status', 'Selected fixed action', 'Train tokens/task',
+                  'Validation tokens/task', 'Validation quality', 'Reason'], rows)
 
 
 def expansion_table(path):
@@ -305,8 +305,8 @@ def expansion_table(path):
             fmt(joint['old_quality'], percent=True), fmt(joint['new_quality'], percent=True),
             fmt(joint['quality_delta_pp'], sign=True),
             f"[{fmt(joint['quality_ci_low_pp'])}, {fmt(joint['quality_ci_high_pp'])}]"])
-    return table(['候选集合', 'Benchmark', '配置数', '旧最佳固定', '新最佳固定', '固定变化 / pp',
-                  '旧 Joint', '新 Joint', 'Joint 变化 / pp', 'Joint 变化 95% CI'], output)
+    return table(['Portfolio', 'Benchmark', 'Configs', 'Old best fixed', 'New best fixed', 'Fixed change / pp',
+                  'Old Joint', 'New Joint', 'Joint change / pp', 'Joint change 95% CI'], output)
 
 
 def resource_reference_table(out, learning):
@@ -319,8 +319,8 @@ def resource_reference_table(out, learning):
             fmt(g['reference_gap_pp'], sign=True), f"[{fmt(g['ci_low_pp'])}, {fmt(g['ci_high_pp'])}]",
             fmt(r['observed_tokens'], 1), r['observed_tokens_missing_tasks'],
             fmt(r['observed_calls'], 3), r['observed_calls_missing_tasks']])
-    return table(['候选集合', 'Benchmark', 'Reference 质量', 'Reference−Joint / pp', '95% CI',
-                  'Joint tokens/任务', '缺 token 任务', 'Joint calls/任务', '缺 call 任务'], rows)
+    return table(['Portfolio', 'Benchmark', 'Reference quality', 'Reference−Joint / pp', '95% CI',
+                  'Joint tokens/task', 'Tasks missing tokens', 'Joint calls/task', 'Tasks missing calls'], rows)
 
 
 def fixed_h3_appendix(rows):
@@ -331,11 +331,11 @@ def fixed_h3_appendix(rows):
             fmt(r['h2_quality'], percent=True), fmt(r['h3_quality'], percent=True),
             fmt(r['quality_delta_pp'], sign=True),
             f"[{fmt(r['quality_ci_low_pp'])}, {fmt(r['quality_ci_high_pp'])}]"])
-    return '\n'.join(['# H3−H2：全部预先固定的同模型、同 skill 对照', '',
-        '每行保持模型、skill、historical Default、验证任务及三次 repeats 不变，比较已保存的 H3 和 H2 原生质量。58 条是完整预定义集合，不按质量差筛选。', '',
-        '区间使用 canonical group 配对 bootstrap，2,000 次、seed=42、95% percentile，未经多重比较校正。Qwen 主实验与跨模型集合中的相同 Qwen 任务重复出现，不能把它们当作独立重复证据。历史 runtime 和 UCSB 实际 replay 选择机制限制见 [主报告](analysis.md)。', '',
-        table(['候选集合', 'Benchmark', '模型', 'Skill', '任务 / 组', 'H2', 'H3', 'H3−H2 / pp', '95% CI / pp'], values), '',
-        '[机器可读完整表](h3_fixed_contrasts.csv)', ''])
+    return '\n'.join(['# H3−H2: all pre-fixed same-model, same-skill contrasts', '',
+        'Each row holds the model, skill, historical Default, validation tasks, and three repeats fixed, and compares the saved H3 and H2 native quality. The 58 rows are the complete pre-defined set, not filtered by quality difference.', '',
+        'Intervals use a canonical-group paired bootstrap, 2,000 draws, seed=42, 95% percentile, uncorrected for multiple comparisons. The same Qwen tasks recur in the Qwen main experiment and the cross-model portfolio, so they cannot be treated as independent repeated evidence. Limitations of historical runtime and the actual UCSB replay selection mechanism are in the [main report](analysis.md).', '',
+        table(['Portfolio', 'Benchmark', 'Model', 'Skill', 'Tasks / groups', 'H2', 'H3', 'H3−H2 / pp', '95% CI / pp'], values), '',
+        '[Full machine-readable table](h3_fixed_contrasts.csv)', ''])
 
 
 def fixed_h3_summary(rows):
@@ -348,7 +348,7 @@ def fixed_h3_summary(rows):
             sum(num(r['quality_delta_pp']) < -1e-10 for r in selected),
             sum(num(r['quality_ci_low_pp']) > 1e-10 for r in selected),
             sum(num(r['quality_ci_high_pp']) < -1e-10 for r in selected)])
-    return table(['Skill', '具名对照条数', 'H3 点估计提高', '持平', '降低', '未校正 CI 全正', '未校正 CI 全负'], result)
+    return table(['Skill', 'Named contrasts', 'H3 point estimate up', 'Tied', 'Down', 'Uncorrected CI all positive', 'Uncorrected CI all negative'], result)
 
 
 def result_interpretation(out, learning, contrasts, h3_fixed):
@@ -356,46 +356,46 @@ def result_interpretation(out, learning, contrasts, h3_fixed):
     fixed = {(r['portfolio'], r['model'], r['skill']): r for r in h3_fixed}
     qwen = [r for r in h3_fixed if r['scope'] == 'qwen_main' and r['skill'] == 'skillopt']
     directions = []
-    for label, condition in [('提高', lambda v: v > 1e-10),
-                              ('持平', lambda v: abs(v) <= 1e-10),
-                              ('降低', lambda v: v < -1e-10)]:
+    for label, condition in [('Up', lambda v: v > 1e-10),
+                              ('Tied', lambda v: abs(v) <= 1e-10),
+                              ('Down', lambda v: v < -1e-10)]:
         chosen = [r for r in qwen if condition(num(r['quality_delta_pp']))]
-        directions.append(label + '：' + '、'.join(r['benchmark'] + ' ' +
+        directions.append(label + ': ' + ', '.join(r['benchmark'] + ' ' +
             fmt(r['quality_delta_pp'], sign=True) + ' pp' for r in chosen))
-    lines = ['**H3 对同一 SkillOpt 配方的作用并不一致。** Qwen 九项的完整方向为：' + '；'.join(directions) + '。']
+    lines = ['**The effect of H3 on the same SkillOpt recipe is not consistent.** The full directions across the nine Qwen benchmarks are: ' + '; '.join(directions) + '.']
     for benchmark in ('Hotpot Context', 'Hotpot FullWiki', 'Spreadsheet'):
         r = fixed['qwen_main__' + benchmark.replace(' ', '_'), 'Qwen', 'skillopt']
-        lines.append(f"- {benchmark} 的 SkillOpt H3−H2 为 {fmt(r['quality_delta_pp'], sign=True)} pp，"
-            f"95% CI [{fmt(r['quality_ci_low_pp'])}, {fmt(r['quality_ci_high_pp'])}]。"
-            '这是固定配方上的历史质量差，不能自动写成 router 的学习收益。')
+        lines.append(f"- {benchmark} SkillOpt H3−H2 is {fmt(r['quality_delta_pp'], sign=True)} pp, "
+            f"95% CI [{fmt(r['quality_ci_low_pp'])}, {fmt(r['quality_ci_high_pp'])}]. "
+            'This is a historical quality difference on a fixed recipe and cannot automatically be written up as a learning gain of the router.')
     p = 'qwen_main__Amazon'
-    lines.append(f"**Amazon 的改善也被强固定策略实现。** 扩展后固定 / Additive / Joint 为 " +
+    lines.append(f"**The Amazon improvement is also realized by the strong fixed policy.** After expansion, fixed / Additive / Joint are " +
         ' / '.join(fmt(learning[p, method]['quality'], percent=True) for method in ('best_fixed', 'additive', 'joint')) +
-        '，且仅有 5 个验证任务。不能把选择了更好的新增固定候选带来的改善全部归功于逐题路由。')
+        ', with only 5 validation tasks. The improvement from selecting a better newly added fixed candidate cannot all be credited to per-task routing.')
     if (out / 'candidate_expansion.csv').exists():
         exp = {(r['portfolio'], r['policy']): r for r in read_csv(out / 'candidate_expansion.csv')}
         p = 'qwen_main__Spreadsheet'
         f, j = exp[p, 'best_fixed'], exp[p, 'joint']
-        lines.append('**Spreadsheet 展示了训练选择与验证结果可能不一致。** '
-            f"训练最佳固定加入 H3 后改选新的候选，验证质量从 {fmt(f['old_quality'], percent=True)} 降至 "
-            f"{fmt(f['new_quality'], percent=True)}；Joint 从 {fmt(j['old_quality'], percent=True)} 变为 "
-            f"{fmt(j['new_quality'], percent=True)}。这与某个 SkillOpt H3 配方优于 H2 可以同时成立："
-            '训练选择和 router 学习仍可能选错，新增 action 不保证验证收益。')
+        lines.append('**Spreadsheet shows that training selection and validation results can disagree.** '
+            f"After adding H3, train-best fixed switches to a new candidate and validation quality drops from {fmt(f['old_quality'], percent=True)} to "
+            f"{fmt(f['new_quality'], percent=True)}; Joint goes from {fmt(j['old_quality'], percent=True)} to "
+            f"{fmt(j['new_quality'], percent=True)}. This can hold alongside some SkillOpt H3 recipe beating H2: "
+            'training selection and router learning can still choose wrongly, and new actions do not guarantee validation gains.')
     comparison = {(r['portfolio'], r['policy'], r['baseline']): r for r in contrasts}
     cross = [r for r in contrasts if r['portfolio'].startswith('cross_model_shared_skills__')
              and r['policy'] == 'joint' and r['baseline'] == 'additive']
     positive = [r for r in cross if num(r['quality_delta_pp']) > 1e-10]
-    lines.append('**四模型 Joint 的正向点估计发生了变化。** ' + '；'.join(
-        f"{r['benchmark']} 的 Joint−Additive 为 {fmt(r['quality_delta_pp'], sign=True)} pp，CI "
+    lines.append('**The positive point estimates of four-model Joint have changed.** ' + '; '.join(
+        f"{r['benchmark']} Joint−Additive is {fmt(r['quality_delta_pp'], sign=True)} pp, CI "
         f"[{fmt(r['quality_ci_low_pp'])}, {fmt(r['quality_ci_high_pp'])}]" for r in positive) +
-        '。这些区间均跨过零，当前还不足以确立稳定优势；旧 32-action 集合的“没有正向点估计”不能继续套用到新 40-action 结果。')
+        '. These intervals all cross zero, so a stable advantage is not yet established; the "no positive point estimate" of the old 32-action portfolio can no longer be applied to the new 40-action results.')
     p = 'qwen_main__SQuAD'
     a, f = comparison[p, 'joint', 'additive'], comparison[p, 'joint', 'best_fixed']
-    lines.append('**Qwen SQuAD 仍需要同时看强固定和容量敏感性。** '
-        f"Joint−Additive 为 {fmt(a['quality_delta_pp'], sign=True)} pp，但 Joint−固定仅 "
-        f"{fmt(f['quality_delta_pp'], sign=True)} pp，CI [{fmt(f['quality_ci_low_pp'])}, {fmt(f['quality_ci_high_pp'])}]。"
-        f"DF 匹配 Joint / 固定为 {fmt(learning[p, 'joint_df_matched']['quality'], percent=True)} / "
-        f"{fmt(learning[p, 'best_fixed']['quality'], percent=True)}；52 个验证问题只有 8 个文章组。")
+    lines.append('**Qwen SQuAD still requires looking at both the strong fixed policy and capacity sensitivity.** '
+        f"Joint−Additive is {fmt(a['quality_delta_pp'], sign=True)} pp, but Joint−Fixed is only "
+        f"{fmt(f['quality_delta_pp'], sign=True)} pp, CI [{fmt(f['quality_ci_low_pp'])}, {fmt(f['quality_ci_high_pp'])}]. "
+        f"DF-matched Joint / fixed are {fmt(learning[p, 'joint_df_matched']['quality'], percent=True)} / "
+        f"{fmt(learning[p, 'best_fixed']['quality'], percent=True)}; the 52 validation questions form only 8 article groups.")
     return '\n\n'.join(lines)
 
 
@@ -446,78 +446,78 @@ def render(out=E03_DIR / 'h3_extension', report=REPORT_DIR / 'E03/h3_extension')
                 sum(num(r['quality_delta_pp']) < -1e-10 for r in rows))
     japos, jazero, janeg = counts(ja)
     jfpos, jfzero, jfneg = counts(jf)
-    lines = ['# E03 H3 扩展：重新评估候选选择与逐 benchmark 点图', '',
-        '**已把有来源审计的 H3/NoSkill 与 H3/SkillOpt 纳入主实验候选，并在扩展后的相同候选集合上重新拟合、评估 Additive、Joint 与强固定基线。** 原 E03 与之前固定 baseline 补充保持为独立版本。本次不把未测 H3/DirectSkill、H3/Trace2Skill 或 H3 budget 当作可用 action。', '',
-        f"本次读取 {summary.get('h3_records', '已审计')} 条新增开发 H3 记录，共 {len(manifest['portfolios'])} 个候选集合，"
-        f"生成 {summary.get('contrasts', '已保存')} 条交互与 {summary.get('paired_baseline_comparisons', '已保存')} 条基线配对比较。"
-        f"没有新增模型或 GPU 实验；父结果哈希保持状态为 {summary.get('parent_results_unchanged', '见审计')}。", '',
-        f'新集合的 Joint 相对 Additive：{japos} 项提高、{jazero} 项持平、{janeg} 项降低；相对训练最佳固定：{jfpos} 项提高、{jfzero} 项持平、{jfneg} 项降低。这些是重叠候选集合上的开发点估计计数，不能当作独立重复验证或多重校正后的显著性结论。', '',
-        '**当前结论是 H3 能改善部分固定配置，但没有使 Joint 普遍优于强固定或 Additive。** 新增动作的价值、训练选择噪声和 router 的可学习收益需要分别判断。', '',
-        '## 1. 新增了什么，哪些没有变化', '',
-        table(['范围', '本次候选', '新增与限制'], [
-            ['Qwen 九项主实验', '原 8 + H3/NoSkill + H3/SkillOpt = 10', '所有任务都要求对应已测 H3 的三个 repeats'],
-            ['四模型五项共同 skill', '每模型 10 配置，共 40', '不是完整 4 model × 3 harness × 4 skill 的 48 配置'],
-            ['Qwen 三项 budget', '4 skill × H1/H2 × 3 budget = 24', '沿用冻结 sweep；不含 H3，不能标成 H3/High'],
-            ['数据与分区', '沿用 E01 canonical groups', '新提取 train/validation 的 H3 记录；不打开 locked test outcome'],
-            ['学习设置', '原 69 维 task-only 输入、ridge λ=10、同一 pairwise basis 规则', '候选改变后重新拟合；不能沿用旧预测后直接添加 H3 选项'],
-            ['Reference', '相同新集合内的 κ=2 repeat-crossfit 参照', '历史标签有特权，不是可部署 router 或精确上界'],
+    lines = ['# E03 H3 extension: re-evaluating candidate selection and per-benchmark point plots', '',
+        '**Provenance-audited H3/NoSkill and H3/SkillOpt have been added to the main-experiment candidates, and Additive, Joint, and the strong fixed baseline are refit and re-evaluated on the same expanded portfolios.** The original E03 and the earlier fixed-baseline supplement are kept as separate versions. Untested H3/DirectSkill, H3/Trace2Skill, and H3 budget are not treated as available actions.', '',
+        f"This run reads {summary.get('h3_records', 'audited')} new development H3 records across {len(manifest['portfolios'])} portfolios, "
+        f"producing {summary.get('contrasts', 'saved')} interactions and {summary.get('paired_baseline_comparisons', 'saved')} paired baseline comparisons. "
+        f"No new model or GPU experiments; parent result hashes unchanged status is {summary.get('parent_results_unchanged', 'see audit')}.", '',
+        f'On the new portfolios, Joint vs Additive: {japos} up, {jazero} tied, {janeg} down; vs train-best fixed: {jfpos} up, {jfzero} tied, {jfneg} down. These are development point-estimate counts on overlapping portfolios and cannot be treated as independent replications or significance after multiple-testing correction.', '',
+        '**The current conclusion is that H3 improves some fixed configurations but does not make Joint generally better than a strong fixed policy or Additive.** The value of new actions, training-selection noise, and the learnable gain of the router must be judged separately.', '',
+        '## 1. What was added and what was unchanged', '',
+        table(['Scope', 'Candidates in this run', 'Additions and limitations'], [
+            ['Nine Qwen main experiments', 'Original 8 + H3/NoSkill + H3/SkillOpt = 10', 'All tasks require three repeats of the corresponding measured H3'],
+            ['Four models x five shared-skill benchmarks', '10 configs per model, 40 in total', 'Not the full 48 configs of 4 model × 3 harness × 4 skill'],
+            ['Three Qwen budgets', '4 skill × H1/H2 × 3 budget = 24', 'Reuses the frozen sweep; no H3, cannot be labeled H3/High'],
+            ['Data and splits', 'Reuses E01 canonical groups', 'Newly extracted train/validation H3 records; locked test outcomes not opened'],
+            ['Learning setup', 'Original 69-dim task-only input, ridge λ=10, same pairwise basis rule', 'Refit after candidates change; old predictions are not reused with H3 options simply appended'],
+            ['Reference', 'κ=2 repeat-crossfit reference within the same new portfolio', 'Historical labels are privileged; not a deployable router or exact upper bound'],
         ]), '',
-        'H3 的语义是 **H2 加一次不使用 gold correctness 的 reflection/revision**；它不是 H4 的 oracle feedback。这里的 H3 是一个完整历史执行配置，从该执行记录取得质量与已捕获资源；不会把其他独立 H2 运行的状态或结果当作免费 continuation。', '',
-        '## 2. 点图的统一规则', '',
-        '横轴是 benchmark，纵轴是 benchmark 原生质量百分制（0–100）。每个策略使用固定颜色；**固定策略与均匀随机是空心点，Additive、Joint、DF 匹配 Joint 是实心点**。同一 benchmark 内做小幅横向错位，避免相同分数完全重叠；不连接点。图中是三次历史执行平均后的点估计，配对分组 CI 单独保存在表格中。', '',
-        '**Uniform random 是当前候选集合上等权混合的解析期望分数，不是 E02 的成本匹配混合。** 加入 H3 后它的动作分布也随之改变。Train-best fixed 则在新集合中重新依据训练均分选出一个配置，验证阶段固定使用，不依据验证结果选配置。', '',
-        '为了避免把特权参照当成部署方法，Reference 不放进主点图，完整 reference gap 另列。', '',
-        '## 3. Qwen 九项主实验：10-action 集合', '',
-        '![Qwen 九项逐 benchmark 点图](qwen_benchmark_points.png)', '',
-        '[矢量 SVG](qwen_benchmark_points.svg) · [高分辨率 PNG](qwen_benchmark_points.png)', '',
+        'H3 means **H2 plus one reflection/revision that does not use gold correctness**; it is not the oracle feedback of H4. H3 here is a complete historical execution configuration, with quality and captured resources taken from that execution record; the state or results of other independent H2 runs are not treated as free continuation.', '',
+        '## 2. Common rules for the point plots', '',
+        'The x-axis is benchmark and the y-axis is benchmark native quality on a 0–100 scale. Each policy has a fixed color; **fixed policies and uniform random are hollow points, Additive, Joint, and DF-matched Joint are filled points**. Points within a benchmark are slightly offset horizontally so identical scores do not fully overlap; points are not connected. The plots show point estimates averaged over three historical runs; paired grouped CIs are saved separately in tables.', '',
+        '**Uniform random is the analytic expected score of an equal-weight mixture over the current portfolio, not the cost-matched mixture of E02.** Its action distribution changes after H3 is added. Train-best fixed re-selects one configuration on the new portfolio by training mean and uses it fixed at validation; configurations are not chosen from validation results.', '',
+        'To avoid treating a privileged reference as a deployable method, Reference is not in the main point plots; the full reference gap is listed separately.', '',
+        '## 3. Nine Qwen main experiments: 10-action portfolio', '',
+        '![Nine Qwen per-benchmark point plot](qwen_benchmark_points.png)', '',
+        '[Vector SVG](qwen_benchmark_points.svg) · [High-resolution PNG](qwen_benchmark_points.png)', '',
         result_table(panels(manifest, 'qwen_main'), ['Qwen'], MAIN_POLICIES, baseline, learning), '',
-        '## 4. 四模型五项：40-action 集合', '',
-        '**每个子图只固定具名 baseline 的模型；训练最佳固定、均匀随机、Additive 与 Joint 使用整个 40-action 集合，因此这些全局策略在四个子图重复显示。** 这种比较回答整套路由策略相对各模型固定配方的表现，不能解释成只有模型权重改变的因果效应。', '',
-        '![四模型五项逐 benchmark 分面点图](cross_model_benchmark_points.png)', '',
-        '[矢量 SVG](cross_model_benchmark_points.svg) · [高分辨率 PNG](cross_model_benchmark_points.png)', '',
+        '## 4. Four models x five benchmarks: 40-action portfolio', '',
+        '**Each subplot fixes the model only for the named baselines; train-best fixed, uniform random, Additive, and Joint use the full 40-action portfolio, so these global policies repeat across the four subplots.** This comparison answers how the full routing policy performs against each model\'s fixed recipes, and cannot be read as a causal effect of changing model weights alone.', '',
+        '![Four models x five benchmarks faceted point plot](cross_model_benchmark_points.png)', '',
+        '[Vector SVG](cross_model_benchmark_points.svg) · [High-resolution PNG](cross_model_benchmark_points.png)', '',
         result_table(panels(manifest, 'cross_model_shared_skills'), MODELS, MAIN_POLICIES, baseline, learning), '',
-        '## 5. 三项 budget：H3 尚不可用', '',
-        'NoSkill H1/H2 与 SkillOpt H2 主点使用 Medium；Low 简单固定和 High H2/SkillOpt 另用独立颜色。这里仍是父 E03 冻结的同一 24-action 集合。', '',
-        '![三项预算 benchmark 点图](budget_benchmark_points.png)', '',
-        '[矢量 SVG](budget_benchmark_points.svg) · [高分辨率 PNG](budget_benchmark_points.png)', '',
+        '## 5. Three budgets: H3 not yet available', '',
+        'The main NoSkill H1/H2 and SkillOpt H2 points use Medium; Low simple fixed and High H2/SkillOpt use separate colors. This is still the same frozen 24-action portfolio of the parent E03.', '',
+        '![Three-budget benchmark point plot](budget_benchmark_points.png)', '',
+        '[Vector SVG](budget_benchmark_points.svg) · [High-resolution PNG](budget_benchmark_points.png)', '',
         result_table(panels(manifest, 'qwen_budget'), ['Qwen'], BUDGET_POLICIES, baseline, learning), '',
-        '## 6. Joint 是否超过强固定与 Additive', '',
-        '新增 H3 可能让某个固定配置更强，也可能改变任务间的可选择空间。只有在相同扩展集合上比较重新训练的 router 和训练最佳固定，才能区分这两种情况；不能仅凭新 Joint 比旧 Joint 高就证明方法收益。', '',
+        '## 6. Does Joint beat the strong fixed policy and Additive', '',
+        'Adding H3 may make some fixed configuration stronger, or may change the selectable space across tasks. Only comparing retrained routers with train-best fixed on the same expanded portfolio can distinguish the two; a new Joint scoring higher than the old Joint alone does not prove a method gain.', '',
         contrast_table(learning, contrasts), '',
         result_interpretation(out, learning, contrasts, h3_fixed) if h3_fixed else '', '',
-        '### H3 对同一个固定配置是否普遍有帮助', '',
-        fixed_h3_summary(h3_fixed) if h3_fixed else '固定 H3−H2 对照见原始质量表。', '',
-        '这些统计完整覆盖预定义的 NoSkill 与 SkillOpt 同模型对照，包含重叠任务；不是独立成功次数或多重检验后的显著性计数。H3 的 revision 可以改对也可以改错，不能预设 H3 总是优于 H2。每条 H2/H3 分数与配对区间见 [完整 H3−H2 附表](h3_fixed_effects.md) 和 [CSV](h3_fixed_contrasts.csv)。', '',
-        '### 扩展前后的同策略变化', '',
+        '### Does H3 generally help the same fixed configuration', '',
+        fixed_h3_summary(h3_fixed) if h3_fixed else 'Fixed H3−H2 contrasts are in the raw quality table.', '',
+        'These counts fully cover the pre-defined NoSkill and SkillOpt same-model contrasts, including overlapping tasks; they are not independent success counts or significance counts after multiple testing. H3 revision can fix or break answers, so H3 cannot be presumed to always beat H2. Each H2/H3 score and paired interval is in the [full H3−H2 appendix](h3_fixed_effects.md) and [CSV](h3_fixed_contrasts.csv).', '',
+        '### Same-policy changes before and after expansion', '',
         expansion_table(out / 'candidate_expansion.csv') if (out / 'candidate_expansion.csv').exists() else
-            '扩展前后比较见保存的候选集合与独立原结果。', '',
-        '预算集合未新增 H3，是同一冻结候选的参照；主实验集合同时改变训练标签矩阵、候选数和 action basis。上表不把变化解释成纯 H3 因果收益，尤其要对照训练最佳固定是否也得到相同或更大的改善。完整固定变化 CI 与其他策略变化见 [candidate_expansion.csv](candidate_expansion.csv)。', '',
-        '### 最大训练 token 的固定策略：单独的资源代理敏感性', '',
-        '![训练 token 最大固定策略的逐 benchmark 点图](max_train_token_points.png)', '',
-        '[矢量 SVG](max_train_token_points.svg) · [高分辨率 PNG](max_train_token_points.png)', '',
+            'Before/after expansion comparisons are in the saved portfolios and the separate original results.', '',
+        'The budget portfolio adds no H3 and is a reference on the same frozen candidates; the main-experiment portfolio simultaneously changes the training label matrix, candidate count, and action basis. The table above does not interpret changes as pure causal H3 gains; in particular, check whether train-best fixed gets the same or a larger improvement. Full fixed-change CIs and other policy changes are in [candidate_expansion.csv](candidate_expansion.csv).', '',
+        '### Max training-token fixed policy: a separate resource-proxy sensitivity', '',
+        '![Per-benchmark point plot of the max training-token fixed policy](max_train_token_points.png)', '',
+        '[Vector SVG](max_train_token_points.svg) · [High-resolution PNG](max_train_token_points.png)', '',
         resource_aux_table(baseline_rows), '',
-        '该控制在整个新候选集合内，以训练集已返回 input+output token 均值最大选择一个固定 action；没有使用验证费用或正确性。任何训练候选的必要 token 缺失，就不生成该策略的质量点，图下标注 NA；不能用零代替缺失，也不能忽略资料缺失的模型后偷偷取最大。它不等于最大美元费用、最大验证消费或最高质量。', '',
-        '### Reference 与可恢复资源', '',
+        'This control selects one fixed action within the whole new portfolio by the highest mean returned input+output tokens on the training set; it uses neither validation cost nor correctness. If any training candidate lacks the required tokens, no quality point is produced for this policy and NA is marked below the axis; missing values cannot be replaced by zero, nor can the maximum be quietly taken after ignoring models with missing data. It is not the same as maximum dollar cost, maximum validation consumption, or highest quality.', '',
+        '### Reference and recoverable resources', '',
         resource_reference_table(out, learning) if (out / 'resources.csv').exists() and
             (out / 'reference_gaps.csv').exists() else '', '',
-        'Reference−Joint 是历史 repeat-crossfit 参照差，可以为负；没有把 reference 所使用标签的获取成本当作免费的在线诊断。Tokens/calls 是所选执行的观测小计，捕获到的 H3 prefix 与 revision 计入；缺少的请求、工具、grader 或完整 wall-time 不补造。', '',
-        '全部 baseline / router 对照见 [baseline_comparisons.csv](baseline_comparisons.csv)；新扩展和旧集合的原始结果均保留。交互仍使用任务内三次均分及四格差分，并保留 LiveMath meta/non_meta 分层。', '',
-        '## 7. Additive / Joint 的输入与训练配置', '',
-        '本次统计/学习的解析配置见 [resolved_analysis_config.json](resolved_analysis_config.json)；候选与历史 target 配置证据见 [action_manifest.json](action_manifest.json) 和 [H3 来源与资源审计](h3_comparability_resource_audit.json)。分析 λ 与历史 target token/turn/timeout 是不同层级，不能互相代替。', '',
-        '**两者仍仅使用执行前合法任务文本，没有当前 H1/H2/H3 轨迹输入。** H3 在这里是候选输出配置的一部分，不是 router 先观察 H3 结果再做选择。训练可以使用 train 任务各 action 的历史得分；验证任务的真实得分只用于评估预先作出的选择。', '',
-        table(['字段', '实际约定'], [
-            ['输入', '64 维固定 signed unigram/bigram hash、四个 log1p 文本计数、截距，共 69 维'],
-            ['合法字段', '问题、执行前可见 context/instruction/user_prompt 等；禁止 task ID、gold、hidden correctness、future trajectory'],
-            ['监督', 'E01 train 任务每 action 三次原生质量的平均值'],
-            ['Additive', '任务条件下的 model/harness/skill/budget 主效应相加'],
-            ['Joint', '相同任务特征加可估计二因素 action 交互；不主张三阶交互或补全未测 action'],
-            ['稀疏 action basis 秩', 'Qwen 10 配置：Additive/Joint=6/10；四模型 40 配置：9/28；预算 24 配置沿用 7/18'],
-            ['参数与容量', '任务输入同为 69 维；Joint 的 action basis 更大。DF 匹配只控制训练 smoother trace，不保证容量所有方面相同'],
-            ['惩罚', 'λ=10；DF 匹配敏感性仅由训练设计的 spectrum 决定'],
-            ['选择', '预测质量 argmax；1e-12 容差平分按训练均分及冻结 action 顺序'],
-            ['分组 CI', 'canonical group 配对 bootstrap 2000 次、seed=42、95% percentile；先平均 repeats，不独立重采样 repeat'],
-            ['本次计算', 'CPU 离线；新增 target/optimizer/grader/API 调用=0；GPU 分配=0'],
-            ['运行目标', '质量优先；不是完整美元成本或端到端净效用优化'],
+        'Reference−Joint is a historical repeat-crossfit reference difference and can be negative; the cost of acquiring the labels the reference uses is not treated as a free online diagnostic. Tokens/calls are observed subtotals for the selected executions, including captured H3 prefix and revision; missing requests, tools, grader, or full wall-time are not fabricated.', '',
+        'All baseline / router comparisons are in [baseline_comparisons.csv](baseline_comparisons.csv); raw results for both the new expansion and old portfolios are kept. Interactions still use within-task means over three runs and four-cell differences, and keep the LiveMath meta/non_meta strata.', '',
+        '## 7. Inputs and training configuration of Additive / Joint', '',
+        'The resolved statistics/learning config of this run is in [resolved_analysis_config.json](resolved_analysis_config.json); candidate and historical target-config evidence is in [action_manifest.json](action_manifest.json) and the [H3 provenance and resource audit](h3_comparability_resource_audit.json). The analysis λ and the historical target token/turn/timeout are different levels and cannot substitute for each other.', '',
+        '**Both still use only legal pre-execution task text, with no current H1/H2/H3 trajectory input.** H3 here is part of the candidate output configuration, not something the router observes before choosing. Training may use historical scores of each action on train tasks; true scores of validation tasks are used only to evaluate pre-made selections.', '',
+        table(['Field', 'Actual convention'], [
+            ['Input', '64-dim fixed signed unigram/bigram hash, four log1p text counts, intercept; 69 dims in total'],
+            ['Legal fields', 'Question, pre-execution visible context/instruction/user_prompt, etc.; task ID, gold, hidden correctness, future trajectory prohibited'],
+            ['Supervision', 'Mean of three native-quality runs per action on E01 train tasks'],
+            ['Additive', 'Task-conditioned sum of model/harness/skill/budget main effects'],
+            ['Joint', 'Same task features plus estimable pairwise action interactions; no claim of third-order interactions or completion of untested actions'],
+            ['Sparse action basis rank', 'Qwen 10 configs: Additive/Joint=6/10; four-model 40 configs: 9/28; budget 24 configs unchanged at 7/18'],
+            ['Parameters and capacity', 'Task input is 69-dim for both; Joint has a larger action basis. DF matching controls only the training smoother trace and does not guarantee equal capacity in every respect'],
+            ['Penalty', 'λ=10; DF-matched sensitivity determined only by the spectrum of the training design'],
+            ['Selection', 'argmax of predicted quality; ties within 1e-12 tolerance broken by training mean and frozen action order'],
+            ['Grouped CI', 'canonical-group paired bootstrap, 2000 draws, seed=42, 95% percentile; repeats averaged first, not resampled independently'],
+            ['Computation in this run', 'CPU offline; new target/optimizer/grader/API calls=0; GPU allocation=0'],
+            ['Run objective', 'Quality first; not an optimization of full dollar cost or end-to-end net utility'],
         ]), '',
         '```bash',
         'UV_CACHE_DIR=/tmp/paper1-audit-uv-cache OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \\',
@@ -525,41 +525,41 @@ def render(out=E03_DIR / 'h3_extension', report=REPORT_DIR / 'E03/h3_extension')
         'UV_CACHE_DIR=/tmp/paper1-audit-uv-cache OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \\',
         'uv run --no-sync python -m paper_router.code.report_e03_h3', '```', '',
         '### Qwen Runtime Configuration', '',
-        table(['字段', '历史证据和本次范围'], [
-            ['Target / optimizer', '历史 Qwen/Qwen3.5-9B；本次不调用 target 或 optimizer，skill 保持冻结'],
-            ['Default', '保留各 benchmark historical Default；不映射为 sweep Medium'],
-            ['Sweep caps', 'Low=4096/3/120；Medium=16384/30/360；High=32768/60/720，max_tokens/max_turns/timeout_seconds 联合改变'],
-            ['新 sweep 温度 / request seed / thinking', '历史审计 temperature=0、top_p=1、seed=42、enable_thinking=false；不反推旧 H3 缺失值'],
-            ['Reasoning effort', 'Qwen backend 忽略；不能当作 thinking 配置'],
-            ['Model revision / vLLM / serve command / TP / dtype / context / tool parser', '历史不完整处保持 unknown/not captured；本次不建立它们跨来源等同'],
-            ['资源', '只使用可恢复的返回响应 tokens/calls；缺失保持 null，历史失败不删除'],
-            ['H3', '作为已运行的完整候选；不把其 reflection/revision 或初始 H2 执行记为免费'],
+        table(['Field', 'Historical evidence and scope of this run'], [
+            ['Target / optimizer', 'Historical Qwen/Qwen3.5-9B; no target or optimizer called in this run, skills kept frozen'],
+            ['Default', 'Keep each benchmark\'s historical Default; not mapped to sweep Medium'],
+            ['Sweep caps', 'Low=4096/3/120; Medium=16384/30/360; High=32768/60/720; max_tokens/max_turns/timeout_seconds change jointly'],
+            ['New sweep temperature / request seed / thinking', 'Historical audit temperature=0, top_p=1, seed=42, enable_thinking=false; missing old H3 values are not back-inferred'],
+            ['Reasoning effort', 'Ignored by the Qwen backend; cannot serve as the thinking configuration'],
+            ['Model revision / vLLM / serve command / TP / dtype / context / tool parser', 'Kept as unknown/not captured where history is incomplete; this run does not establish their cross-source equivalence'],
+            ['Resources', 'Only recoverable returned-response tokens/calls are used; missing values stay null, historical failures are not dropped'],
+            ['H3', 'Treated as a complete, already-run candidate; its reflection/revision and initial H2 execution are not counted as free'],
         ]), '',
-        '完整 runtime 记录见 [qwen_runtime_config.json](qwen_runtime_config.json)。资源缺失并不阻止质量报告，但不能据此主张 H3 比 H2 更省钱；High cap 也不是“最大真实费用”。', '',
-        '## 8. 解释边界与下一步', '',
-        '- H3 只补 NoSkill 与 SkillOpt；稀疏候选中的二阶交互只能在实际观测四格上解释，不能把缺失 H3/DirectSkill 或 H3/Trace2Skill 推算成结果。',
-        '- 三个 repeats 是历史重复执行，并非三个独立随机 seed；CI 条件于冻结运行与拟合策略，未覆盖所有训练、provider 漂移和方法选择的不确定性，也未作多重比较校正。',
-        '- SQuAD 52 个验证任务仅 8 个文章组；Amazon 5 题、BigCode 8 题。LiveMath 分层分别保留，但不是额外独立 benchmark。',
-        '- 跨模型比较的是 model+provider 配置；历史声明预算、dataset/evaluator 与 skill 来源相符，不等于所有运行细节完全受控。LiveMath 旧 H2 与新 H1 sweep 的 runtime 混杂限制仍保留。',
-        '- UCSB 的已审计 H3 实现总是选择 clean replay 的结果，不能按声明中“无效时回退 H2”的文字推断实际存在该 fallback。因此 H3 质量退化必须按实际 replay 选择规则解释，而不能把它当作保证不劣于 H2 的操作。',
-        '- Spreadsheet 旧 H1/H2 调用计数在 timeout 路径可能高于实际可见对话次数，H3 使用实际 conversation 计数；这些字段不是严格一致的 returned-call 口径。H3−H2 的该资源差只作历史计数诊断，不据此主张减少调用或成本。质量结果仍保留全部任务。',
-        '- 这次使用现有开发分区扩展 E03；E04 的强基线研究、E05 的一次轨迹诊断、E06 evidence scaling 与独立 locked-test 验证仍属于后续工作。', '',
-        '## 9. 文件', '',
-        '- [本次报告生成代码](../../../code/report_e03_h3.py)',
-        '- [独立数值验证代码](../../../code/validate_e03_h3.py)',
-        '- [父 E03 主报告](../analysis.md)',
-        '- [之前简单固定 / 总是 Hybrid 补充](../baselines/analysis.md)',
-        '- [本地 H3 扩展冻结结果](../../../resuslts/E03/h3_extension/)',
-        '- [点图机器可读数据](point_figure_data.csv)',
+        'Full runtime record in [qwen_runtime_config.json](qwen_runtime_config.json). Missing resources do not block quality reporting, but cannot support a claim that H3 is cheaper than H2; the High cap is also not the "maximum real cost".', '',
+        '## 8. Interpretation boundaries and next steps', '',
+        '- H3 adds only NoSkill and SkillOpt; second-order interactions in the sparse portfolio can only be interpreted on actually observed four-cell sets, and missing H3/DirectSkill or H3/Trace2Skill cannot be imputed as results.',
+        '- The three repeats are historical repeated runs, not three independent random seeds; CIs are conditional on frozen runs and fitted policies, do not cover all uncertainty from training, provider drift, and method selection, and are not corrected for multiple comparisons.',
+        '- SQuAD has 52 validation tasks in only 8 article groups; Amazon 5 tasks, BigCode 8 tasks. LiveMath strata are kept separately but are not extra independent benchmarks.',
+        '- Cross-model comparisons compare model+provider configurations; matching declared historical budgets, dataset/evaluator, and skill provenance does not mean every run detail is fully controlled. The runtime-confound limitation between the old LiveMath H2 and new H1 sweep remains.',
+        '- The audited UCSB H3 implementation always selects the clean replay result; the declared wording "fall back to H2 when invalid" cannot be used to infer that such a fallback actually exists. Hence H3 quality degradation must be interpreted under the actual replay selection rule, not treated as an operation guaranteed not to be worse than H2.',
+        '- Old Spreadsheet H1/H2 call counts may exceed the actually visible conversation turns on timeout paths, while H3 uses actual conversation counts; these fields are not a strictly consistent returned-call measure. The H3−H2 difference in this resource is only a historical count diagnostic and does not support claims of fewer calls or lower cost. Quality results still keep all tasks.',
+        '- This run extends E03 on the existing development splits; E04 strong-baseline study, E05 single trajectory diagnosis, E06 evidence scaling, and independent locked-test validation remain future work.', '',
+        '## 9. Files', '',
+        '- [Code that generates this report](../../../code/report_e03_h3.py)',
+        '- [Independent numeric validation code](../../../code/validate_e03_h3.py)',
+        '- [Parent E03 main report](../analysis.md)',
+        '- [Earlier simple fixed / always Hybrid supplement](../baselines/analysis.md)',
+        '- [Local frozen H3 extension results](../../../resuslts/E03/h3_extension/)',
+        '- [Machine-readable point-plot data](point_figure_data.csv)',
         '- [Qwen runtime](qwen_runtime_config.json)',
     ]
     for name in copied:
         lines.append(f'- [{name}]({name})')
     lines.append('')
     if (report.parent.parent / 'comparison_strategies.md').exists():
-        lines[2:2] = ['后续实验比较全部 [十四项策略（含 H3）](../../comparison_strategies.md)，按当次 TRAIN 选择和拟合；本次 E03 的 [v1 快照](../baseline_registry_v1.md) 保留。', '']
+        lines[2:2] = ['Later experiments compare all [fourteen policies (incl. H3)](../../comparison_strategies.md), selected and fit on the TRAIN split of each run; the [v1 snapshot](../baseline_registry_v1.md) of this E03 run is kept.', '']
     elif (report.parent / 'baseline_registry_v1.md').exists():
-        lines[2:2] = ['本次 E03 的配置与选择见 [历史 baseline v1 快照](../baseline_registry_v1.md)。', '']
+        lines[2:2] = ['The configuration and selection of this E03 run are in the [historical baseline v1 snapshot](../baseline_registry_v1.md).', '']
     (report / 'analysis.md').write_text('\n'.join(lines))
     return dict(report=str(report / 'analysis.md'), plotted_points=sum(p['quality_percent'] is not None for p in points),
                 point_records_including_unavailable=len(points),

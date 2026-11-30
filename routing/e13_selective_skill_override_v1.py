@@ -199,43 +199,43 @@ def build_report():
     summary=e.io.read(D/'summary.json');rows=e.io.read(D/'performance.json');contrasts=e.io.read(D/'contrasts.json');fits=e.io.read(D/'fit_manifest.json')['fits']
     benches=summary['benchmarks'];macro={r['policy']:r for r in rows if r['benchmark']=='Benchmark-equal macro'}
     def c(policy):return next(x for x in contrasts if x['benchmark']=='Benchmark-equal macro' and x['policy']==policy)
-    out=['# E13：Stable-advantage Selective Skill Override','',
-      'E13 将 `Trace2Skill+H2+Default` 设为严格默认，只在 source-trained predictor 给出超过 source-only 阈值的正 stable advantage 时切换到 NoSkill、Direct 或 SkillOpt。Harness、Budget 和模型均固定。没有新增模型调用或 GPU 运行，最终 TEST 未读取。','',
-      '## 主结果','',
+    out=['# E13: Stable-advantage Selective Skill Override','',
+      'E13 makes `Trace2Skill+H2+Default` the strict default and switches to NoSkill, Direct, or SkillOpt only when the source-trained predictor gives a positive stable advantage above a source-only threshold. Harness, Budget, and model are all fixed. There are no new model calls or GPU runs, and the final TEST was not read.','',
+      '## Main Results','',
       '| Method | Performance | Δ vs Trace [95% CI] | Override rate | Override precision | Stable precision | Gain-weighted recall | Headroom capture |','|---|---:|---:|---:|---:|---:|---:|---:|']
     for policy in METHODS:
         r=macro[policy];cc=c(policy);hc=summary['headroom_capture_ratio'][policy]
         f=lambda x:'NA' if x is None else f'{100*x:.1f}%'
         out.append(f"| {policy} | {r['performance']:.2f}% | {cc['mean']:+.2f} [{cc['ci_low']:+.2f}, {cc['ci_high']:+.2f}] | {f(r.get('override_rate'))} | {f(r.get('override_precision'))} | {f(r.get('stable_override_precision'))} | {f(r.get('gain_weighted_recall'))} | {f(hc)} |")
-    out += ['',f"Cross-repeat Skill reference 与 Trace 的 macro gap 为 **{summary['stable_headroom_pp']:.2f} pp**。Headroom capture 使用实际 Router improvement 除以该稳定 reference gap；负值保留。",'',
-      '## 分 benchmark','',
+    out += ['',f"The macro gap between the cross-repeat Skill reference and Trace is **{summary['stable_headroom_pp']:.2f} pp**. Headroom capture divides the realized Router improvement by this stable reference gap; negative values are kept.",'',
+      '## Per Benchmark','',
       '| Benchmark | Trace | E11 RBF | Stable-gap RBF | Retrieval | Random | Observed Oracle | Stable reference |','|---|---:|---:|---:|---:|---:|---:|---:|']
     for b in benches:
         by={r['policy']:r for r in rows if r['benchmark']==b}
         out.append('| '+b+' | '+' | '.join(f"{by[p]['performance']:.2f}" for p in METHODS)+' |')
     out += ['', '## Cross-fitted stable supervision','',
-      '对每个 alternative skill 和 held repeat 独立计算：','',
+      'Computed independently for each alternative skill and held repeat:','',
       r'\[A_s(x)=\frac13\sum_{r=1}^3 \mathbf 1[\bar\Delta_{s,-r}(x)>0]\Delta_{s,r}(x).\]','',
-      '三次结果不会先共同决定 alternative。RBF 和 retrieval 预测三个 alternative 的连续 `A_s`；默认 Trace 的 advantage 固定为 0。训练权重为 `0.05 + max_s[A_s]_+`，使高收益 exception 获得更大权重，同时保留背景任务。','',
+      'The three results do not jointly decide the alternative first. RBF and retrieval predict the continuous `A_s` of the three alternatives; the default Trace advantage is fixed at 0. Training weights are `0.05 + max_s[A_s]_+`, giving high-gain exceptions more weight while keeping background tasks.','',
       '## Nested source-only selection','',
       '| Held-out target family | Source families | RBF λ / τ / source OOF | Retrieval k / τ / source OOF |','|---|---|---:|---:|']
     for x in fits:
         a=x['selected_rbf'];b=x['selected_retrieval'];tf=lambda z:'never' if z>=1e8 else str(z)
         out.append(f"| {x['held_family']} | {', '.join(x['source_families'])} | {a['lambda_']} / {tf(a['threshold'])} / {100*a['source_oof_performance']:.2f}% | {b['k']} / {tf(b['threshold'])} / {100*b['source_oof_performance']:.2f}% |")
-    out += ['', '每个 inner validation family 的 retrieval bank 只包含其他 inner-train families。阈值按 source OOF 的实际 selected-action performance 选择；相同 performance 时优先更高阈值与更强平滑。目标 family TRAIN/DEV 均不参与 Router 拟合或选择。','',
-      '## 机制诊断','',
+    out += ['', 'The retrieval bank of each inner validation family contains only the other inner-train families. Thresholds are selected by realized source-OOF selected-action performance; ties in performance prefer the higher threshold and stronger smoothing. Neither TRAIN nor DEV of the target family is used in Router fitting or selection.','',
+      '## Mechanism Diagnostics','',
       '| Method | Overrides | Positive observed | Harmful | Net override gain | Stable positives captured | Gain captured |','|---|---:|---:|---:|---:|---:|---:|']
     for policy in ROUTERS:
         x=summary['mechanism_macro'][policy]
         ff=lambda z:'NA' if z is None else f'{100*z:.2f}%'
         out.append(f"| {policy} | {ff(x['override_rate'])} | {ff(x['override_precision'])} | {ff(x['harmful_override_rate'])} | {x['net_override_gain_pp']:+.2f} pp | {ff(x['stable_gain_recall'])} | {ff(x['gain_weighted_recall'])} |")
     best=max(ROUTERS,key=lambda x:macro[x]['performance']);delta=macro[best]['performance']-macro['Always Trace2Skill']['performance']
-    out += ['', '## 结论','']
+    out += ['', '## Conclusions','']
     if delta>1e-12:
-        out.append(f'Primary point-estimate success：**{best}** 比 Always Trace 高 **{delta:+.2f} pp**。是否构成确认性证据仍取决于区间和冻结后的 E17 TEST。')
+        out.append(f'Primary point-estimate success: **{best}** beats Always Trace by **{delta:+.2f} pp**. Whether this is confirmatory evidence still depends on the intervals and the frozen E17 TEST.')
     else:
-        out.append(f'Primary success 未通过：最佳新方法 **{best}** 相对 Always Trace 为 **{delta:+.2f} pp**。稳定 headroom 存在，但当前 task-text stable-advantage predictor 仍未捕获；不开放 Harness/Budget，也不继续在同一 DEV 搜索模型。')
-    out += ['', '## 配置与限制','',f'- 命令：`{COMMAND}`。','- 输入：69 维 allowlisted task-text features；没有 benchmark ID、轨迹、gold、目标结果或成本特征。','- Outer leave-one-family-out；Hotpot Context/FullWiki 同属 Hotpot family。目标 family TRAIN 完全排除。','- DEV 已用于 E10–E12 方法开发，本结果是探索性；最终 TEST 保持锁定。','- Stable reference 读取同题其他 repeats，不能部署。Observed Oracle 也不可部署。','- 所有部署方法 k=0，不增加 probe；token 是所选 H2/Default 完整历史执行链代理。','',
+        out.append(f'Primary success not met: the best new method **{best}** is **{delta:+.2f} pp** relative to Always Trace. Stable headroom exists, but the current task-text stable-advantage predictor does not capture it; Harness/Budget are not opened, and no further model search is done on the same DEV.')
+    out += ['', '## Configuration and Limitations','',f'- Command: `{COMMAND}`.','- Input: 69-dim allowlisted task-text features; no benchmark ID, trajectory, gold, target outcome, or cost features.','- Outer leave-one-family-out; Hotpot Context/FullWiki belong to the same Hotpot family. Target-family TRAIN is fully excluded.','- DEV was already used for E10-E12 method development, so this result is exploratory; the final TEST stays locked.','- The stable reference reads other repeats of the same task and is not deployable. The Observed Oracle is not deployable either.','- All deployed methods use k=0 and add no probe; tokens are a proxy for the selected full historical H2/Default execution chain.','',
       '![E13 performance](performance.svg)','', '![E13 override diagnostics](override_diagnostics.svg)','']
     text='\n'.join(out).rstrip()+'\n';(R/'analysis.md').write_text(text)
     dated=DATED/'paper_router_e13_selective_skill_override_v1.md';dated.write_text(text.replace('(performance.svg)','(paper_router_e13_performance.svg)').replace('(override_diagnostics.svg)','(paper_router_e13_override_diagnostics.svg)'))

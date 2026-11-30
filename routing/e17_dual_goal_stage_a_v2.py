@@ -403,32 +403,32 @@ def report(goal1,goal2,summary):
     primary=next(x for x in goal2 if x["view"]=="text_action")
     best_auc=max(goal2,key=lambda x:x["auroc"])
     out=["# Goal 1 and Goal 2 — Separate Stage A signal analyses", "",
-      "两种 Goal 使用相同的 cross-fitted `Δ>0` 构造，但参照和预测问题不同，因此分别报告。", "",
+      "The two Goals use the same cross-fitted `Δ>0` construction, but their references and prediction problems differ, so they are reported separately.", "",
       "## Goal 1 — H1→H2 escalation signal", "",
-      "Goal 1 完整沿用原 E17 五输入结果和原图，没有重新拟合。", "",
+      "Goal 1 fully reuses the original E17 five-input results and original figure; nothing was refitted.", "",
       "| Input | AUPRC [95% CI] | AUROC [95% CI] |", "|---|---:|---:|"]
     for x in goal1:out.append(f"| {x['input']} | {pct(x['auprc'])} [{pct(x['auprc_ci_low'])}, {pct(x['auprc_ci_high'])}] | {pct(x['auroc'])} [{pct(x['auroc_ci_low'])}, {pct(x['auroc_ci_high'])}] |")
     out += ["", "![Original Goal 1 E17 performance and CI](../restricted_selective_escalation_v1/stage_a/stage_a_performance_ci.svg)", "",
-      "原图规范路径：`paper_router/report/E17/restricted_selective_escalation_v1/stage_a/stage_a_performance_ci.svg`（同时提供 PNG）。", "",
+      "Canonical path of the original figure: `paper_router/report/E17/restricted_selective_escalation_v1/stage_a/stage_a_performance_ci.svg` (PNG also provided).", "",
       "## Goal 2 — Action-conditioned positive gain", "",
       "| Input | AUPRC [95% CI] | AUROC [95% CI] |", "|---|---:|---:|"]
     for x in goal2:out.append(f"| {x['input']} | {pct(x['auprc'])} [{pct(x['auprc_ci_low'])}, {pct(x['auprc_ci_high'])}] | {pct(x['auroc'])} [{pct(x['auroc_ci_low'])}, {pct(x['auroc_ci_high'])}] |")
     out += ["", "![Goal 2 AUPRC](goal2_auprc_ci.svg)", "", "![Goal 2 AUROC](goal2_auroc_ci.svg)", "",
       "## Result", "",
-      "- Goal 1：`Text + mechanism H1` 的 AUPRC/AUROC 为 **32.33% / 67.84%**，是五项中唯一在 AUROC 上明确高于随机排序的输入；这支持 structured H1 mechanism signal，但仍是付费 probe。",
-      f"- Goal 2 的严格正增益 prevalence 为 **{pct(primary['positive_prevalence'])}**。主输入 `Text + action` 的 AUPRC/AUROC 为 **{pct(primary['auprc'])} / {pct(primary['auroc'])}**；最高 AUROC 来自 `{best_auc['input']}`，为 **{pct(best_auc['auroc'])}**。",
-      "- Goal 2 v2 检验的是严格 improvement，而不是 −1 pp non-inferiority；policy/cost 阶段仍需单独检查质量容忍约束。", "",
+      "- Goal 1: `Text + mechanism H1` has AUPRC/AUROC **32.33% / 67.84%**, the only one of the five inputs clearly above random ranking on AUROC; this supports a structured H1 mechanism signal, but it is still a paid probe.",
+      f"- Goal 2 strict positive-gain prevalence is **{pct(primary['positive_prevalence'])}**. The primary input `Text + action` has AUPRC/AUROC **{pct(primary['auprc'])} / {pct(primary['auroc'])}**; the highest AUROC comes from `{best_auc['input']}` at **{pct(best_auc['auroc'])}**.",
+      "- Goal 2 v2 tests strict improvement, not −1 pp non-inferiority; the policy/cost stage must still check the quality-tolerance constraint separately.", "",
       "## Shared target construction", "",
-      "两种 Goal 都对当前 repeat `r` 隐藏其 outcome，只使用同题另外两个 repeats 构造 target：", "",
+      "Both Goals hide the outcome of the current repeat `r` and build the target only from the other two repeats of the same task:", "",
       "$$\\Delta_i^{(-r)}=\\frac{1}{2}\\sum_{r'\\ne r}[Y_{i,A,r'}-Y_{i,R,r'}],\\qquad y_i^{(r)}=\\mathbf 1[\\Delta_i^{(-r)}>0].$$", "",
-      "Goal 1 使用 $A=H2$、$R=H1$；Goal 2 对每个候选 action 使用 $R=\\text{Trace2Skill+H2+Default}$。因此二者采用相同的 cross-fitted strict-positive-gain 规则。", "",
+      "Goal 1 uses $A=H2$, $R=H1$; Goal 2 uses $R=\\text{Trace2Skill+H2+Default}$ for each candidate action. Both therefore follow the same cross-fitted strict-positive-gain rule.", "",
       "## Protocol", "",
-      "- Goal 1 primary：`Text + mechanism H1`；九个 benchmark、八个 family。",
-      "- Goal 2 primary：`Text + action`；E16 九动作中的八个 non-reference actions、六个可比较 benchmark。",
-      "- 每个 repeat 的 target 只使用同题另外两个 repeats；当前 repeat score、grader、gold 和未来 trajectory 均不进入输入。",
-      "- Outer held family 不进入拟合、预处理或 λ 选择；λ 在 source families 内部 leave-one-family-out 选择。",
-      "- Goal 1 沿用冻结的 E17 semantic-trajectory shuffled control；Goal 2 在同 benchmark、同 repeat 内打乱 mechanism features，并复用 real-mechanism model。",
-      "- 全部结果来自 source TRAIN；DEV/TEST 未读取；模型调用/GPU 为 0/0。", "",
+      "- Goal 1 primary: `Text + mechanism H1`; nine benchmarks, eight families.",
+      "- Goal 2 primary: `Text + action`; the eight non-reference actions of the E16 nine actions, six comparable benchmarks.",
+      "- Each repeat's target uses only the other two repeats of the same task; the current repeat's score, grader, gold, and future trajectory never enter the input.",
+      "- The outer held family is excluded from fitting, preprocessing, and λ selection; λ is selected by leave-one-family-out within the source families.",
+      "- Goal 1 reuses the frozen E17 semantic-trajectory shuffled control; Goal 2 shuffles mechanism features within the same benchmark and repeat and reuses the real-mechanism model.",
+      "- All results come from source TRAIN; DEV/TEST not read; model calls/GPU: 0/0.", "",
       "## Scope", "", summary["conclusion"], ""]
     (R/"analysis.md").write_text("\n".join(out))
 

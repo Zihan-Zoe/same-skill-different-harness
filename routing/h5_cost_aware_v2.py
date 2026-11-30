@@ -283,13 +283,13 @@ def plot(cells):
 def write_report(summary, cells, availability):
     m = summary["macro"]
     lines = [
-        "# H5 Cost-aware v2：paid-probe quality–cost Router",
+        "# H5 Cost-aware v2: paid-probe quality–cost Router",
         "",
-        "本实验把唯一主目标固定为：**在预注册质量容忍度内保持接近强固定基线的质量，同时减少完整运行成本。** 它使用已有 TRAIN/DEV 历史输出，不新增模型调用，不读取 locked TEST。",
+        "This experiment fixes a single primary goal: **keep quality close to a strong fixed baseline within a pre-registered quality tolerance while reducing full run cost.** It uses existing historical TRAIN/DEV outputs, makes no new model calls, and does not read the locked TEST.",
         "",
-        "Reference 是每个 model × benchmark × fixed skill 在 TRAIN 上选择的最佳固定 H0–H3。Cost-aware H5 若启用，先完整执行 H1；keep 只计 H1，restart 计 `H1 + 所选完整 H0/H2/H3`。没有把其他独立 H0/H1 实验重复相加。",
+        "The reference is the best fixed H0–H3 selected on TRAIN for each model × benchmark × fixed skill. When Cost-aware H5 is enabled, it first runs H1 fully; keep counts only H1, and restart counts `H1 + the selected full H0/H2/H3`. Other independent H0/H1 experiments are not added again.",
         "",
-        "## 主结果",
+        "## Main Results",
         "",
         "| Policy | Performance | Δ quality | Mean tokens | Mean relative saving | Aggregate saving |",
         "|---|---:|---:|---:|---:|---:|",
@@ -303,46 +303,46 @@ def write_report(summary, cells, availability):
     qci, sci = m["router_quality_ci"], m["router_saving_ci"]
     lines += [
         "",
-        f"**Primary result：{'PASS' if summary['primary_success'] else 'FAIL'}。** 成功条件是 cost-aware Router 的 cell-equal quality-delta 95% CI 下界严格高于 −{EPSILON_PP:.0f} pp，且 relative-saving 95% CI 下界严格大于 0。当前下界分别为 **{qci['ci_low']:+.2f} pp** 与 **{sci['ci_low']:+.2f}%**。",
+        f"**Primary result: {'PASS' if summary['primary_success'] else 'FAIL'}.** Success requires the cell-equal quality-delta 95% CI lower bound of the cost-aware Router to be strictly above −{EPSILON_PP:.0f} pp and the relative-saving 95% CI lower bound to be strictly above 0. Current lower bounds are **{qci['ci_low']:+.2f} pp** and **{sci['ci_low']:+.2f}%**.",
         "",
-        f"{summary['active_skill_cells']}/{summary['eligible_skill_cells']} 个完整成本 skill cells 通过 source-only gate 并启用 sequential policy；其余单元在读取 DEV outcome 前冻结为 direct TRAIN-best reference。",
+        f"{summary['active_skill_cells']}/{summary['eligible_skill_cells']} full-cost skill cells pass the source-only gate and enable the sequential policy; the remaining cells are frozen to the direct TRAIN-best reference before any DEV outcome is read.",
         "",
-        "Observed Oracle 在每一行读取 DEV 各动作结果，选择质量不低于该行 fixed reference 减 1 pp 的最便宜 paid-probe action。它只回答支付 H1 后的动作空间是否存在，不是可部署方法，也不是全局最优 knapsack frontier。",
+        "Observed Oracle reads the DEV results of all actions in each row and picks the cheapest paid-probe action whose quality is no lower than that row's fixed reference minus 1 pp. It only answers whether such an action space exists after paying for H1; it is neither a deployable method nor a globally optimal knapsack frontier.",
         "",
         "![Quality–cost comparison](quality_cost_frontier.svg)",
         "",
-        "## 分模型汇总",
+        "## Per-Model Summary",
         "",
         "| Model | Eligible benchmarks | Reference P / tokens | Cost-aware P / tokens | Δ quality | Saving | Oracle P / tokens | Oracle saving |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in summary["models"]:
         lines.append(f"| {row['model']} | {row['benchmarks']} | {row['reference']['performance']:.2f}% / {row['reference']['mean_tokens']:.2f} | {row['router']['performance']:.2f}% / {row['router']['mean_tokens']:.2f} | {row['router']['quality_delta_pp']:+.2f} pp | {row['router']['relative_saving_pct']:+.2f}% | {row['oracle']['performance']:.2f}% / {row['oracle']['mean_tokens']:.2f} | {row['oracle']['relative_saving_pct']:+.2f}% |")
-    lines += ["", "## 分 model × benchmark", "",
+    lines += ["", "## Per Model × Benchmark", "",
               "| Model | Benchmark | Active skills | Reference P / tokens | Cost-aware P / tokens | Δ quality | Saving | Oracle P / tokens | Oracle saving |",
               "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
     for cell in cells:
         r, p, o = cell["reference"], cell["router"], cell["oracle"]
         lines.append(f"| {cell['model']} | {cell['benchmark']} | {cell['active_skills']}/4 | {r['performance']:.2f}% / {r['mean_tokens']:.2f} | {p['performance']:.2f}% / {p['mean_tokens']:.2f} | {p['quality_delta_pp']:+.2f} pp | {p['relative_saving_pct']:+.2f}% | {o['performance']:.2f}% / {o['mean_tokens']:.2f} | {o['relative_saving_pct']:+.2f}% |")
     lines += [
-        "", "## 成本覆盖", "",
+        "", "## Cost Coverage", "",
         "| Model | Complete model–benchmark cells | Excluded |", "|---|---:|---|",
     ]
     for row in availability:
         lines.append(f"| {row['model']} | {row['complete_count']} | {', '.join(row['excluded']) if row['excluded'] else '—'} |")
     lines += [
         "",
-        "GPT-5.6 的历史 usage 含无效 input-token sentinel，因此不进入严格 token 结论。Spreadsheet/UCSB 等缺失完整 token 的单元也被整体排除；没有缺失值被填成 0。这里的 token 是保存的 returned-call chain proxy，不等于美元，也不含未记录的传输重试、grader 和工具账单。Calls 保存在逐题结果中；历史 wall-clock 覆盖不足，不能宣称时间节省。",
+        "GPT-5.6 historical usage contains an invalid input-token sentinel, so it is excluded from strict token conclusions. Cells lacking full tokens, such as Spreadsheet/UCSB, are excluded entirely; no missing value is filled with 0. Tokens here are the saved returned-call chain proxy, not dollars, and exclude unrecorded transport retries, grader, and tool bills. Calls are saved in per-task results; historical wall-clock coverage is insufficient, so no time saving can be claimed.",
         "",
-        "## Source-only 选择与限制",
+        "## Source-only Selection and Limitations",
         "",
-        f"每个完整成本 model × benchmark × skill 单独训练。LinUCB 容量预先固定为 alpha={FIXED_BANDIT['alpha']}、ridge={FIXED_BANDIT['ridge']}、passes={FIXED_BANDIT['passes']}；三折 canonical-group CV 在 TRAIN 内只选择 quality–cost beta。只有 source OOF `quality LCB > -{EPSILON_PP:.0f} pp` 且 saving LCB > 0 才允许在 DEV 启用。DEV 决策冻结后才连接 outcome。",
+        f"Each full-cost model × benchmark × skill is trained separately. LinUCB capacity is pre-fixed at alpha={FIXED_BANDIT['alpha']}, ridge={FIXED_BANDIT['ridge']}, passes={FIXED_BANDIT['passes']}; three-fold canonical-group CV within TRAIN selects only the quality–cost beta. The policy may be enabled on DEV only if source OOF `quality LCB > -{EPSILON_PP:.0f} pp` and saving LCB > 0. Outcomes are joined only after DEV decisions are frozen.",
         "",
-        "该结果仍是已反复查看的 DEV replay。LinUCB 的 TRAIN 更新每一步只读取所选 action 的 utility，但整个历史矩阵仍用于 grouped CV 评价候选。真实部署还需要可获得的终局反馈。Oracle 读取 DEV outcome，因此只能作为诊断上限。",
+        "This result is still a replay on the repeatedly viewed DEV. Each LinUCB TRAIN update reads only the utility of the selected action, but the full historical matrix is still used for grouped-CV evaluation of candidates. Real deployment also needs obtainable terminal feedback. The Oracle reads DEV outcomes and can serve only as a diagnostic upper bound.",
         "",
-        f"运行命令：`{COMMAND}`。新增模型调用 0，GPU 0。",
+        f"Command: `{COMMAND}`. New model calls 0, GPU 0.",
         "",
-        "机器结果：`paper_router/resuslts/H5/cost_aware_v2/`。",
+        "Machine results: `paper_router/resuslts/H5/cost_aware_v2/`.",
     ]
     (REPORT / "analysis.md").write_text("\n".join(lines).rstrip() + "\n")
 

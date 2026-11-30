@@ -308,69 +308,69 @@ def fmt(x):return 'NA' if x is None else f'{x:.2f}'
 
 def report(summary,pm,transitions,interactions,oracles,contrasts,definitions):
     benches=summary['benchmarks'];macro='Benchmark-equal macro'
-    out=['# E10：Action Landscape Decomposition','',
-      '本实验使用 E09 的六项 Qwen DEV、九个 restart actions 和三次历史执行，离线拆解 action-selection headroom。没有新增模型调用或 GPU 运行，最终 TEST 未读取。结果是 outcome-aware 机制诊断；Restricted Oracle 均不可部署。','',
-      '## 先读：四项问题的结果','',
-      '### A. 原始 Skill × Harness performance（benchmark 等权，Default）','',
+    out=['# E10: Action Landscape Decomposition','',
+      'This experiment uses the six Qwen DEV benchmarks, nine restart actions, and three historical executions from E09 to decompose action-selection headroom offline. There are no new model calls or GPU runs, and the final TEST was not read. Results are outcome-aware mechanism diagnostics; none of the Restricted Oracles is deployable.','',
+      '## Read First: Answers to the Four Questions','',
+      '### A. Raw Skill × Harness performance (benchmark-equal, Default)','',
       '| Skill | H1 | H2 | H2−H1 |','|---|---:|---:|---:|']
     cells={(r['skill'],r['harness']):r for r in pm if r['benchmark']=='Benchmark-equal macro' and r['budget']=='Default'}
     for s in SKILLS:
         h1=cells[s,'H1']['performance'];h2=cells[s,'H2']['performance']
         out.append(f'| {s} | {h1:.2f} | {h2:.2f} | {h2-h1:+.2f} |')
-    out += ['', '**直接回答：H2 不是对几乎所有 skill、所有 benchmark 都好。** 宏平均四个 skill 的 H2−H1 都非负，但 24 个 benchmark×skill 配对中有 6 个为负：LiveMath 的 Direct/SkillOpt/Trace2Skill 分别为 −5.13/−5.13/−10.26 pp，SQuAD 的 Direct 为 −1.28 pp，SimpleQA 的 Direct/Trace2Skill 均为 −0.52 pp。','',
-      '### B. Recovery / Regression（benchmark 等权，Default）','',
+    out += ['', '**Direct answer: H2 is not better for almost every skill on every benchmark.** The macro-average H2−H1 is non-negative for all four skills, but 6 of the 24 benchmark×skill pairs are negative: LiveMath Direct/SkillOpt/Trace2Skill are −5.13/−5.13/−10.26 pp, SQuAD Direct is −1.28 pp, and SimpleQA Direct/Trace2Skill are both −0.52 pp.','',
+      '### B. Recovery / Regression (benchmark-equal, Default)','',
       '| Skill | Rescue 0→1 | Preserve 1→1 | Regression 1→0 | Stay fail 0→0 | Net [95% CI] |',
       '|---|---:|---:|---:|---:|---:|']
     macro_transition={r['skill']:r for r in transitions if r['benchmark']=='Benchmark-equal macro'}
     for s in SKILLS:
         r=macro_transition[s];out.append(f"| {s} | {r['rescue_pct']:.2f} | {r['preserve_pct']:.2f} | {r['regression_pct']:.2f} | {r['stay_fail_pct']:.2f} | {r['net_pp']:+.2f} [{r['ci_low_pp']:+.2f}, {r['ci_high_pp']:+.2f}] |")
-    out += ['', 'NoSkill 的宏平均 net 为正主要由 SQuAD 驱动；Trace2Skill 在 SQuAD 明显受益、在 LiveMath 明显回归。因而 H2 rescuability 有预测信号，与“几乎总选 H2”或“trajectory 能解决九动作排序”不是同一个结论。','',
-      '### C. Skill × H2 interaction residual（benchmark 等权，Default）','',
-      '| Skill | Interaction [95% CI], pp | 解释 |','|---|---:|---|']
+    out += ['', 'The positive macro-average net for NoSkill is driven mainly by SQuAD; Trace2Skill clearly benefits on SQuAD and clearly regresses on LiveMath. So H2 rescuability carries a predictive signal, which is a different conclusion from "almost always choose H2" or "trajectories can solve nine-action ranking".','',
+      '### C. Skill × H2 interaction residual (benchmark-equal, Default)','',
+      '| Skill | Interaction [95% CI], pp | Interpretation |','|---|---:|---|']
     macro_interaction={r['skill']:r for r in interactions if r['benchmark']=='Benchmark-equal macro'}
     for s in ('direct_synthesis','skillopt','trace2skill'):
-        r=macro_interaction[s];out.append(f"| {s} | {r['interaction_pp']:+.2f} [{r['ci_low_pp']:+.2f}, {r['ci_high_pp']:+.2f}] | 宏平均区间包含 0 |")
-    out += ['', '没有总体 synergy 证据，但 interaction 强烈依赖 benchmark：Hotpot FullWiki 的 Direct/SkillOpt 为正，SQuAD 三个 skill 均为负。SQuAD 的负 residual 表示 H2 对 NoSkill 的增益更大，并不表示 Skill+H2 的绝对质量一定低。','',
-      '### D. Restricted Oracle decomposition（benchmark 等权）','',
-      '| 策略或事后参照 | Performance | Δ vs fixed reference | Δ vs RBF-k0 |',
+        r=macro_interaction[s];out.append(f"| {s} | {r['interaction_pp']:+.2f} [{r['ci_low_pp']:+.2f}, {r['ci_high_pp']:+.2f}] | Macro interval contains 0 |")
+    out += ['', 'There is no overall evidence of synergy, but the interaction depends strongly on the benchmark: Direct/SkillOpt are positive on Hotpot FullWiki, and all three skills are negative on SQuAD. The negative SQuAD residual means H2 helps NoSkill more; it does not mean the absolute quality of Skill+H2 is lower.','',
+      '### D. Restricted Oracle decomposition (benchmark-equal)','',
+      '| Policy or post-hoc reference | Performance | Δ vs fixed reference | Δ vs RBF-k0 |',
       '|---|---:|---:|---:|']
     quick={r['policy']:r for r in oracles if r['benchmark']=='Benchmark-equal macro'}
     fixed=quick['Fixed reference']['performance'];rbf=quick['RBF-k0']['performance']
     for name in ('RBF-k0','Fixed reference','Skill-only Oracle','Harness-only Oracle','Budget-only Oracle','Skill×Harness Oracle','Full Oracle'):
         p=quick[name]['performance'];out.append(f'| {name} | {p:.2f} | {p-fixed:+.2f} | {p-rbf:+.2f} |')
-    out += ['', '`Full−RBF = 10.35 pp`，其中固定 Trace2Skill-H2-Default 本身先贡献 0.85 pp；相对这个 fixed reference，剩余 observed selection headroom 是 9.50 pp。Skill-only Oracle 已取得其中 7.67 pp，Skill×Harness 只再增加 0.51 pp，加入 High 后 Full 再增加 1.31 pp。', '',
-      '**因此实际结果与“主要由 skill×harness interaction 驱动”的假设不同：主要 opportunity 是固定 H2/Default 下逐题选择 skill。** Harness 和 budget 有额外空间，但 restricted Oracle 相互重叠，不能相加。','',
-      '### 当前矩阵的覆盖边界','',
-      '| 维度 | 当前可比覆盖 | 处理 |','|---|---|---|',
-      '| Model | Qwen | Sonnet 4.6/5、GPT-5.6 未进入这个九动作共同集合 |',
-      '| Default | H1/H2 × 4 skills | NoSkill-H1 是外部 probe reference，其余七格是候选 |',
-      '| High | H2 × SkillOpt/Trace2Skill | 其他 High 格明确 unavailable |',
-      '| H0/H3 | 不在九动作集合 | 不补零、不用其他历史配置替代；若加入需新建候选版本 |','',
+    out += ['', '`Full−RBF = 10.35 pp`, of which the fixed Trace2Skill-H2-Default itself already contributes 0.85 pp; relative to this fixed reference, the remaining observed selection headroom is 9.50 pp. Skill-only Oracle captures 7.67 pp of it, Skill×Harness adds only 0.51 pp more, and adding High lets Full add a further 1.31 pp.', '',
+      '**The result therefore differs from the hypothesis that headroom is "mainly driven by skill×harness interaction": the main opportunity is per-task skill selection under fixed H2/Default.** Harness and budget offer extra room, but the restricted Oracles overlap and cannot be summed.','',
+      '### Coverage Boundaries of the Current Matrix','',
+      '| Dimension | Current comparable coverage | Handling |','|---|---|---|',
+      '| Model | Qwen | Sonnet 4.6/5 and GPT-5.6 are not in this common nine-action set |',
+      '| Default | H1/H2 × 4 skills | NoSkill-H1 is an external probe reference; the other seven cells are candidates |',
+      '| High | H2 × SkillOpt/Trace2Skill | Other High cells explicitly unavailable |',
+      '| H0/H3 | Not in the nine-action set | Not zero-filled and not substituted with other historical configurations; adding them requires a new candidate version |','',
       '## 1. Skill × Harness performance matrix','',
-      '`NoSkill + H1 + Default` 只作为外部 reference 补足 Default 4×2 网格，不进入九动作 Oracle。High 单独成表；缺失格不以 Default 代替。','']
+      '`NoSkill + H1 + Default` serves only as an external reference completing the Default 4×2 grid and does not enter the nine-action Oracle. High has its own table; missing cells are not replaced by Default.','']
     for b in benches+[macro]:
         out += [f'### {b} — Default', '', '| Skill | H1 | H2 |','|---|---:|---:|']
         for s in SKILLS:
             cells={(r['skill'],r['harness']):r for r in pm if r['benchmark']==b and r['budget']=='Default'}
             out.append(f"| {s} | {fmt(cells[s,'H1']['performance'])}{'†' if s=='no_skill' else ''} | {fmt(cells[s,'H2']['performance'])} |")
         out.append('')
-    out += ['† 外部固定 probe reference。','', '### High budget availability','',
+    out += ['† External fixed probe reference.','', '### High budget availability','',
       '| Benchmark | SkillOpt H2 High | Trace2Skill H2 High | Other High cells |','|---|---:|---:|---|']
     for b in benches+[macro]:
         get=lambda s:next(r['performance'] for r in pm if r['benchmark']==b and r['budget']=='High' and r['skill']==s and r['harness']=='H2')
         out.append(f'| {b} | {fmt(get("skillopt"))} | {fmt(get("trace2skill"))} | unavailable |')
-    out += ['', '## 2. H1→H2 recovery / regression（Default）','',
+    out += ['', '## 2. H1→H2 recovery / regression (Default)','',
       '| Benchmark | Skill | Rescue 0→1 | Preserve 1→1 | Regression 1→0 | Stay fail 0→0 | Net [95% CI] |',
       '|---|---|---:|---:|---:|---:|---:|']
     for r in transitions:
         out.append(f"| {r['benchmark']} | {r['skill']} | {r['rescue_pct']:.2f} | {r['preserve_pct']:.2f} | {r['regression_pct']:.2f} | {r['stay_fail_pct']:.2f} | {r['net_pp']:+.2f} [{r['ci_low_pp']:+.2f}, {r['ci_high_pp']:+.2f}] |")
-    out += ['', '每一格按同 task、同 repeat 配对。Net 等于 rescue−regression，也等于二元执行得分的 H2−H1 平均变化；CI 以 canonical task group 为单位，宏平均 CI 对六个 benchmark 重采样。','',
-      '## 3. Skill × H2 interaction residual（Default）','',
+    out += ['', 'Each cell is paired by the same task and the same repeat. Net equals rescue−regression, which also equals the mean H2−H1 change in binary execution score; CIs use the canonical task group as the unit, and macro CIs resample the six benchmarks.','',
+      '## 3. Skill × H2 interaction residual (Default)','',
       '| Benchmark | Skill | NoSkill H1 | NoSkill H2 | Skill H1 | Skill H2 | Interaction [95% CI], pp |',
       '|---|---|---:|---:|---:|---:|---:|']
     for r in interactions:
         out.append(f"| {r['benchmark']} | {r['skill']} | {r['no_skill_h1']:.2f} | {r['no_skill_h2']:.2f} | {r['skill_h1']:.2f} | {r['skill_h2']:.2f} | {r['interaction_pp']:+.2f} [{r['ci_low_pp']:+.2f}, {r['ci_high_pp']:+.2f}] |")
-    out += ['', '正 residual 表示该 skill 与 H2 相对 NoSkill/H1 reference 有 synergy；负值表示 antagonism。它不是因果结论，因为 skill 和历史运行配置并非本实验中新随机化。','',
+    out += ['', 'A positive residual means the skill has synergy with H2 relative to the NoSkill/H1 reference; a negative value means antagonism. This is not a causal conclusion, because skills and historical run configurations were not newly randomized in this experiment.','',
       '## 4. Restricted Oracle decomposition','',
       '| Policy / Oracle | Actions | Macro performance | Δ vs fixed reference | Δ vs RBF-k0 | Fraction of 10.35 pp observed gap |',
       '|---|---:|---:|---:|---:|---:|']
@@ -387,26 +387,26 @@ def report(summary,pm,transitions,interactions,oracles,contrasts,definitions):
         by={r['policy']:r for r in oracles if r['benchmark']==b}
         names=['Fixed reference','Skill-only Oracle','Harness-only Oracle','Budget-only Oracle','Skill×Harness Oracle','Full Oracle','RBF-k0']
         out.append('| '+b+' | '+' | '.join(fmt(by[n]['performance']) for n in names)+' |')
-    out += ['', '### Selected-action token proxy（不含 Oracle 搜索）','',
+    out += ['', '### Selected-action token proxy (excluding Oracle search)','',
       '| Benchmark | Fixed ref | Skill-only | Harness-only | Budget-only | Skill×Harness | Full |',
       '|---|---:|---:|---:|---:|---:|---:|']
     for b in benches:
         by={r['policy']:r for r in oracles if r['benchmark']==b};names=['Fixed reference','Skill-only Oracle','Harness-only Oracle','Budget-only Oracle','Skill×Harness Oracle','Full Oracle']
         out.append('| '+b+' | '+' | '.join(fmt(by[n]['selected_action_tokens']) for n in names)+' |')
-    out += ['', 'Restricted Oracle 增益互相重叠，表中的 fraction 只是“该候选子集自身覆盖多少 Full-vs-RBF observed gap”的诊断，不能相加。Full Oracle 的 10.35 pp 还包含有限三次执行下逐题取最大产生的 winner’s curse。Oracle token 仅计事后所选动作，不计穷举候选的成本；动作分布和配对区间见机器结果。','',
-      '## 5. 结论与后续决策','']
-    out += [f"- Full nine-action Oracle 为 **{full:.2f}%**，RBF-k0 为 **{rbf:.2f}%**，observed gap 为 **{gap:.2f} pp**。",
-      f"- 可部署的固定 `Trace2Skill + H2 + Default` 已有 **{fixed:.2f}%**，比 RBF-k0 高 **{fixed-rbf:+.2f} pp**；任何后续 Router 必须同时超过这个固定基线。",
-      f"- **Skill-only Oracle 为 {macro_rows['Skill-only Oracle']['performance']:.2f}%**，比 fixed reference 高 {macro_rows['Skill-only Oracle']['performance']-fixed:+.2f} pp，已覆盖 RBF-to-Full observed gap 的 {100*summary['restricted_headroom']['Skill-only Oracle']['fraction_of_full_observed_gap']:.1f}%。",
-      f"- Skill×Harness Oracle 为 {macro_rows['Skill×Harness Oracle']['performance']:.2f}%，只比 Skill-only 多 {macro_rows['Skill×Harness Oracle']['performance']-macro_rows['Skill-only Oracle']['performance']:+.2f} pp；Full 再增加 High budget 后多 {full-macro_rows['Skill×Harness Oracle']['performance']:+.2f} pp。主要 opportunity 是逐题 skill 选择，复杂 harness interaction 的额外 observed headroom 较小。",
-      '- H2 并非普遍有利：例如 LiveMath 三个非 NoSkill skill 的 H1→H2 net 都为负，而 SQuAD 的 NoSkill/Trace2Skill 明显为正。漂亮的 H2-rescue AUROC 不能直接推出九动作 policy value。',
-      '- **E11 暂缓。** 先冻结 E10 的矩阵口径、Restricted Oracle 子集与解释；作者确认后再决定是否启动 decision-oriented Router，不在当前整理阶段增加 trajectory、恢复 Static/Adaptive selector 或新增训练。','',
-      '## 6. 配置、成本和复现','',f'命令：`{COMMAND}`。','',
-      '- 数据：E09 六项合格 DEV；每个 Default task×action 使用三次历史执行。High 复用 E09 审计数据。',
-      '- 统计：canonical-group paired bootstrap=2,000，seed=42；宏平均对六个 benchmark 等权。',
-      '- Oracle tie：E09 manifest 顺序中的第一个最大值，不按成本打破平局。',
-      '- token：完整所选执行链的历史代理；High 上下文超限沿用 E09 max-fill sensitivity；不是美元成本。',
-      '- Qwen：Qwen/Qwen3.5-9B；无新调用。历史 runtime 未捕获项保持 unknown，详见 `qwen_runtime_config.json`。','']
+    out += ['', 'Restricted Oracle gains overlap; the fraction in the table is only a diagnostic of "how much of the Full-vs-RBF observed gap this candidate subset covers by itself" and cannot be summed. The 10.35 pp of Full Oracle also includes the winner’s curse from taking the per-task maximum over only three executions. Oracle tokens count only the post-hoc selected action, not the cost of exhausting candidates; action distributions and paired intervals are in the machine results.','',
+      '## 5. Conclusions and Next Decisions','']
+    out += [f"- Full nine-action Oracle is **{full:.2f}%**, RBF-k0 is **{rbf:.2f}%**, and the observed gap is **{gap:.2f} pp**.",
+      f"- The deployable fixed `Trace2Skill + H2 + Default` already reaches **{fixed:.2f}%**, **{fixed-rbf:+.2f} pp** above RBF-k0; any later Router must also beat this fixed baseline.",
+      f"- **Skill-only Oracle is {macro_rows['Skill-only Oracle']['performance']:.2f}%**, {macro_rows['Skill-only Oracle']['performance']-fixed:+.2f} pp above the fixed reference, already covering {100*summary['restricted_headroom']['Skill-only Oracle']['fraction_of_full_observed_gap']:.1f}% of the RBF-to-Full observed gap.",
+      f"- Skill×Harness Oracle is {macro_rows['Skill×Harness Oracle']['performance']:.2f}%, only {macro_rows['Skill×Harness Oracle']['performance']-macro_rows['Skill-only Oracle']['performance']:+.2f} pp above Skill-only; Full, which adds High budget, gains a further {full-macro_rows['Skill×Harness Oracle']['performance']:+.2f} pp. The main opportunity is per-task skill selection; the extra observed headroom from complex harness interaction is small.",
+      '- H2 is not universally beneficial: e.g., the H1→H2 net is negative for all three non-NoSkill skills on LiveMath, while NoSkill/Trace2Skill on SQuAD are clearly positive. A good H2-rescue AUROC does not directly imply nine-action policy value.',
+      '- **E11 is on hold.** First freeze the E10 matrix definitions, Restricted Oracle subsets, and interpretation; only after author confirmation decide whether to start a decision-oriented Router. During the current consolidation stage, do not add trajectories, restore Static/Adaptive selectors, or add new training.','',
+      '## 6. Configuration, Cost, and Reproduction','',f'Command: `{COMMAND}`.','',
+      '- Data: the six eligible E09 DEV benchmarks; each Default task×action uses three historical executions. High reuses the E09 audited data.',
+      '- Statistics: canonical-group paired bootstrap=2,000, seed=42; macro averages weight the six benchmarks equally.',
+      '- Oracle ties: the first maximum in E09 manifest order; ties are not broken by cost.',
+      '- Tokens: historical proxy for the full selected execution chain; High context-limit cases follow the E09 max-fill sensitivity; not dollar cost.',
+      '- Qwen: Qwen/Qwen3.5-9B; no new calls. Uncaptured historical runtime fields stay unknown; see `qwen_runtime_config.json`.','']
     make_figures(pm,transitions,interactions,oracles,benches)
     out += ['![Default skill-harness performance](skill_harness_performance.svg)','',
             '![Recovery and regression](recovery_regression.svg)','',

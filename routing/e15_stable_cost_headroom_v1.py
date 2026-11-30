@@ -228,9 +228,9 @@ def report(summary,fixed,rbf,oracles):
     strict_stable=next(row for row in oracles if row['benchmark']=='Benchmark-equal macro' and row['epsilon_pp']==0 and row['oracle']=='Cross-repeat 2→1')
     ref=next(row for row in macro_fixed if row['action']==REFERENCE)
     fmt=lambda x:'NA' if x is None else f'{x:.2f}'
-    out=['# E15：Stable Cost Headroom Audit','',
-      'E15 将主问题切换为：能否在接近强固定配置质量的同时显著降低完整执行成本？Strong reference 固定为 `Trace2Skill+H2+Default`。本阶段只审计已有 Qwen DEV，不训练 Safe-Downgrade Router，不读取最终 TEST。','',
-      '## E15A：现有 RBF 与固定策略 frontier','',
+    out=['# E15: Stable Cost Headroom Audit','',
+      'E15 switches the main question to: can full execution cost be cut substantially while staying close to the quality of a strong fixed configuration? The strong reference is fixed as `Trace2Skill+H2+Default`. This stage only audits existing Qwen DEV; it does not train a Safe-Downgrade Router and does not read the final TEST.','',
+      '## E15A: Existing RBF and the Fixed-Policy Frontier','',
       '| Policy | Performance | Mean tokens | Δ quality vs reference | Aggregate token saving | Cost coverage | Pareto status |','|---|---:|---:|---:|---:|---:|---|']
     for row in macro_fixed:
         label=row['action'].replace('Qwen|','').replace('|',' / ');coverage=f"{row['known_token_tasks']}/{row['total_tasks']}"
@@ -238,10 +238,10 @@ def report(summary,fixed,rbf,oracles):
         status=('frontier' if row.get('pareto') else 'dominated') if row['mean_tokens'] is not None else 'partial cost; excluded from frontier'
         out.append(f"| {label} | {row['performance']:.2f}% | {fmt(row['mean_tokens'])} | {delta:+.2f} pp | {'NA' if saving is None else f'{saving:+.2f}%'} | {coverage} | {status} |")
     out.append(f"| **Existing RBF-k0** | **{r['performance']:.2f}%** | **{r['mean_tokens']:.2f}** | **{r['quality_delta_pp']['mean']:+.2f} pp** | **{r['aggregate_macro_token_saving_pct']:+.2f}%** | 260/260 | dominated by reference |")
-    out += ['',f"现有 RBF-k0 相对 reference 的 quality 差为 **{r['quality_delta_pp']['mean']:+.2f} pp**，同时 macro mean tokens **增加 {-r['aggregate_macro_token_saving_pct']:.2f}%**。它没有满足新的第二目标。完整成本 frontier 上，`Trace2Skill+H1+Default` 是最接近 reference 的便宜固定点：质量低 {ref['performance']-next(x for x in macro_fixed if x['action']=='Qwen|H1|trace2skill|Default')['performance']:.2f} pp，tokens 低 {100*(ref['mean_tokens']-next(x for x in macro_fixed if x['action']=='Qwen|H1|trace2skill|Default')['mean_tokens'])/ref['mean_tokens']:.2f}%。",'',
-      '两种 High 的质量完整，但各有两题缺少完整 token，因此只显示 known-task cost，不能进入主 fixed frontier。`NoSkill+H1+Default` 是完整的补充固定对照，但不加入冻结九动作 Oracle。','',
+    out += ['',f"Existing RBF-k0 has a quality difference of **{r['quality_delta_pp']['mean']:+.2f} pp** vs the reference, while macro mean tokens **increase by {-r['aggregate_macro_token_saving_pct']:.2f}%**. It does not meet the new second goal. On the full cost frontier, `Trace2Skill+H1+Default` is the cheap fixed point closest to the reference: quality is {ref['performance']-next(x for x in macro_fixed if x['action']=='Qwen|H1|trace2skill|Default')['performance']:.2f} pp lower and tokens are {100*(ref['mean_tokens']-next(x for x in macro_fixed if x['action']=='Qwen|H1|trace2skill|Default')['mean_tokens'])/ref['mean_tokens']:.2f}% lower.",'',
+      'Both High configurations have complete quality, but each lacks full tokens on two tasks, so only known-task cost is shown and they cannot enter the main fixed frontier. `NoSkill+H1+Default` is a complete supplementary fixed control but is not added to the frozen nine-action Oracle.','',
       '![Fixed configuration frontier](fixed_frontier.svg)','',
-      '## E15B：Observed 与 cross-repeat stable cost oracle','',
+      '## E15B: Observed and Cross-Repeat Stable Cost Oracle','',
       '| ε | Oracle | Performance | Δ quality [95% CI] | Mean tokens | Aggregate token saving | Benchmark-relative saving [95% CI] | Downgrade rate | Held-safe rate |','|---:|---|---:|---:|---:|---:|---:|---:|---:|']
     for epsilon in [100*x for x in EPSILONS]:
         for oracle in ('Observed','Cross-repeat 2→1'):
@@ -249,20 +249,20 @@ def report(summary,fixed,rbf,oracles):
             held='—' if row['held_safe_rate'] is None else f"{100*row['held_safe_rate']:.2f}%"
             out.append(f"| {epsilon:g} pp | {oracle} | {row['performance']:.2f}% | {q['mean']:+.2f} [{q['ci_low']:+.2f}, {q['ci_high']:+.2f}] | {row['mean_tokens']:.2f} | {row['aggregate_macro_token_saving_pct']:.2f}% | {c['mean']:.2f}% [{c['ci_low']:.2f}, {c['ci_high']:.2f}] | {100*row['downgrade_rate']:.2f}% | {held} |")
     out += ['',
-      f"Strict observed cost oracle 达到 **{strict_obs['performance']:.2f}% / {strict_obs['mean_tokens']:.2f} tokens**，但它使用同一批三次 outcome 选择并评价，只表示事后上限。Strict 2→1 oracle 达到 **{strict_stable['performance']:.2f}% / {strict_stable['mean_tokens']:.2f} tokens**：相对 reference 的质量点估计 **{strict_stable['quality_delta_pp']['mean']:+.2f} pp**，macro-token saving **{strict_stable['aggregate_macro_token_saving_pct']:.2f}%**。按 benchmark 内相对比例平均，saving 为 **{strict_stable['relative_cost_saving_ci']['mean']:.2f}%**，95% CI `[{strict_stable['relative_cost_saving_ci']['ci_low']:.2f},{strict_stable['relative_cost_saving_ci']['ci_high']:.2f}]`。",
+      f"The strict observed cost oracle reaches **{strict_obs['performance']:.2f}% / {strict_obs['mean_tokens']:.2f} tokens**, but it selects and evaluates on the same three outcomes, so it is only a post-hoc upper bound. The strict 2→1 oracle reaches **{strict_stable['performance']:.2f}% / {strict_stable['mean_tokens']:.2f} tokens**: quality point estimate vs reference **{strict_stable['quality_delta_pp']['mean']:+.2f} pp**, macro-token saving **{strict_stable['aggregate_macro_token_saving_pct']:.2f}%**. Averaging within-benchmark relative ratios, saving is **{strict_stable['relative_cost_saving_ci']['mean']:.2f}%**, 95% CI `[{strict_stable['relative_cost_saving_ci']['ci_low']:.2f},{strict_stable['relative_cost_saving_ci']['ci_high']:.2f}]`.",
       '',
-      '0–2 pp 的 curve 完全重合，因为三次历史 outcome 的任务级质量粒度比这些 margin 更粗；这不是更大 ε 没有理论作用。Stable oracle 的 quality CI 仍较宽，不能当作已经训练出的非劣 Router。','',
+      'The 0-2 pp curves coincide exactly because the task-level quality granularity of three historical outcomes is coarser than these margins; this does not mean a larger ε has no theoretical effect. The quality CI of the stable oracle is still wide, so it must not be treated as an already-trained non-inferior Router.','',
       '![Cost oracle curve](cost_oracle_curve.svg)','',
-      '## 决定','',
-      f"**E16 Safe-Downgrade Router：{'开放' if summary['e16_enabled'] else '不开放'}。** 冻结 gate 要求 strict 2→1 oracle 的 benchmark-relative token-saving CI 下界大于 0，且 quality 点估计在 −1 pp 内。当前 saving 下界为 {strict_stable['relative_cost_saving_ci']['ci_low']:.2f}%，quality 点估计为 {strict_stable['quality_delta_pp']['mean']:+.2f} pp，因而通过。E16 自身仍必须使用更严格的 primary non-inferiority 条件：`LCB95[P_router-P_reference] > -1 pp` 且 paired token saving CI 下界大于 0。所有 ε、confidence threshold 和 predictor 参数只允许在 source-only validation 中选择。",'',
-      '## 口径与限制','',
-      '- Cost 是每个配置自身完整执行链记录的 total execution tokens；不把另一次独立 H0/H1 加进去。它不是美元、wall time 或工具费用。',
-      '- 九动作包括 7 个 Default H1/H2 restart 配置及两种 H2 High。缺失 High cost 不填 0；对应 task 的该 action 从 cost oracle 中排除，reference 始终完整。',
-      '- 2→1 oracle 对每个 held repeat 只用另外两次的 quality 和 cost 选择动作，再用 held repeat 的 quality 和 cost 评价；三折平均回到 task。',
-      '- DEV 已被此前开发多次查看，本结果是 headroom audit，不是最终确认。最终 TEST 保持锁定。',
-      f'- 命令：`{COMMAND}`；seed/split/bootstrap seed=42，bootstrap 2,000 次。没有新模型调用或 GPU。','',
-      '## 审计','',
-      '独立审计重放 fixed points、RBF choices、observed/cross-repeat choices、缺失成本处理、全部主指标和 E16 gate，结果见 `independent_validation.json`。','']
+      '## Decision','',
+      f"**E16 Safe-Downgrade Router: {'opened' if summary['e16_enabled'] else 'not opened'}.** The frozen gate requires the strict 2→1 oracle to have a benchmark-relative token-saving CI lower bound above 0 and a quality point estimate within −1 pp. The current saving lower bound is {strict_stable['relative_cost_saving_ci']['ci_low']:.2f}% and the quality point estimate is {strict_stable['quality_delta_pp']['mean']:+.2f} pp, so it passes. E16 itself must still use the stricter primary non-inferiority condition: `LCB95[P_router-P_reference] > -1 pp` and a paired token-saving CI lower bound above 0. All ε, confidence thresholds, and predictor parameters may be selected only in source-only validation.",'',
+      '## Definitions and Limitations','',
+      '- Cost is the total execution tokens recorded for each configuration\'s own full execution chain; no separate independent H0/H1 run is added. It is not dollars, wall time, or tool fees.',
+      '- The nine actions are 7 Default H1/H2 restart configurations plus two H2 High. Missing High cost is not filled with 0; that action is excluded from the cost oracle for the affected task, and the reference is always complete.',
+      '- For each held repeat, the 2→1 oracle selects actions using only the quality and cost of the other two repeats, then evaluates with the held repeat\'s quality and cost; the three folds are averaged back to the task.',
+      '- DEV has been viewed many times in earlier development; this result is a headroom audit, not final confirmation. The final TEST stays locked.',
+      f'- Command: `{COMMAND}`; seed/split/bootstrap seed=42, 2,000 bootstrap resamples. No new model calls or GPU.','',
+      '## Audit','',
+      'The independent audit replays fixed points, RBF choices, observed/cross-repeat choices, missing-cost handling, all main metrics, and the E16 gate; results in `independent_validation.json`.','']
     text='\n'.join(out).rstrip()+'\n';(R/'analysis.md').write_text(text)
     dated=DATED/'paper_router_e15_stable_cost_headroom_v1.md';dated.write_text(text.replace('(fixed_frontier.svg)','(paper_router_e15_fixed_frontier.svg)').replace('(cost_oracle_curve.svg)','(paper_router_e15_cost_oracle_curve.svg)'))
     for source,target in [('fixed_frontier.svg','paper_router_e15_fixed_frontier.svg'),('cost_oracle_curve.svg','paper_router_e15_cost_oracle_curve.svg')]:

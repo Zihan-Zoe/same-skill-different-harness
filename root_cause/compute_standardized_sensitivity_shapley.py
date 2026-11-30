@@ -44,7 +44,7 @@ ROOT_LABELS = {
     "factual_knowledge_recall": "Factual knowledge/recall",
     "unjustified_abstention_calibration": "Abstention/calibration",
     "evaluation_answer_contract": "Evaluation/answer contract",
-    "undetermined": "未定",
+    "undetermined": "Undetermined",
 }
 PLAYER_LABELS = {
     "skill": "Skill",

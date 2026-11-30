@@ -267,37 +267,37 @@ def report(summary,rows,per_benchmark,selections,bootstrap_result):
     pct=lambda x:'NA' if x is None else f'{100*x:.2f}%';num=lambda x:'NA' if x is None else f'{x:,.2f}'
     out=['# E17 Stage B — Historical Six-policy Replay','',
       '> **Evidence status:** the user explicitly waived live prospective execution. This report is a locked held-family historical replay; it does not prove prospective deployment performance.','',
-      '## 六项 policy 主表','',
+      '## Six-Policy Main Table','',
       '| Policy | Performance | Δ vs Always H2 | Mean tokens | Token saving | Normalized USD† | Mean latency‡ |','|---|---:|---:|---:|---:|---:|---:|']
     for x in rows:out.append(f"| {x['label']} | {pct(x['quality'])} | {100*x['quality_delta_vs_h2']:+.2f} pp | {num(x['mean_tokens'])} | {pct(x['tokens_saving_vs_h2'])} | {num(x['normalized_usd_1_per_m_each'])} | {num(x['mean_latency'])} s |")
     q=bootstrap_result['quality_delta'];t=bootstrap_result['token_saving'];passed=q['ci_low']>QUALITY_MARGIN and t['ci_low']>0
-    out += ['','† `Normalized USD` 使用 `$1/M input + $1/M output`，只用于把 prompt/completion ledger 映射到统一货币单位；它不是本地 Qwen 的实际账单。‡ 历史实测 latency 只有 UCSB SOP，且不含 evaluator 与本次离线 Router 的端到端开销。','',
-      '## Pareto 判定','',
-      f"- Router − Always H2 quality：**{100*q['mean']:+.2f} pp**，95% CI **[{100*q['ci_low']:+.2f}, {100*q['ci_high']:+.2f}] pp**。",
-      f"- Router full-token saving：**{pct(t['mean'])}**，95% CI **[{pct(t['ci_low'])}, {pct(t['ci_high'])}]**。",
-      f"- 冻结 replay criterion：**{'PASS' if passed else 'FAIL'}**。要求 quality LCB > −1 pp 且 token-saving LCB > 0。",'',summary['claim'],'',
+    out += ['','† `Normalized USD` uses `$1/M input + $1/M output` only to map the prompt/completion ledger to a common currency unit; it is not an actual bill for local Qwen. ‡ Historically measured latency exists only for UCSB SOP and excludes evaluator and end-to-end overhead of this offline Router.','',
+      '## Pareto Decision','',
+      f"- Router − Always H2 quality: **{100*q['mean']:+.2f} pp**, 95% CI **[{100*q['ci_low']:+.2f}, {100*q['ci_high']:+.2f}] pp**.",
+      f"- Router full-token saving: **{pct(t['mean'])}**, 95% CI **[{pct(t['ci_low'])}, {pct(t['ci_high'])}]**.",
+      f"- Frozen replay criterion: **{'PASS' if passed else 'FAIL'}**. Requires quality LCB > −1 pp and token-saving LCB > 0.",'',summary['claim'],'',
       '![Historical replay quality-token plane](quality_token_replay.svg)','',
-      '## 成本覆盖与 money/latency 边界','',
-      f"- Token、prompt/output 和 normalized money：{', '.join(bootstrap_result['token_benchmarks'])}，共 7 个 benchmark。Spreadsheet 与 UCSB SOP 的历史 usage 不完整，未填零。",
-      f"- Latency：{', '.join(bootstrap_result['latency_benchmarks']) or '无'}；只有 UCSB attempt wall time 可用。",
-      '- 如果 Router 同时减少 input 与 output token，则它在任意非负 input/output 单价下都更便宜；否则 dollar 排名依赖具体价格。本报告在机器结果中保存两类 token 的独立差值。',
-      '- 本地 Qwen 没有实际 API invoice、GPU 分摊费率或完整端到端 wall-clock，因此不能声称实际美元或 latency Pareto dominance。','',
-      '## 分 benchmark','',
+      '## Cost Coverage and Money/Latency Boundaries','',
+      f"- Token, prompt/output, and normalized money: {', '.join(bootstrap_result['token_benchmarks'])}, 7 benchmarks in total. Historical usage for Spreadsheet and UCSB SOP is incomplete and is not zero-filled.",
+      f"- Latency: {', '.join(bootstrap_result['latency_benchmarks']) or 'none'}; only UCSB attempt wall time is available.",
+      '- If the Router reduces both input and output tokens, it is cheaper under any non-negative input/output unit prices; otherwise the dollar ranking depends on the specific prices. The machine results store the separate differences for both token classes.',
+      '- Local Qwen has no actual API invoice, GPU amortization rate, or full end-to-end wall clock, so no actual dollar or latency Pareto dominance can be claimed.','',
+      '## Per Benchmark','',
       '| Benchmark | Always H1 | Always H2 | TRAIN-best | Random | Router | Oracle | Router token saving |','|---|---:|---:|---:|---:|---:|---:|---:|']
     for b in summary['benchmarks']:
         z=per_benchmark[b];out.append(f"| {b} | {pct(z['always_h1']['quality'])} | {pct(z['always_h2']['quality'])} | {pct(z['train_best_fixed']['quality'])} | {pct(z['cost_matched_random']['quality'])} | {pct(z['learned_router']['quality'])} | {pct(z['observed_oracle']['quality'])} | {pct(z['learned_router']['token_saving_vs_h2'])} |")
     out += ['','## Outer-fold policy freeze','',
       '| Held family | Selected λ | Threshold | Escalation rate | TRAIN-best | Random p | Source token saving |','|---|---:|---:|---:|---|---:|---:|']
     for x in selections:out.append(f"| {x['held_family']} | {x['lambda_']} | {x['threshold']:.5g} | {pct(x['target_escalation_rate'])} | {x['train_best']} | {x['random_probability']:.4f} | {pct(x['source_selection']['aggregate_token_saving'])} |")
-    out += ['','## 六项策略含义','',
-      '- **Always H1**：只运行 H1，最低固定动作。','- **Always H2**：直接完整运行 H2；不支付独立 H1 probe。',
-      '- **TRAIN-best fixed**：source TRAIN 在 H1/H2 中选择一个，对所有 held-family task 固定使用。',
-      '- **Cost-matched random**：先支付 H1，再以固定概率 restart H2，使期望 token 与 Router 匹配。',
-      '- **Learned Router**：先支付 H1，以冻结 mechanism predictor 和 source-only threshold 决定 keep/restart。',
-      '- **Observed Oracle**：读取实际 H1/H2 score 后逐 observation 选较高者；平分时保留 H1。不可部署。','',
+    out += ['','## Meaning of the Six Policies','',
+      '- **Always H1**: runs only H1, the lowest fixed action.','- **Always H2**: runs the full H2 directly; no separate H1 probe is paid.',
+      '- **TRAIN-best fixed**: source TRAIN picks one of H1/H2, used fixed for all held-family tasks.',
+      '- **Cost-matched random**: pays H1 first, then restarts H2 with a fixed probability so that expected tokens match the Router.',
+      '- **Learned Router**: pays H1 first, then decides keep/restart using the frozen mechanism predictor and a source-only threshold.',
+      '- **Observed Oracle**: reads the actual H1/H2 scores and picks the higher per observation; ties keep H1. Not deployable.','',
       '## Reproducibility','',f'- Command: `{COMMAND}`',
       f"- Validation tasks: {summary['tasks']}; observations: {summary['observations']}; outer families: {len(summary['families'])}.",
-      '- 新模型调用 0；GPU 0；protected TEST 未读取。完整逐 observation replay ledger 仅保存在本地 ignored `private/`。','']
+      '- New model calls 0; GPU 0; protected TEST not read. The full per-observation replay ledger is kept only in the local ignored `private/`.','']
     (R/'analysis.md').write_text('\n'.join(out).rstrip()+'\n')
 
 

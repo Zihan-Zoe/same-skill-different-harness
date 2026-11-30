@@ -374,36 +374,36 @@ def report(summary, metrics, contrasts, fits):
     macro={x['view']:x for x in metrics if x['benchmark']=='Benchmark-equal macro'}
     pct=lambda x:'NA' if x is None else f'{100*x:.2f}%'
     out=['# E17 Stage A — Restricted H1→H2 Escalation Signal','',
-         '本实验只检验部署时合法可见的一条 `Trace2Skill + H1 + Default` trajectory，是否能预测升级到 H2 的 cross-fitted gain。主结果来自九个 benchmark 的 source-TRAIN nested leave-one-family-out；没有读取 Router DEV/TEST，也没有新模型调用。','',
-         '## 主结果','',
+         'This experiment tests only whether a single `Trace2Skill + H1 + Default` trajectory, legally visible at deployment, can predict the cross-fitted gain of escalating to H2. Main results come from source-TRAIN nested leave-one-family-out over nine benchmarks; Router DEV/TEST was not read, and there were no new model calls.','',
+         '## Main Results','',
          '| Input | AUPRC | AUROC | Gain-weighted AUPRC | RMSE |','|---|---:|---:|---:|---:|']
     for v in VIEWS:
         x=macro[v];out.append(f"| {label[v]} | {pct(x['auprc'])} | {pct(x['auroc'])} | {pct(x['gain_weighted_auprc'])} | {x['rmse']:.4f} |")
     out += ['','### Frozen Stage B gate','', '| Contrast | AUPRC Δ [task-cluster 95% CI] | Result |','|---|---:|---|']
     for c in contrasts:
         out.append(f"| {label[c['left']]} − {label[c['right']]} | {100*c['mean']:+.2f} pp [{100*c['ci_low']:+.2f}, {100*c['ci_high']:+.2f}] | {'PASS' if c['ci_low']>0 else 'FAIL'} |")
-    out += ['',f"**Stage B gate: {'PASS' if summary['stage_b_enabled'] else 'FAIL'}。** " +
-            ('允许冻结 predictor/threshold 后启动真实 prospective execution。' if summary['stage_b_enabled'] else '按预注册协议不启动真实 prospective execution，也不在同一数据上继续换 classifier。'),'',
-            '### 预声明 mechanism view 的次级诊断','']
+    out += ['',f"**Stage B gate: {'PASS' if summary['stage_b_enabled'] else 'FAIL'}.** " +
+            ('Real prospective execution may start after freezing the predictor/threshold.' if summary['stage_b_enabled'] else 'Per the pre-registered protocol, real prospective execution is not started, and the classifier is not swapped on the same data.'),'',
+            '### Secondary Diagnostic of the Pre-declared Mechanism View','']
     secondary_path=D/'secondary_diagnostic_contrasts.json'
     if secondary_path.exists():
         secondary={x['right']:x for x in e.io.read(secondary_path)}
         a=secondary['text_only'];s=secondary['text_plus_shuffled']
-        out += [f"`Text + mechanism features` 的 AUPRC 点估计为 **{pct(macro['text_plus_mechanism']['auprc'])}**，高于 Text-only 的 **{pct(macro['text_only']['auprc'])}**。但 task-cluster bootstrap 后，其相对 Text-only 的差值为 **{100*a['mean']:+.2f} pp**，95% CI 为 **[{100*a['ci_low']:+.2f}, {100*a['ci_high']:+.2f}]**；相对 shuffled semantic control 为 **{100*s['mean']:+.2f} pp**，95% CI 为 **[{100*s['ci_low']:+.2f}, {100*s['ci_high']:+.2f}]**。两者下界仍未超过零。",'',
-                '该结果说明 `observable/actionable/locally-correctable/repeated-error` 等机制特征值得在新数据上独立确认，但不满足本轮“明确超过 Text-only 与 shuffled”的启动标准。它不能用于事后把 Stage B gate 改为 PASS。','']
-    else: out += ['尚未生成次级 task-cluster contrast；该项不影响冻结 gate。','']
-    out += ['## 分 benchmark','',
+        out += [f"The AUPRC point estimate of `Text + mechanism features` is **{pct(macro['text_plus_mechanism']['auprc'])}**, above Text-only **{pct(macro['text_only']['auprc'])}**. But after task-cluster bootstrap, its difference vs Text-only is **{100*a['mean']:+.2f} pp**, 95% CI **[{100*a['ci_low']:+.2f}, {100*a['ci_high']:+.2f}]**; vs the shuffled semantic control it is **{100*s['mean']:+.2f} pp**, 95% CI **[{100*s['ci_low']:+.2f}, {100*s['ci_high']:+.2f}]**. Neither lower bound exceeds zero.",'',
+                'This suggests that mechanism features such as `observable/actionable/locally-correctable/repeated-error` deserve independent confirmation on new data, but they do not meet this round\'s start criterion of "clearly exceeding Text-only and shuffled". It cannot be used post hoc to change the Stage B gate to PASS.','']
+    else: out += ['The secondary task-cluster contrast has not been generated yet; it does not affect the frozen gate.','']
+    out += ['## Per Benchmark','',
             '| Benchmark | Positive gain prevalence | Text AUPRC | Trajectory AUPRC | Text+semantic AUPRC | Text+mechanism AUPRC | Shuffled AUPRC |','|---|---:|---:|---:|---:|---:|---:|']
     for b in summary['benchmarks']:
         z={x['view']:x for x in metrics if x['benchmark']==b}
         out.append(f"| {b} | {pct(z['text_only']['prevalence'])} | {pct(z['text_only']['auprc'])} | {pct(z['trajectory_only']['auprc'])} | {pct(z['text_plus_semantic']['auprc'])} | {pct(z['text_plus_mechanism']['auprc'])} | {pct(z['text_plus_shuffled']['auprc'])} |")
-    out += ['','## 结论','',summary['conclusion'],'',
-            '## 协议与解释边界','',
-            '- 每个当前 H1 repeat 的 target 来自同题另外两个 repeats 的 `H2−H1` 平均值；当前 H1 score、grader、gold、H2 trajectory 和未来信息均不进入输入。',
-            '- Outer held family 完全不参与预处理、拟合和 λ 选择；Hotpot Context/FullWiki 作为同一 family 一起留出。',
-            '- `Text + shuffled` 在同 benchmark、同 repeat 内做严格 cyclic derangement，并复用真实 semantic predictor；它控制 benchmark identity、长度和通用输出风格。',
-            '- Mechanism view 使用在线可见 telemetry 构造 observable/actionable/locally-correctable/repeated-error proxy。历史日志没有一致保存剩余 turn budget，因此没有伪造该变量。',
-            '- 这是 signal diagnostic，不是可部署 Router performance。只有 gate 通过，才有资格运行 Stage B 并比较 Always H1/H2、TRAIN-best、cost-matched random、Router 和 Oracle。','',
+    out += ['','## Conclusions','',summary['conclusion'],'',
+            '## Protocol and Interpretation Boundaries','',
+            '- The target for each current H1 repeat is the mean `H2−H1` over the other two repeats of the same task; the current H1 score, grader, gold, H2 trajectory, and future information never enter the input.',
+            '- The outer held family takes no part in preprocessing, fitting, or λ selection; Hotpot Context/FullWiki are held out together as one family.',
+            '- `Text + shuffled` applies a strict cyclic derangement within the same benchmark and repeat and reuses the real semantic predictor; it controls for benchmark identity, length, and generic output style.',
+            '- The mechanism view builds observable/actionable/locally-correctable/repeated-error proxies from online-visible telemetry. Historical logs did not consistently save the remaining turn budget, so that variable was not fabricated.',
+            '- This is a signal diagnostic, not deployable Router performance. Only if the gate passes is it eligible to run Stage B and compare Always H1/H2, TRAIN-best, cost-matched random, Router, and Oracle.','',
             '## Nested fits','', '| Held family | Source tasks | Target tasks | Text λ | Trajectory λ | Semantic λ | Mechanism λ |','|---|---:|---:|---:|---:|---:|---:|']
     for x in fits:
         l=x['selected_lambda'];out.append(f"| {x['held_family']} | {x['source_tasks']} | {x['target_tasks']} | {l['text_only']} | {l['trajectory_only']} | {l['text_plus_semantic']} | {l['text_plus_mechanism']} |")
@@ -448,9 +448,9 @@ def run():
         contrasts.append(dict(left=PRIMARY,right=right,metric='auprc',**cluster_contrast(data,predictions[PRIMARY],predictions[right],42,2000)))
     enabled=all(x['ci_low']>0 for x in contrasts) and macro[PRIMARY]['auroc'] is not None and macro[PRIMARY]['auroc']>.5
     conclusion=(
-        '真实 H1 trajectory 在冻结的跨家族检验中同时超过 text-only 与 shuffled control；Stage A 支持进入 Stage B。'
+        'The real H1 trajectory beats both text-only and the shuffled control in the frozen cross-family test; Stage A supports moving to Stage B.'
         if enabled else
-        '真实 H1 trajectory 没有同时、显著超过 text-only 与 shuffled control。当前合法 pre-intervention 信息不足以支持启动 prospective Router；Oracle headroom 仍不等于可预测 headroom。')
+        'The real H1 trajectory does not significantly beat both text-only and the shuffled control. Currently legal pre-intervention information is insufficient to start a prospective Router; Oracle headroom is still not predictable headroom.')
     code_paths=[Path(__file__),e.ROOT/'paper_router/code/e05_features.py',e.ROOT/'paper_router/code/e05_learning.py',e.ROOT/'paper_router/code/e03_features.py']
     protocol=frozen_protocol();protocol['code_sha256']={str(p.relative_to(e.ROOT)):e.io.sha(p.read_bytes()) for p in code_paths}
     save(D/'protocol.json',protocol);save(D/'probe_audit.json',probe_audit);save(D/'performance.json',metrics);save(D/'contrasts.json',contrasts)

@@ -2,7 +2,7 @@
   "version": "paper-router-baselines-v1",
   "frozen_at_utc": "2026-09-09T11:06:38.937327+00:00",
   "source_git_commit": "48c99bf901f5dd01c73c946f8d63690e684e13e0",
-  "authorization": "User: 当前baseline有哪些，固定当前baseline",
+  "authorization": "User request (translated): What are the current baselines? Freeze the current baselines.",
   "change_policy": "Freeze this version, including actual selected actions and fitted artifacts, for the existing E03 inputs. New datasets, candidate expansion, methods or baseline rule changes must be explicit and recorded as a new version; retain v1 rather than overwrite or relabel it. Never select or switch baseline using validation/test quality.",
   "scope": {
     "portfolios": 17,

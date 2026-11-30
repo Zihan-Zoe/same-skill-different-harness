@@ -392,22 +392,22 @@ def plot(rows):
 def report(rows,summary):
     pct=lambda x:f"{100*x:.2f}%"
     out=["# Dual-goal Stage A — Eight-input performance signal", "",
-      "八项输入按预先指定的 protocol 顺序展示，不按 AUPRC、AUROC 或其他 performance 指标排序。前四行为 Goal 1，后四行为 Goal 2。两组使用不同监督标签，因此共享的是表格和行序，不是可直接跨 Goal 比较的统一任务排行。", "",
+      "The eight inputs are shown in the pre-specified protocol order, not sorted by AUPRC, AUROC, or any other performance metric. The first four rows are Goal 1 and the last four are Goal 2. The two groups use different supervision labels, so they share the table and row order but are not a unified task ranking directly comparable across Goals.", "",
       "| Input | AUPRC | AUROC |", "|---|---:|---:|"]
     for x in rows:out.append(f"| **{x['goal']} — {x['input']}** | {pct(x['auprc'])} [{pct(x['auprc_ci_low'])}, {pct(x['auprc_ci_high'])}] | {pct(x['auroc'])} [{pct(x['auroc_ci_low'])}, {pct(x['auroc_ci_high'])}] |")
     out += ["", "![Eight-input Stage A AUPRC](stage_a_eight_inputs_auprc_ci.svg)", "",
       "![Eight-input Stage A AUROC](stage_a_eight_inputs_auroc_ci.svg)", "",
       "## Result", "",
-      "- Goal 1：`Text + mechanism H1` 的 AUPRC/AUROC 为 **32.33% / 67.84%**，是四项中唯一在 AUROC 上明确高于随机排序的输入；这支持 structured H1 mechanism signal，但仍是付费 probe。",
-      "- Goal 2：四项 AUROC 均约为 **0.50**，95% CI 全部包含随机排序。其 AUPRC 约 85%–87% 是因为 safe label prevalence 本身约为 **88.25%**，不能解释为逐题 action-conditioned signal。",
-      "- 因此 `Text + action` 尚未验证 Goal 2 的 performance-preservation 前半部分；继续进入 policy/cost 阶段前，需要修改 target、动作集合或不平衡学习协议。", "",
+      "- Goal 1: `Text + mechanism H1` has AUPRC/AUROC **32.33% / 67.84%**, the only one of the four inputs clearly above random ranking on AUROC; this supports a structured H1 mechanism signal, but it is still a paid probe.",
+      "- Goal 2: all four AUROCs are about **0.50**, and every 95% CI contains random ranking. Their AUPRC of about 85%-87% reflects a safe-label prevalence of about **88.25%** itself and cannot be read as a per-task action-conditioned signal.",
+      "- Hence `Text + action` has not yet validated the performance-preservation first half of Goal 2; before moving to the policy/cost stage, the target, action set, or imbalanced-learning protocol must be revised.", "",
       "## Protocol", "",
-      "- Goal 1 primary：`Text + mechanism H1`；九个 benchmark、八个 family。",
-      "- Goal 2 primary：`Text + action`；E16 九动作中的八个 non-reference actions、六个可比较 benchmark。",
-      "- 每个 repeat 的 target 只使用同题另外两个 repeats；当前 repeat score、grader、gold 和未来 trajectory 均不进入输入。",
-      "- Outer held family 不进入拟合、预处理或 λ 选择；λ 在 source families 内部 leave-one-family-out 选择。",
-      "- Goal 1 沿用冻结的 E17 semantic-trajectory shuffled control；Goal 2 在同 benchmark、同 repeat 内打乱 mechanism features，并复用 real-mechanism model。",
-      "- 全部结果来自 source TRAIN；DEV/TEST 未读取；模型调用/GPU 为 0/0。", "",
+      "- Goal 1 primary: `Text + mechanism H1`; nine benchmarks, eight families.",
+      "- Goal 2 primary: `Text + action`; the eight non-reference actions of the E16 nine actions, six comparable benchmarks.",
+      "- Each repeat's target uses only the other two repeats of the same task; the current repeat's score, grader, gold, and future trajectory never enter the input.",
+      "- The outer held family is excluded from fitting, preprocessing, and λ selection; λ is selected by leave-one-family-out within the source families.",
+      "- Goal 1 reuses the frozen E17 semantic-trajectory shuffled control; Goal 2 shuffles mechanism features within the same benchmark and repeat and reuses the real-mechanism model.",
+      "- All results come from source TRAIN; DEV/TEST not read; model calls/GPU: 0/0.", "",
       "## Scope", "", summary["conclusion"], ""]
     (R/"analysis.md").write_text("\n".join(out))
 

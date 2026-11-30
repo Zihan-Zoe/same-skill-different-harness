@@ -138,16 +138,16 @@ def main():
     failures=[dict(benchmark=r['benchmark'],policy=r['policy'],task_hash=key(r['task_id']),action=r['action'],accuracy=r['exact_match'],f1=r['f1'],error=r['error'],empty=not bool(r['answer'])) for r in rows if r['exact_match']!=1 or r['error']]
     save(ex.DEST/'failure_audit.json',failures)
     def tab(headers,rs):return old.table(headers,rs)
-    primary=tab(['Benchmark','策略','Accuracy','Mean tokens','Wall median / P95 / max(s)'],[
+    primary=tab(['Benchmark','Policy','Accuracy','Mean tokens','Wall median / P95 / max(s)'],[
         [r['benchmark'],LABEL[r['policy']],f"{r['accuracy']:.2f}%",'NA' if r['mean_tokens'] is None else f"{r['mean_tokens']:.1f}",f"{r['median_wall_seconds']:.2f} / {r['p95_wall_seconds']:.2f} / {r['max_wall_seconds']:.2f}"] for r in summaries if r['policy'] in CORE])
-    comparison=tab(['Benchmark','Router','参照','Δ Accuracy (pp)','95% 配对 CI'],[
+    comparison=tab(['Benchmark','Router','Reference','Δ Accuracy (pp)','95% paired CI'],[
         [r['benchmark'],LABEL[r['policy']],LABEL[r['baseline']],f"{r['mean']:+.2f}",f"[{r['ci_low']:+.2f}, {r['ci_high']:+.2f}]"] for r in contrasts if r['metric']=='exact_match' and r['policy'] in ('shared_k0','shared_k1')])
     learned_rows=[]
     for r in summaries:
         if r['policy'] in ('additive','joint'):
             c=next(x for x in contrasts if x['benchmark']==r['benchmark'] and x['policy']==r['policy'] and x['baseline']=='best_fixed' and x['metric']=='exact_match')
             learned_rows.append([r['benchmark'],r['policy'],f"{r['accuracy']:.2f}%",len(r['action_counts']),f"{c['mean']:+.2f} [{c['ci_low']:+.2f}, {c['ci_high']:+.2f}]"])
-    learned_table=tab(['Benchmark','文本 router','Accuracy','动作数','相对强固定 Δ pp [95% CI]'],learned_rows)
+    learned_table=tab(['Benchmark','Text router','Accuracy','Actions','Δ pp vs strong fixed [95% CI]'],learned_rows)
     cost_rows=[]
     for b in BENCHES:
         r=next(x for x in summaries if x['benchmark']==b and x['policy']=='shared_k1')
@@ -155,28 +155,28 @@ def main():
         probe=r['probe_tokens']/r['tasks'] if r['probe_tokens'] is not None else None
         final=r['mean_tokens']-probe if r['mean_tokens'] is not None and probe is not None else None
         cost_rows.append([b,round(probe,2) if probe is not None else 'NA',round(final,2) if final is not None else 'NA',round(r0['mean_tokens'],2) if r0['mean_tokens'] is not None else 'NA'])
-    cost_table=tab(['Benchmark','k1 probe 平均 tokens','k1 final 平均 tokens','k0 final 平均 tokens'],cost_rows)
-    full=tab(['Benchmark','策略','Accuracy','F1','Mean tokens','动作数'],[
+    cost_table=tab(['Benchmark','k1 probe mean tokens','k1 final mean tokens','k0 final mean tokens'],cost_rows)
+    full=tab(['Benchmark','Policy','Accuracy','F1','Mean tokens','Actions'],[
         [r['benchmark'],r['policy'],f"{r['accuracy']:.2f}%",f"{r['f1']:.2f}%",'NA' if r['mean_tokens'] is None else f"{r['mean_tokens']:.1f}",len(r['action_counts'])] for r in summaries])
     conclusions=[];actions=[]
     for b in BENCHES:
         rs={r['policy']:r for r in summaries if r['benchmark']==b}
         r=rs['shared_k1'];r0=rs['shared_k0'];rnd=rs['uniform_random'];fixed=rs['best_fixed'];mode=rs['train_modal_k1']
         extra=100*(r['mean_tokens']/r0['mean_tokens']-1) if r['mean_tokens'] is not None and r0['mean_tokens'] else None
-        conclusions.append(f"- **{b}**：k=1 {r['accuracy']:.2f}%，random {rnd['accuracy']:.2f}%，强固定 {fixed['accuracy']:.2f}%，TRAIN-modal k1 固定 {mode['accuracy']:.2f}%。"
-            +('达到超过 random 点估计的开发门槛。' if r['accuracy']>rnd['accuracy'] else '没有达到超过 random 点估计的开发门槛。')
-            +f" k=1 相比 k=0 accuracy 变化 {r['accuracy']-r0['accuracy']:+.2f} pp；token 变化 "+('NA' if extra is None else f'{extra:+.1f}%')+'。'
-            +f" k=0/k=1 分别使用 {len(r0['action_counts'])}/{len(r['action_counts'])} 种动作。")
+        conclusions.append(f"- **{b}**: k=1 {r['accuracy']:.2f}%, random {rnd['accuracy']:.2f}%, strong fixed {fixed['accuracy']:.2f}%, TRAIN-modal k1 fixed {mode['accuracy']:.2f}%. "
+            +('Meets the development threshold of beating the random point estimate.' if r['accuracy']>rnd['accuracy'] else 'Does not meet the development threshold of beating the random point estimate.')
+            +f" k=1 vs k=0 accuracy change {r['accuracy']-r0['accuracy']:+.2f} pp; token change "+('NA' if extra is None else f'{extra:+.1f}%')+'.'
+            +f" k=0/k=1 use {len(r0['action_counts'])}/{len(r['action_counts'])} distinct actions, respectively.")
         for name,control in controls[b].items():actions.append([b,name,control['action'],control['train_tasks'],control['predictions_per_task'],json.dumps(control['prediction_counts'])])
-    long_table=tab(['Benchmark','策略','任务哈希','截断次数','总tokens','Wall(s)','EM'],[[r['benchmark'],r['policy'],r['task_hash'],r['length_finishes'],r['tokens'],round(r['wall_seconds'],2),r['accuracy']] for r in length_cases]) if length_cases else '本轮没有 length finish。'
-    coverage=tab(['范围','本轮状态','剩余工作'],[
-        ['SQuAD','40 新题 + 首轮12 = 全部52 DEV','最终 test 锁定；不是新家族泛化'],
-        ['Hotpot Context','43 新题 + 首轮12 = 全部55 DEV','最终 test 锁定；不是新家族泛化'],
-        ['Amazon / BigCode / Hotpot FullWiki / LiveMath / SimpleQA / Spreadsheet / UCSB SOP','本轮未执行','尚未接入逐请求记账并审计的 E07 native adapter；不表示原 benchmark 实验缺失'],
-        ['四模型 / H3 / High-Low','本轮未执行','保留原定义及 availability，不以 Default 替代'],
-        ['同成本 retry / 美元费用','未完成','独立 DEV 校准后再评估；本轮不做事后成本匹配']])
+    long_table=tab(['Benchmark','Policy','Task hash','Truncations','Total tokens','Wall(s)','EM'],[[r['benchmark'],r['policy'],r['task_hash'],r['length_finishes'],r['tokens'],round(r['wall_seconds'],2),r['accuracy']] for r in length_cases]) if length_cases else 'No length finish in this run.'
+    coverage=tab(['Scope','Status this run','Remaining work'],[
+        ['SQuAD','40 new + 12 first-round = all 52 DEV','Final test locked; not new-family generalization'],
+        ['Hotpot Context','43 new + 12 first-round = all 55 DEV','Final test locked; not new-family generalization'],
+        ['Amazon / BigCode / Hotpot FullWiki / LiveMath / SimpleQA / Spreadsheet / UCSB SOP','Not run this round','No E07 native adapter with audited per-request accounting integrated yet; does not mean the original benchmark experiments are missing'],
+        ['Four models / H3 / High-Low','Not run this round','Original definitions and availability kept; not substituted by Default'],
+        ['Equal-cost retry / dollar cost','Not done','Evaluate after independent DEV calibration; no post-hoc cost matching this round']])
     av=read(ex.DEST/'availability.json')
-    avtable=tab(['Benchmark','策略','状态','说明'],[[r['benchmark'],r['policy'],r['status'],r['reason'] or '独立实际执行'] for r in av])
+    avtable=tab(['Benchmark','Policy','Status','Note'],[[r['benchmark'],r['policy'],r['status'],r['reason'] or 'Independently executed'] for r in av])
     totals=dict(tasks=83,executions=len(rows),requests=sum(r['calls'] for r in rows),failed_requests=sum(r['failed_calls'] for r in rows),final_errors=sum(bool(r['error']) for r in rows),budget_violations=sum(r['budget_violations'] for r in rows),length_finishes=sum(r['length_finishes'] for r in rows))
     save(ex.DEST/'completion_summary.json',totals)
     coverage_rows=[dict(benchmark=b,e07_executed=b in BENCHES,scope='all remaining router DEV' if b in BENCHES else 'native live adapter not integrated/audited in this expansion',historical_experiment_completeness='not reassessed by this live-adapter coverage table') for b in ('Amazon','BigCode','Hotpot Context','Hotpot FullWiki','LiveMath','SQuAD','SimpleQA','Spreadsheet','UCSB SOP')]
@@ -188,43 +188,43 @@ def main():
         for tid in sorted({r['task_id'] for r in rows if r['benchmark']==b}):
             vals=[index[tid,p]['exact_match'] for p in ('shared_k1','uniform_random','best_fixed','train_modal_k1')]
             if len(set(vals))>1:examples.append([b,key(tid),*vals,index[tid,'shared_k1']['action']])
-    examples_table=tab(['Bench','任务哈希','k1','Random','强固定','TRAIN-modal k1','Router 动作'],examples)
+    examples_table=tab(['Bench','Task hash','k1','Random','Strong fixed','TRAIN-modal k1','Router action'],examples)
     groups={b:len({r['group'] for r in rows if r['benchmark']==b}) for b in BENCHES}
-    body=f'''# E07 完善：全部剩余 DEV 与 TRAIN-modal 固定对照
+    body=f'''# E07 expansion: all remaining DEV and TRAIN-modal fixed controls
 
-本轮完成 **83 个新执行 DEV 任务、18 种策略、{len(rows)} 个策略执行、{totals['requests']} 次模型请求**。与首轮24题严格按 task ID 不重叠；两项 benchmark 的 E01 router DEV 现已全部执行。原有16种共同策略已覆盖全部107题；新增两个 TRAIN-modal 控制仅在本轮83题执行，首轮24题未补这两个控制。报告主结果统一比较本轮83题，不把首轮和扩展的时段混在一起调参或计算延迟。
+This round completed **83 newly executed DEV tasks, 18 policies, {len(rows)} policy executions, and {totals['requests']} model requests**. There is strictly no task-ID overlap with the 24 first-round tasks; the E01 router DEV of both benchmarks has now been fully executed. The original 16 shared policies cover all 107 tasks; the two new TRAIN-modal controls were run only on this round's 83 tasks and were not backfilled for the 24 first-round tasks. Main results compare this round's 83 tasks only; first-round and expansion time windows are not mixed for tuning or latency computation.
 
-## 主要结果与结论
+## Main results and conclusions
 
 {primary}
 
 {chr(10).join(conclusions)}
 
-超过 random 点估计是用户指定的开发门槛，允许低于强固定；CI 描述证据强弱。若 router 与 TRAIN-modal 固定动作相同，则不能把超过 random 解释为逐题路由的价值。即使个别重复执行得分不同，相同选择规则的差值也应先视为运行噪声，而非适配收益。本轮不根据结果调整候选、seed、门槛或样本数。
+Beating the random point estimate is the user-specified development threshold; falling below strong fixed is allowed. The CI describes the strength of evidence. If the router picks the same action as the TRAIN-modal fixed control, beating random cannot be read as value from per-task routing. Even if some repeated executions score differently, differences under the same selection rule should first be treated as run noise, not adaptation gains. Candidates, seed, threshold and sample size were not adjusted based on results.
 
 {comparison}
 
-配对 CI 使用同题差值、E01 canonical group bootstrap 2000 次、seed42、2.5/97.5百分位；SQuAD {groups['SQuAD']} 组，Hotpot Context {groups['Hotpot Context']} 组。固定拟合模型、固定一轮 random 抽样，不覆盖重新训练、跨 random seed、共享服务时段或多重比较。random 是同七动作的真实均匀抽样执行，不是解析期望，也不是费用匹配混合。
+Paired CIs use per-task differences, E01 canonical group bootstrap with 2000 resamples, seed42, 2.5/97.5 percentiles; SQuAD has {groups['SQuAD']} groups, Hotpot Context {groups['Hotpot Context']} groups. The fitted model and a single random draw are fixed; retraining, variation across random seeds, shared-server time windows and multiple comparisons are not covered. Random is a real uniform-sampling execution over the same seven actions, not an analytic expectation or a cost-matched mixture.
 
 ![accuracy](accuracy.svg)
 
-## 其他文本 router：不能泛化为所有路由都无效
+## Other text routers: not evidence that all routing is ineffective
 
 {learned_table}
 
-Shared k0/k1 的常量选择结论不替代 Additive/Joint 的结果。Joint 在 SQuAD、Additive 在 Hotpot 有局部正向点估计；这些相对强固定的 CI 仍包含零。新增 TRAIN-modal 对照只对应 Shared k0/k1，不能冒充 Additive/Joint 各自的 modal 对照，也不据这些 DEV 结果事后选定最终方法。
+The constant-selection conclusion for Shared k0/k1 does not replace the Additive/Joint results. Joint on SQuAD and Additive on Hotpot have locally positive point estimates; their CIs against strong fixed still include zero. The new TRAIN-modal controls correspond only to Shared k0/k1 and cannot stand in for Additive/Joint modal controls; the final method is not chosen post hoc from these DEV results.
 
-## 同一请求的执行差异
+## Execution variation for identical requests
 
-本轮发现 {len(variations)} 组完全相同的序列化 API 请求出现不同回答（相同 model/messages/temperature/seed/max_tokens/thinking 参数、同一 endpoint；以 request SHA 验证）。摘要见 `identical_request_variation.json`，不上传原始文本。原因尚未定位，不把同动作的质量或成本差异解释为 router 适配收益。服务共享负载是已记录的未控制因素，但不能仅凭这些记录断言它就是原因。
+This round found {len(variations)} groups of byte-identical serialized API requests that returned different answers (same model/messages/temperature/seed/max_tokens/thinking parameters, same endpoint; verified by request SHA). A summary is in `identical_request_variation.json`; raw text is not uploaded. The cause has not been located, so quality or cost differences for the same action are not interpreted as router adaptation gains. Shared server load is a recorded uncontrolled factor, but these records alone do not establish it as the cause.
 
-## TRAIN-modal 对照：检验逐题选择价值
+## TRAIN-modal controls: testing the value of per-task selection
 
-{tab(['Benchmark','策略','固定动作','TRAIN题数','每题预测数','TRAIN动作计数'],actions)}
+{tab(['Benchmark','Policy','Fixed action','TRAIN tasks','Predictions per task','TRAIN action counts'],actions)}
 
-k0 每个 TRAIN 任务预测一次；k1 对该任务三份历史合法 probe 各预测一次，每题等权。计数最多的动作成为固定对照，平票按冻结候选顺序。只使用 TRAIN 文本/合法 probe，不读取质量标签、DEV 预测或 DEV 得分。两个控制都直接执行固定配置，不付 probe，不训练新模型。它们可能与强固定重合，仍按定义保留并独立执行。
+k0 predicts once per TRAIN task; k1 predicts once for each of the task's three historical legal probes, with tasks weighted equally. The most frequent action becomes the fixed control, with ties broken by the frozen candidate order. Only TRAIN text/legal probes are used; quality labels, DEV predictions and DEV scores are not read. Both controls run the fixed configuration directly, pay no probe, and train no new model. They may coincide with strong fixed but are kept by definition and executed independently.
 
-## 完整 baseline 与资源
+## Full baselines and resources
 
 {full}
 
@@ -234,80 +234,80 @@ k0 每个 TRAIN 任务预测一次；k1 对该任务三份历史合法 probe 各
 
 {cost_table}
 
-总 token 差不能全部归因为 probe：Hotpot 的 k1 final 本轮也比 k0 final 消耗更多，尽管选中动作相同；相同请求的长输出差异影响了这部分。700秒是每次请求超时，不是完整 k1 策略总时限。
+The total token difference cannot be attributed entirely to probes: on Hotpot, k1 final also used more than k0 final this round even though the selected action was the same; long-output variation on identical requests affected this part. 700 s is the per-request timeout, not a total time limit for the full k1 policy.
 
-实心为学得策略，固定/随机/cascade 为不同颜色空心。逐策略动作计数、probe 占比、restart/keep 次数、失败、router 毫秒及 P95 存于 `summary.json`。本轮 k1 总是 probe 后从头执行；直接配置不付 probe。固定 cascade 仅依据答案接口有效性转移，不读取正确性；two_attempt_fixed 始终执行两次固定配置、按预声明有效接口规则取答案，**它匹配执行次数上限，不匹配实际 tokens 或美元成本**。
+Filled markers are learned policies; fixed/random/cascade are hollow markers in different colors. Per-policy action counts, probe share, restart/keep counts, failures, router milliseconds and P95 are stored in `summary.json`. In this round k1 always restarts from scratch after probing; direct configurations pay no probe. The fixed cascade transitions only on answer-interface validity and never reads correctness; two_attempt_fixed always runs the fixed configuration twice and picks the answer by a pre-declared valid-interface rule. **It matches the execution-count cap, not actual tokens or dollar cost.**
 
-GPU0 服务与预算 sweep 共用，并发1；GPU1 sweep 不调整，GPU2及以上不使用。客户端 wall 包含共享服务等待，无法分离队列、独占 GPU 秒数或纯推理时间。图中的 token 是资源代理，不是美元费用；无实际/估算美元、独立 reasoning token 计费数据，不宣称本地免费或同成本 Pareto 优势。
+The GPU0 server is shared with the budget sweep, concurrency 1; the GPU1 sweep is untouched, and GPU2 and above are not used. Client wall time includes shared-server waiting and cannot separate queueing, exclusive GPU seconds or pure inference time. Tokens in the figures are a resource proxy, not dollar cost; there is no actual/estimated dollar data or separate reasoning-token billing, and no claim of free local compute or equal-cost Pareto advantage.
 
-基础设施失败 {totals['failed_requests']} 次，最终运行错误 {totals['final_errors']}，超每请求 completion cap {totals['budget_violations']}，length finish {totals['length_finishes']}。SDK/infra 重试0；H2 最多3次接口恢复。最终错误按零分保留，未报告 token 记 unknown，不填零。所有请求独立记账，重合策略也不复用答案。
+Infrastructure failures: {totals['failed_requests']}; final run errors: {totals['final_errors']}; per-request completion cap exceeded: {totals['budget_violations']}; length finishes: {totals['length_finishes']}. SDK/infra retries 0; H2 allows at most 3 interface recoveries. Final errors are kept with score zero; unreported tokens are recorded as unknown, not zero. Every request is accounted for independently, and coinciding policies do not reuse answers.
 
-## 达到 token 上限的执行
+## Executions that hit the token cap
 
 {long_table}
 
-达到每请求 completion 上限不是违反预算；截断后是否有有效答案按原生规则计分，H2 可做冻结的接口恢复，额外请求全部计费/记账。长输出后仍答错也是实际失败，不能删除。P95 可能漏掉少数极慢样本，因此同时报告最大值，summary 另存 P99。
+Hitting the per-request completion cap is not a budget violation; whether a valid answer exists after truncation is scored by the native rules, H2 may perform the frozen interface recovery, and all extra requests are billed/accounted. A wrong answer after long output is still a real failure and is not removed. P95 can miss a few extremely slow samples, so the maximum is also reported, and the summary additionally stores P99.
 
-## 改善、退化和失败审计
+## Improvement, regression and failure audit
 
 {examples_table}
 
-表中列出所有 k1/random/强固定/TRAIN-modal 存在逐题 EM 差异的任务，不只挑改善。完整非满分记录见 `failure_audit.json`；按运行错误、空接口、非空错误检查。非空错误的根因不能仅凭这个分类断言。原答案与请求日志只保存在本地 outputs。
+The table lists every task where k1/random/strong fixed/TRAIN-modal differ in per-task EM, not just improvements. Full non-perfect records are in `failure_audit.json`, checked by run error, empty interface and non-empty wrong answer. The root cause of non-empty wrong answers cannot be asserted from this classification alone. Raw answers and request logs are kept only in local outputs.
 
-## 配置与冻结协议
+## Configuration and frozen protocol
 
-| 字段 | SQuAD | Hotpot Context |
+| Field | SQuAD | Hotpot Context |
 | --- | --- | --- |
-| 原 Router TRAIN tasks / groups | 168 / 27 | 181 / 181 |
-| 本轮 DEV tasks / groups | 40 / {groups['SQuAD']} | 43 / {groups['Hotpot Context']} |
-| 首轮已执行 DEV | 12 | 12 |
-| Router final TEST 本轮使用 | 0 | 0 |
-| 模型 / 温度 / seed | Qwen3.5-9B / 0 / 42 | Qwen3.5-9B / 0 / 42 |
-| 每请求 max tokens / timeout | 16384 / 700秒 | 16384 / 700秒 |
-| H1 / H2 最大请求数 | 1 / 4 | 1 / 4 |
-| Skill | 各自冻结 NoSkill/Direct/SkillOpt/Trace2Skill | 同定义，各自包 |
-| 动作集合 | 同 E06 no-H3 七 restart 动作 | 同 E06 no-H3 七 restart 动作 |
-| 执行偏差 | 共享 GPU0 时段负载 | 共享 GPU0 时段负载 |
+| Original Router TRAIN tasks / groups | 168 / 27 | 181 / 181 |
+| DEV tasks / groups this round | 40 / {groups['SQuAD']} | 43 / {groups['Hotpot Context']} |
+| DEV executed in first round | 12 | 12 |
+| Router final TEST used this round | 0 | 0 |
+| Model / temperature / seed | Qwen3.5-9B / 0 / 42 | Qwen3.5-9B / 0 / 42 |
+| Per-request max tokens / timeout | 16384 / 700 s | 16384 / 700 s |
+| H1 / H2 max requests | 1 / 4 | 1 / 4 |
+| Skill | Per-benchmark frozen NoSkill/Direct/SkillOpt/Trace2Skill | Same definitions, own packages |
+| Action set | Same E06 no-H3 seven restart actions | Same E06 no-H3 seven restart actions |
+| Execution deviation | Shared GPU0 time-window load | Shared GPU0 time-window load |
 
-有效配置复制来源为 `paper_router/resuslts/E07/expanded_v1/protocol.json`，含命令、当前 base/benchmark protocol、skill/model/selection/probe-bank/执行代码 SHA。两个 benchmark 没有 `configs/<benchmark>/default.yaml`，从已检入的 benchmark protocol 和 root base 核对 Qwen 默认值。默认 thinking=false、top_p1；Qwen reasoning_effort 不作为 thinking 设置。Default 不等同 sweep Medium。
+The effective configuration is copied from `paper_router/resuslts/E07/expanded_v1/protocol.json`, including commands, the current base/benchmark protocol, and skill/model/selection/probe-bank/executor code SHAs. The two benchmarks have no `configs/<benchmark>/default.yaml`; Qwen defaults were checked against the checked-in benchmark protocol and the root base. Defaults are thinking=false, top_p 1; Qwen reasoning_effort is not used as the thinking setting. Default is not the same as sweep Medium.
 
-仅覆盖任务范围、两种 TRAIN-modal 控制、调度顺序、endpoint8100、并发1、SDK/infra retries0；模型、skill、harness、预算和 E06 fit 不改变。optimizer 不调用，无新 epoch/batch/reflection/gate/slow-update/meta-skill/checkpoint selection；历史训练配置保持历史记录。冲突环境项由原执行器移除并记录变量名，不存凭证。
+Overrides cover only the task scope, the two TRAIN-modal controls, scheduling order, endpoint 8100, concurrency 1, and SDK/infra retries 0; model, skill, harness, budget and E06 fit are unchanged. The optimizer is not called; there is no new epoch/batch/reflection/gate/slow-update/meta-skill/checkpoint selection, and historical training configs remain as recorded. Conflicting environment entries are removed by the original executor with variable names recorded; no credentials are stored.
 
-DEV 是之前用于 E06 开发分析的同一 E01 validation 分区；这83题是本轮新增真实执行，**不是全新未见开发数据或最终测试**。任务组可与首轮重叠，不把二者视为独立 group。最终 router test 继续锁定；源文件名字中的 benchmark test 不改变 E01 router split 角色。
+DEV is the same E01 validation partition previously used for E06 development analysis; these 83 tasks are new real executions this round, **not fresh unseen development data or a final test**. Task groups may overlap with the first round, so the two are not treated as independent groups. The final router test remains locked; the benchmark "test" in source file names does not change the E01 router split role.
 
 ### Qwen Runtime Configuration
 
-{tab(['字段','实际值'],[[k,str(v)] for k,v in runtime.items() if k!='serve_command'])}
+{tab(['Field','Actual value'],[[k,str(v)] for k,v in runtime.items() if k!='serve_command'])}
 
-完整实际 serve command、模型 snapshot、vLLM版本和本地资源限制见同目录 `qwen_runtime_config.json`。
+The full actual serve command, model snapshot, vLLM version and local resource limits are in `qwen_runtime_config.json` in the same directory.
 
-## 可用性与完成边界
+## Availability and completion boundary
 
 {coverage}
 
 {avtable}
 
-E07 的这次完善完成了可审计两项的全 DEV 执行以及“是否只是固定好动作”的对照，**不能标记九 benchmark、四模型、H3 和完整同成本 E07 已全部完成**。其余 native adapter 需分别核对 grader、工具/代码环境隔离、合法 probe 与逐次资源日志；不是用现有 QA 提示词替代它们。
+This E07 expansion completes full-DEV execution for the two auditable benchmarks and the "is it just a good fixed action?" control. **It cannot be marked as completing all nine benchmarks, four models, H3, or the full equal-cost E07.** The remaining native adapters each need their grader, tool/code environment isolation, legal probes and per-request resource logs checked; they are not replaced with the existing QA prompts.
 
-下一步优先根据本表保留超过 random 的 k0/简单固定参照，并定向复核已发现的相同请求输出差异；在原因和重复波动未厘清前，不把相同动作策略之间的小幅质量排序或单轮费用排序当成稳定的方法优势。若 modal 对照已解释 router 的收益，应先明确缺少逐题选择价值，再开展 E08 跨家族验证；不能以本结果证明复杂 probe 方法有优势。完整同成本 E07 需要预留独立校准分区确定预算/混合比例，再到未参与校准的开发分区评估，不在这83题事后挑比例。
+Next, based on this table, keep the k0/simple fixed references that beat random, and specifically re-check the identical-request output variation found. Until its cause and repeat variance are understood, small quality rankings or single-run cost rankings between same-action policies are not treated as stable method advantages. If the modal control already explains the router's gain, first state the lack of per-task selection value before running E08 cross-family validation; these results cannot show that complex probe methods are superior. A full equal-cost E07 needs a reserved independent calibration partition to set budget/mixture ratios, then evaluation on a development partition not used for calibration; ratios are not picked post hoc on these 83 tasks.
 
-## 复现与产物
+## Reproduction and artifacts
 
 ```bash
 {cfg['command']}
 MPLCONFIGDIR=/tmp/paper-router-mpl OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.report_e07_expand
 ```
 
-新增测试覆盖 modal 平票、输入无关性、全剩余 DEV 无 pilot task 重叠、14项 roster 保留。独立审计逐个重放 {len(rows)} 个选择、重新计算原生 EM/F1、核对逐请求配置和资源，验证源哈希、全 DEV 覆盖；见 `validation_manifest.json`。失败不得从分母删除。
+New tests cover modal tie-breaking, input independence, no pilot-task overlap in the full remaining DEV, and retention of the 14-item roster. An independent audit replays each of the {len(rows)} selections, recomputes native EM/F1, checks per-request configuration and resources, and verifies source hashes and full DEV coverage; see `validation_manifest.json`. Failures must not be removed from the denominator.
 
-- 执行代码：`paper_router/code/e07_expand.py`；使用不改动的 E07 executor。
-- 结果：`paper_router/resuslts/E07/expanded_v1/`；报告/三张SVG和PNG：`paper_router/report/E07/expanded_v1/`。
-- 原始执行：`outputs/paper_router/E07_expanded_v1/`；本地任务/hash清单：结果目录 `private/`。不上传它们。
-- 首轮 E07 的代码、任务、结果与报告原样保留，所有扩展文件另存。
+- Execution code: `paper_router/code/e07_expand.py`; uses the unmodified E07 executor.
+- Results: `paper_router/resuslts/E07/expanded_v1/`; report and three SVG/PNG figures: `paper_router/report/E07/expanded_v1/`.
+- Raw executions: `outputs/paper_router/E07_expanded_v1/`; local task/hash manifests: `private/` in the results directory. These are not uploaded.
+- First-round E07 code, tasks, results and reports are kept unchanged; all expansion files are stored separately.
 '''
     (REPORT/'analysis.md').write_text(body)
     notes=ROOT/'paper_router/report/dated/20260909';notes.mkdir(parents=True,exist_ok=True)
-    (notes/'paper_router_e07_expanded_analysis.md').write_text(body.replace('(accuracy.svg)','(../../../report/E07/expanded_v1/accuracy.svg)').replace('(quality_tokens.svg)','(../../../report/E07/expanded_v1/quality_tokens.svg)').replace('(quality_wall.svg)','(../../../report/E07/expanded_v1/quality_wall.svg)').replace('同目录 `qwen_runtime_config.json`','同 notes 目录 `e07_expanded_qwen_runtime_config.json`'))
+    (notes/'paper_router_e07_expanded_analysis.md').write_text(body.replace('(accuracy.svg)','(../../../report/E07/expanded_v1/accuracy.svg)').replace('(quality_tokens.svg)','(../../../report/E07/expanded_v1/quality_tokens.svg)').replace('(quality_wall.svg)','(../../../report/E07/expanded_v1/quality_wall.svg)').replace('`qwen_runtime_config.json` in the same directory','`e07_expanded_qwen_runtime_config.json` in the same notes directory'))
     save(notes/'e07_expanded_qwen_runtime_config.json',runtime)
     print(json.dumps(dict(totals=totals,core=[r for r in summaries if r['policy'] in CORE]),ensure_ascii=False,indent=2))
 

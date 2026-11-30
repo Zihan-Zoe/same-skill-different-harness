@@ -21,9 +21,9 @@ from paper_router.code.report_e03_h3 import Canvas
 
 MODELS = ('Qwen', 'Sonnet 4.6', 'Sonnet 5', 'GPT-5.6')
 SCOPES = ('qwen_main', 'cross_model_shared_skills', 'qwen_budget')
-SCOPE_NAMES = {'qwen_main': 'Qwen 主实验（10 actions）',
-               'cross_model_shared_skills': '四模型共同候选（40 actions）',
-               'qwen_budget': 'Qwen 三档预算（24 actions）'}
+SCOPE_NAMES = {'qwen_main': 'Qwen main experiment (10 actions)',
+               'cross_model_shared_skills': 'Four-model shared candidates (40 actions)',
+               'qwen_budget': 'Qwen three budget levels (24 actions)'}
 SCOPE_ENGLISH = {'qwen_main': 'Qwen main: 10 actions',
                  'cross_model_shared_skills': 'Cross-model: 40 actions',
                  'qwen_budget': 'Qwen budget: 24 actions'}
@@ -223,7 +223,7 @@ def baseline_contrast(comparisons, row):
 
 
 def full_tables(rows, comparisons, report, order):
-    lines = ['# E04 完整策略表', '', '质量与 CI 均为百分制；Δ 是相对同集合 TRAIN-best fixed 的配对百分点差。不可用结果保留原因，不填零。', '']
+    lines = ['# E04 full policy tables', '', 'Quality and CI are in percent; Δ is the paired percentage-point difference vs TRAIN-best fixed on the same portfolio. Unavailable results keep their reason and are not filled with zero.', '']
     for scope in SCOPES:
         for p in portfolio_list(rows, scope):
             lines += [f"## {SCOPE_NAMES[scope]} · {p['benchmark']}", '']
@@ -235,9 +235,9 @@ def full_tables(rows, comparisons, report, order):
                     raise ValueError('Expected full benchmark/LiveMath stratum policy table is missing')
                 chosen.sort(key=lambda r: (order.get(r['policy'], 999), r['policy'], r.get('model', '')))
                 lines += [f'### {subgroup}', '', table(
-                    ['策略', '固定模型 / 范围', '状态', 'Train 质量', '验证质量 [95% CI]', 'Δ TRAIN-best / pp [95% CI]',
-                     '验证任务 / 组', '验证使用 actions', '常数 action / 不可用原因'],
-                    [[LABELS.get(r['policy'], r['policy']), r.get('model') or '整个候选集合', r.get('status', 'available'),
+                    ['Policy', 'Fixed model / scope', 'Status', 'Train quality', 'Validation quality [95% CI]', 'Δ TRAIN-best / pp [95% CI]',
+                     'Validation tasks / groups', 'Validation actions used', 'Constant action / unavailable reason'],
+                    [[LABELS.get(r['policy'], r['policy']), r.get('model') or 'Whole candidate set', r.get('status', 'available'),
                       fmt(r.get('train_quality'), percent=True), fmt(r.get('quality'), percent=True) + ' ' + quality_interval(r),
                       delta_interval(baseline_contrast(comparisons, r)),
                       str(r.get('validation_tasks', '—')) + ' / ' + str(r.get('validation_groups', '—')),
@@ -255,16 +255,16 @@ def resource_report(source, rows, report):
     if not path.exists():
         return None
     resources = list(normalized(read_csv(path)))
-    lines = ['# E04 资源代理：全部预设 λ 与训练成本匹配混合', '',
-        '资源为历史返回 target tokens/任务，不是美元。只有共同候选的全部验证任务/actions/repeats具有token时才进入同集合资源图；训练不完整的策略仍标 unavailable。TRAIN匹配并不保证validation同成本。', '']
+    lines = ['# E04 resource proxy: all predeclared λ values and train-cost-matched mixtures', '',
+        'Resources are historical returned target tokens/task, not dollars. A portfolio enters the same-set resource figure only if all validation tasks/actions/repeats of the common candidates have tokens; policies with incomplete training data are still marked unavailable. TRAIN matching does not guarantee equal cost on validation.', '']
     for scope in SCOPES:
         for p in portfolio_list(rows, scope):
             for subgroup in (('all', 'meta', 'non_meta') if p['benchmark'] == 'LiveMath' else ('all',)):
                 chosen = [r for r in resources if r['portfolio'] == p['portfolio'] and r['subgroup'] == subgroup]
                 lines += [f"## {SCOPE_NAMES[scope]} · {p['benchmark']} · {subgroup}", '', table(
-                    ['策略', 'λ', '状态 / 原因', '共同候选token完整', '质量 / %', '实际 tokens/任务',
-                     'TRAIN匹配目标', '验证tokens−TRAIN目标', '预测 tokens/任务'],
-                    [[('Task-only token utility' if r['policy'].startswith('token_utility_') else 'TRAIN匹配静态混合'),
+                    ['Policy', 'λ', 'Status / reason', 'Common-candidate tokens complete', 'Quality / %', 'Actual tokens/task',
+                     'TRAIN-matched target', 'Validation tokens − TRAIN target', 'Predicted tokens/task'],
+                    [[('Task-only token utility' if r['policy'].startswith('token_utility_') else 'TRAIN-matched static mixture'),
                       r.get('utility_lambda'), r.get('status', '') + ('; ' + r['reason'] if r.get('reason') else ''),
                       r.get('same_candidate_validation_tokens_complete'), fmt(r.get('quality'), percent=True),
                       fmt(r.get('observed_tokens'), 1), fmt(r.get('train_target_tokens'), 1),
@@ -342,10 +342,10 @@ def availability_table(availability, rows, required, report):
     for portfolio in {r['portfolio'] for r in rows}:
         if set(required) - families[portfolio]:
             raise ValueError('A required strategy family is absent from the availability report')
-    lines = ['# E04 比较名单可用性', '', '全部 14 个既定策略族保留。不同模型的具名配方分别计数；缺少 H3 sweep 或必要训练 token 的策略保持不可用。', '']
+    lines = ['# E04 comparison roster availability', '', 'All 14 predefined strategy families are kept. Named recipes for different models are counted separately; policies missing the H3 sweep or required training tokens stay unavailable.', '']
     for scope in SCOPES:
         lines += [f'## {SCOPE_NAMES[scope]}', '', table(
-            ['Benchmark', '策略族', '模型行数', '有质量', '不可用 / 原因'],
+            ['Benchmark', 'Strategy family', 'Model rows', 'With quality', 'Unavailable / reason'],
             [[p['benchmark'], LABELS.get(policy, policy), len(rs), sum(is_available(r) for r in rs),
               '; '.join(sorted({r.get('reason') or r.get('status', 'unavailable') for r in rs if not is_available(r)})) or '—']
              for p in portfolio_list(rows, scope) for policy in required
@@ -392,7 +392,7 @@ def macro_table(rows, report):
         writer.writeheader()
         writer.writerows(results)
     primary = ('best_fixed', 'additive', 'joint', 'joint_df_matched', 'generic_task_only', 'length_rule')
-    return table(['范围', '策略', 'Benchmark覆盖', 'Benchmark宏平均 / %', 'Family宏平均 / %'],
+    return table(['Scope', 'Policy', 'Benchmark coverage', 'Benchmark macro-average / %', 'Family macro-average / %'],
                  [[SCOPE_NAMES[r['scope']], LABELS.get(r['policy'], r['policy']),
                    f"{r['available_benchmarks']}/{r['benchmarks']}", fmt(r['macro_quality_percent']), fmt(r['family_macro_quality_percent'])]
                   for r in results if r['policy'] in primary])
@@ -456,110 +456,110 @@ def generate(source=RESULTS_DIR / 'E04', report=REPORT_DIR / 'E04', note_date='2
     runtime_rows = read_csv(source / 'local_runtime.csv') if (source / 'local_runtime.csv').exists() else []
     local_total = sum(num(r['local_all_policy_prediction_seconds']) for r in runtime_rows)
     run_summary = metadata.get('summary.json', {})
-    lines = ['# E04｜Task-only router 与完整强基线', '',
-        '**本次完成 E04 的离线质量阶段：在冻结历史候选与 E01 train/validation 分区上比较任务文本路由、完整固定策略和限制动作空间基线。** 完整货币成本、真实在线决策延迟与独立 locked-test 验证尚未完成；这些结果不能写成已部署的净收益。', '',
-        f'**主要结果：Generic task-only 相对 TRAIN-best fixed 的 {len(primary)} 个同集合比较中，{positive_ci} 个95%区间全正、{negative_ci} 个全负；{generic_constant} 个集合在验证任务上只选择同一个action。** 当前没有稳定超过强固定的证据；应保留这个结果进入E05，而不是继续挑有利设置把E04做成正收益。区间未经多重比较校正。', '',
-        f'覆盖 17 个候选集合：Qwen 九项主实验各 10 actions，四模型五项共同集合各 40 actions，Qwen 三项预算各 24 actions。完整保留14个既定比较策略族，另加入 generic task-only、长度规则与四种动作限制。已保存 {len(rows)} 行含分层/不可用状态的策略结果；没有新增 target、grader 或 GPU 实验。', '',
-        '## 1. 先看可部署选择的开发结果', '',
-        table(['策略', '与 TRAIN-best 比较数', '点估计提高', '持平', '降低'], counts), '',
-        '这些计数来自重叠的候选集合，仅描述开发点估计，不能当作独立成功次数、跨家族泛化或经过多重校正的显著性证据。每个策略和 TRAIN-best 都在当前候选集合上重新拟合/选择，冻结后才评估验证分区。', '',
-        '### 按候选范围分别做 benchmark 等权宏平均', '', macro, '',
-        'Benchmark宏平均在每个范围内各benchmark权重相同，避免题数较多的集合支配均值；Family宏平均先把两个Hotpot视图平均为一个家族，因此Qwen主实验是8个家族。不同原生评分的平均只作描述，不合并成跨范围总分。必要benchmark缺失时不对可用子集偷偷取平均。这里只报告宏平均点估计，不把各benchmark CI简单平均成宏平均CI；完整逐模型宏平均见 [macro_quality.csv](macro_quality.csv)。', '',
-        '### Generic 相对强固定的主要配对比较', '',
-        table(['候选集合', 'Benchmark', 'Δ TRAIN-best / pp [95% CI]'],
+    lines = ['# E04 | Task-only router and full strong baselines', '',
+        '**This run completes the offline quality stage of E04: on frozen historical candidates and the E01 train/validation partition, it compares task-text routing, full fixed policies, and restricted-action-space baselines.** Full monetary cost, real online decision latency, and independent locked-test validation are not yet done; these results must not be written up as deployed net gains.', '',
+        f'**Main result: among {len(primary)} same-portfolio comparisons of Generic task-only vs TRAIN-best fixed, {positive_ci} 95% intervals are entirely positive and {negative_ci} entirely negative; in {generic_constant} portfolios it selects only one action on validation tasks.** There is currently no evidence of stably beating the strong fixed baseline; this result should be carried into E05 rather than cherry-picking favorable settings to make E04 look positive. Intervals are not corrected for multiple comparisons.', '',
+        f'Covers 17 candidate portfolios: nine Qwen main experiments with 10 actions each, five four-model shared portfolios with 40 actions each, and three Qwen budget portfolios with 24 actions each. All 14 predefined comparison strategy families are kept, plus generic task-only, a length rule, and four action restrictions. {len(rows)} policy result rows including strata/unavailable status are saved; no new target, grader, or GPU experiments.', '',
+        '## 1. Development results for deployable choices first', '',
+        table(['Policy', 'Comparisons vs TRAIN-best', 'Point estimate higher', 'Tied', 'Lower'], counts), '',
+        'These counts come from overlapping candidate portfolios and only describe development point estimates; they cannot be treated as independent successes, cross-family generalization, or multiplicity-corrected significance evidence. Each policy and TRAIN-best is refit/reselected on the current candidate portfolio and only evaluated on the validation partition after freezing.', '',
+        '### Equal-weight benchmark macro-average per candidate scope', '', macro, '',
+        'The benchmark macro-average gives each benchmark equal weight within a scope, so portfolios with more tasks do not dominate the mean; the family macro-average first averages the two Hotpot views into one family, so the Qwen main experiment has 8 families. Averages over different native scores are descriptive only and are not merged into a cross-scope total. When a required benchmark is missing, the available subset is not silently averaged. Only macro-average point estimates are reported here; per-benchmark CIs are not naively averaged into a macro CI. Full per-model macro-averages are in [macro_quality.csv](macro_quality.csv).', '',
+        '### Main paired comparisons of Generic vs the strong fixed baseline', '',
+        table(['Candidate portfolio', 'Benchmark', 'Δ TRAIN-best / pp [95% CI]'],
               [[SCOPE_NAMES[r['scope']], r['benchmark'], delta_interval(r)] for r in primary]), '',
-        '其余学习策略相对TRAIN-best及全部固定控制的区间在 [完整策略表](policy_tables.md) 和 [comparisons.csv](comparisons.csv) 中保留。负向结果约束的是当前文本表示、训练规模、拟合规则与候选集合，不能据此证明所有task-only或轨迹路由都无效。', '',
-        '## 2. 逐 benchmark 点图', '',
-        '纵轴统一为原生质量百分制；相同策略保持固定颜色。固定策略与均匀随机为空心，Additive/Joint/容量匹配/Generic 等拟合 router 为实心。每个点先平均同任务三个历史 repeats，再对任务求均值；水平错位只用于避免重叠。区间保存在完整表，缺失值不画成零。', '',
-        '### Qwen 九项主实验', '', '![Qwen 主实验](qwen_benchmark_points.png)', '',
-        '[矢量 SVG](qwen_benchmark_points.svg)', '',
-        '### 四模型五项共同集合', '',
-        '每个子图仅固定具名 recipe baseline 的模型；完整集合 TRAIN-best、Uniform 与学习 router 使用全部40个候选，因此在四个子图重复显示。这是同一个全模型策略评估，不能计成四份独立结果。', '',
-        '![跨模型比较](cross_model_benchmark_points.png)', '', '[矢量 SVG](cross_model_benchmark_points.svg)', '',
-        '### Qwen 三档预算', '',
-        '常规固定 recipe 使用 Medium，Low 简单固定和 High H2/SkillOpt 单独列出。H3 sweep 尚无结果，不能用 Default 替代，也不能标作 H3/High。此集合没有 H3 时，完整 TRAIN-best 与 H1/H2-only TRAIN-best 可以完全重合；这是重叠控制。', '',
-        '![预算比较](budget_benchmark_points.png)', '', '[矢量 SVG](budget_benchmark_points.svg)', '',
-        '### 简单规则与限制动作空间', '',
-        '![限制动作比较](restricted_action_points.png)', '', '[矢量 SVG](restricted_action_points.svg)', '',
-        '锚点固定为 Qwen / NoSkill / H1 /（主实验Default、sweep Medium）。model-only、harness-only、budget-only分别只改变对应一项。no_hybrid在本次协议中精确定义为“相对锚点最多改变一项”的候选子集；它允许只改变harness的NoSkill H3，不等于排除一切H3。限制改变了可选动作集合，与完整router的差异不能直接归因于学习算法。', '',
-        '## 3. 完整名单、LiveMath 分层与常数选择', '',
-        '[完整逐 benchmark 策略表](policy_tables.md) 包含全部14策略族、新增控制、每个模型固定配方、Train质量、验证质量/CI、相对TRAIN-best差异及验证选择动作数。', '',
-        '[逐族可用性表](availability.md) 保留 unavailable 和原因；[原始可用性 CSV](availability.csv) 便于复核。均匀随机是当前集合等权混合的解析期望，不是 E02 的成本匹配随机混合。特权 repeat-crossfit reference 不属于可部署策略，也不替代这14个比较。', '',
-        '另保留 benchmark-level 对照：在已知benchmark条件下使用TRAIN-best固定action，因此与完整TRAIN-best显式重合，不是新增独立证据。历史reference可见 [E03 H3 reference gaps](../E03/h3_extension/reference_gaps.csv)，本次没有把它重新包装为E04部署baseline。', '',
-        'LiveMath 的 meta/non_meta 使用相同冻结策略分别汇报，不在各分层重新挑参数或固定动作；分层不增加独立 benchmark 数。', '',
-        f'本次有 {len(constant_rows)} 条学习策略在验证集只选择一个 action。该现象说明实际输出退化为常数选择，不能只因方法名叫 router 就主张已经实现任务级适应；验证常数不一定意味着训练规则本身全局常数。', '',
-        table(['范围', 'Benchmark', '策略', '验证唯一 action', '质量'],
-              [[SCOPE_NAMES[r['scope']], r['benchmark'], LABELS[r['policy']], r.get('constant_action') or '见 action_distribution.csv', fmt(r['quality'], percent=True)] for r in constant_rows]), '',
-        '## 4. 资源结果及缺失项', '',
-        '已返回 target-response token/call 是执行资源代理，不是完整美元成本。H3 包括其自身 prefix、reflection/revision/replay，不能把另一条独立 H2 运行当作免费前缀。GPT input-token sentinel 不是有效测量；UCSB/Spreadsheet 等缺失 token 保持 null。', '',
-        '最大训练 token 固定策略要求完整候选集合所有必要训练 token 都可用；否则显式 unavailable，不忽略缺测模型后偷偷取最大。成本不能仅看所选配置的已返回 token：线上文本处理、路由、诊断、重试、工具与评分等开销仍需完整核算。', '',
-        '资源敏感性只在TRAIN及validation完整候选矩阵都有token的集合进行，不按结果挑complete-case任务。成本模型回归log1p(tokens)，在TRAIN内部groupCV按log-MSE选择参数；质量−λ×预测token/训练均值策略报告预先列出的全部λ={0,0.01,0.03,0.1,0.3,1}，不按验证表现选λ。每档静态混合用TRAIN OOF所选实际token均值匹配最多两个actions、最大化TRAIN均分后冻结；验证资源可能失配，不能称已实现验证同成本。', '',
-        '9个完整资源集合的54个utility策略均可用，静态匹配混合有50个可行、4个不可行。不可行的是Qwen主LiveMath λ=1、Qwen主SimpleQA λ=0.3/1、Qwen budget Hotpot Context λ=0.3：对应TRAIN目标超出固定action成本能组成的范围。这4项不是数据缺失，保留NA，不把目标截断到最近的可行成本。', '',
-        ('[资源汇总](resource_summary.csv) · [资源配对比较](resource_comparisons.csv)' if (source / 'resource_summary.csv').exists() and (source / 'resource_comparisons.csv').exists()
-         else '资源汇总接口尚未提供完整输出；本报告不把占位或缺失字段解释为完整成本结果。'), '',
-        (f"共同候选token完整且可绘图：{resource_info['eligible_portfolios']}/17个集合。[全部λ与匹配偏差表](resource_tables.md)。" if resource_info else ''), '',
-        ('![质量与实际token代理](token_quality_points.png)' if resource_info and resource_info['plotted_points'] else ''), '',
-        ('[矢量 SVG](token_quality_points.svg) · [绘图数值](token_figure_data.csv)' if resource_info and resource_info['plotted_points'] else ''), '',
-        '图在每个λ的实际validation token位置分别显示router与静态混合，不连接成单调曲线；相同数值可能重叠，但全部预设点保留在CSV。成本模型把预测log token变换回原尺度，不保证是无偏的条件token均值，因此必须同时检查实际token与训练匹配目标的偏差。', '',
-        f"E04整个离线入口耗时 {fmt(run_summary.get('elapsed_seconds'), 2)} 秒；已保存的各集合全部策略批量预测/诊断合计 {fmt(local_total, 3)} 秒。这些批处理时间包含TRAIN诊断，不是单个router线上请求延迟，也没有包含target执行。[逐集合本地计时](local_runtime.csv)。", '',
-        '## 5. 解析配置与验证协议', '',
-        '输入是决策前合法任务文本。router 已知 benchmark/portfolio 条件，只在当前合法候选中选择；本次没有当前H1/H2/H3轨迹输入，也没有跨家族迁移实验。训练监督为当前TRAIN各action的历史平均原生分数。', '',
-        table(['字段', '实际协议'], [
-            ['分区', '沿用 E01 canonical group；仅 train/validation；不打开新的 locked-test outcomes'],
-            ['固定策略', '当前 TRAIN 均分重新选择完整/H1H2受限最佳；验证阶段不再换动作'],
-            ['Additive / Joint', '同任务文本特征与候选；λ=10；Joint加入可观测二因素交互'],
-            ['Joint 容量敏感性', '仅用TRAIN设计匹配有效自由度；不代表所有容量方面完全相同'],
-            ['Generic task-only', '同一文本特征；RBF多输出质量回归，不使用action因素分解；仅TRAIN内部group CV选λ，最终TRAIN拟合后冻结'],
-            ['内部CV', 'canonical groups排序后seed42打乱，最多5折；每折的均值offset、标准化、非零两两平方距离median bandwidth只用折内TRAIN'],
-            ['Generic λ选择', '候选0.1/1/10/100；按TRAIN内部OOF所选动作实际quality均值选择；1e-12内同分取较大λ'],
-            ['长度规则', 'constant与字符长度25/50/75%分位stump；minleaf=5；无合法split时constant；同分先constant再分位顺序'],
-            ['受限控制', '固定合法action mask内独立CV/拟合；单action是可运行degenerate，空mask不可用；轴anchor见本次协议'],
-            ['CI', '任务内先平均repeats；canonical group配对bootstrap；见保存的种子/次数'],
-            ['验证用途', '评估冻结策略；不用于选择固定动作、阈值、核参数或拟合权重'],
-            ['历史重复', '三个历史repeat不等于三个独立随机seed；CI不覆盖全部拟合/协议选择不确定性'],
-            ['调用与硬件', 'CPU离线分析；新增target/grader/API调用与GPU使用均为0'],
+        'Intervals for the other learned policies vs TRAIN-best and all fixed controls are kept in the [full policy tables](policy_tables.md) and [comparisons.csv](comparisons.csv). Negative results constrain the current text representation, training size, fitting rules, and candidate set; they do not prove that all task-only or trajectory routing is ineffective.', '',
+        '## 2. Per-benchmark point plots', '',
+        'The y-axis is native quality in percent throughout; each policy keeps a fixed color. Fixed policies and uniform random are hollow; fitted routers such as Additive/Joint/capacity-matched/Generic are solid. Each point first averages the three historical repeats of a task, then averages over tasks; horizontal offsets only avoid overlap. Intervals are in the full tables; missing values are not drawn as zero.', '',
+        '### Nine Qwen main experiments', '', '![Qwen main experiments](qwen_benchmark_points.png)', '',
+        '[Vector SVG](qwen_benchmark_points.svg)', '',
+        '### Five four-model shared portfolios', '',
+        'Each facet fixes only the model of the named recipe baselines; full-portfolio TRAIN-best, Uniform, and learned routers use all 40 candidates and are therefore repeated across the four facets. This is one all-model policy evaluation and cannot be counted as four independent results.', '',
+        '![Cross-model comparison](cross_model_benchmark_points.png)', '', '[Vector SVG](cross_model_benchmark_points.svg)', '',
+        '### Qwen three budget levels', '',
+        'Regular fixed recipes use Medium; Low simple-fixed and High H2/SkillOpt are listed separately. The H3 sweep has no results yet; Default cannot substitute for it, nor can it be labeled H3/High. Without H3 in this portfolio, full TRAIN-best and H1/H2-only TRAIN-best can coincide exactly; this is an overlapping control.', '',
+        '![Budget comparison](budget_benchmark_points.png)', '', '[Vector SVG](budget_benchmark_points.svg)', '',
+        '### Simple rules and restricted action spaces', '',
+        '![Restricted-action comparison](restricted_action_points.png)', '', '[Vector SVG](restricted_action_points.svg)', '',
+        'The anchor is fixed at Qwen / NoSkill / H1 / (main experiment Default, sweep Medium). model-only, harness-only, and budget-only each change only the corresponding factor. In this protocol no_hybrid is precisely defined as the candidate subset that "changes at most one factor relative to the anchor"; it allows NoSkill H3 (changing only the harness) and does not exclude all H3. Restrictions change the set of selectable actions, so differences from the full router cannot be attributed directly to the learning algorithm.', '',
+        '## 3. Full roster, LiveMath strata, and constant selection', '',
+        'The [full per-benchmark policy tables](policy_tables.md) include all 14 strategy families, the added controls, per-model fixed recipes, Train quality, validation quality/CI, difference vs TRAIN-best, and the number of actions selected on validation.', '',
+        'The [per-family availability table](availability.md) keeps unavailable entries and reasons; the [raw availability CSV](availability.csv) is provided for checking. Uniform random is the analytic expectation of an equal-weight mixture over the current portfolio, not E02\'s cost-matched random mixture. The privileged repeat-crossfit reference is not a deployable policy and does not replace these 14 comparisons.', '',
+        'A benchmark-level control is also kept: it uses the TRAIN-best fixed action conditioned on the known benchmark, so it explicitly coincides with full TRAIN-best and is not new independent evidence. The historical reference is in [E03 H3 reference gaps](../E03/h3_extension/reference_gaps.csv); this run does not repackage it as an E04 deployment baseline.', '',
+        'LiveMath meta/non_meta are reported separately with the same frozen policies; parameters or fixed actions are not re-selected per stratum, and strata do not add independent benchmarks.', '',
+        f'In this run, {len(constant_rows)} learned-policy rows select only one action on validation. This shows the actual output degenerates to a constant choice; a method being called a router does not by itself establish task-level adaptation. A constant on validation does not necessarily mean the trained rule itself is globally constant.', '',
+        table(['Scope', 'Benchmark', 'Policy', 'Unique validation action', 'Quality'],
+              [[SCOPE_NAMES[r['scope']], r['benchmark'], LABELS[r['policy']], r.get('constant_action') or 'see action_distribution.csv', fmt(r['quality'], percent=True)] for r in constant_rows]), '',
+        '## 4. Resource results and missing items', '',
+        'Returned target-response tokens/calls are an execution resource proxy, not full dollar cost. H3 includes its own prefix and reflection/revision/replay; a separate independent H2 run cannot be treated as a free prefix. The GPT input-token sentinel is not a valid measurement; missing tokens for UCSB/Spreadsheet etc. stay null.', '',
+        'The max-train-token fixed policy requires all needed training tokens across the full candidate portfolio; otherwise it is explicitly unavailable, rather than silently taking the max after ignoring unmeasured models. Cost cannot be judged from the returned tokens of the selected configuration alone: online text processing, routing, diagnostics, retries, tools, and grading overheads still need full accounting.', '',
+        'Resource sensitivity is run only on portfolios where the full candidate matrix has tokens on both TRAIN and validation; complete-case tasks are not picked by outcome. The cost model regresses log1p(tokens) and selects parameters by log-MSE with group CV inside TRAIN; the quality − λ × predicted tokens / training-mean policy reports all predeclared λ={0,0.01,0.03,0.1,0.3,1}, with no λ chosen on validation performance. Each static mixture matches the TRAIN OOF selected actual mean tokens using at most two actions, maximizes the TRAIN mean score, and is then frozen; validation resources may be mismatched, so it cannot be claimed to achieve equal validation cost.', '',
+        'All 54 utility policies across the 9 complete-resource portfolios are available; of the static matched mixtures, 50 are feasible and 4 infeasible. The infeasible ones are Qwen main LiveMath λ=1, Qwen main SimpleQA λ=0.3/1, and Qwen budget Hotpot Context λ=0.3: the corresponding TRAIN targets lie outside the range attainable from fixed-action costs. These 4 are not missing data; they stay NA and the target is not truncated to the nearest feasible cost.', '',
+        ('[Resource summary](resource_summary.csv) · [Paired resource comparisons](resource_comparisons.csv)' if (source / 'resource_summary.csv').exists() and (source / 'resource_comparisons.csv').exists()
+         else 'The resource summary interface has not yet produced complete output; this report does not interpret placeholder or missing fields as complete cost results.'), '',
+        (f"Common-candidate tokens complete and plottable: {resource_info['eligible_portfolios']}/17 portfolios. [All λ values and matching deviation table](resource_tables.md)." if resource_info else ''), '',
+        ('![Quality vs actual token proxy](token_quality_points.png)' if resource_info and resource_info['plotted_points'] else ''), '',
+        ('[Vector SVG](token_quality_points.svg) · [Plotted values](token_figure_data.csv)' if resource_info and resource_info['plotted_points'] else ''), '',
+        'The figure shows the router and the static mixture separately at the actual validation token position for each λ, without joining them into a monotonic curve; identical values may overlap, but all predeclared points are kept in the CSV. The cost model transforms predicted log tokens back to the original scale, which is not guaranteed to be an unbiased conditional token mean, so the deviation between actual tokens and the training-matched target must be checked as well.', '',
+        f"The whole E04 offline entrypoint took {fmt(run_summary.get('elapsed_seconds'), 2)} seconds; saved batch prediction/diagnostics for all policies across portfolios total {fmt(local_total, 3)} seconds. These batch times include TRAIN diagnostics; they are not the online request latency of a single router and exclude target execution. [Per-portfolio local timing](local_runtime.csv).", '',
+        '## 5. Resolved configuration and validation protocol', '',
+        'The input is legal pre-decision task text. The router is conditioned on the known benchmark/portfolio and chooses only among the current legal candidates; this run has no current H1/H2/H3 trajectory input and no cross-family transfer experiment. Training supervision is the historical mean native score of each action on the current TRAIN split.', '',
+        table(['Field', 'Actual protocol'], [
+            ['Partition', 'Reuses E01 canonical groups; train/validation only; no new locked-test outcomes opened'],
+            ['Fixed policies', 'Full/H1H2-restricted best reselected by current TRAIN mean; no action changes during validation'],
+            ['Additive / Joint', 'Same task-text features and candidates; λ=10; Joint adds observable two-factor interactions'],
+            ['Joint capacity sensitivity', 'Effective degrees of freedom matched using the TRAIN design only; does not mean all aspects of capacity are identical'],
+            ['Generic task-only', 'Same text features; RBF multi-output quality regression without action factorization; λ chosen only by group CV inside TRAIN, frozen after the final TRAIN fit'],
+            ['Inner CV', 'canonical groups sorted then shuffled with seed42, at most 5 folds; per-fold mean offset, standardization, and median bandwidth of nonzero pairwise squared distances use only in-fold TRAIN'],
+            ['Generic λ selection', 'Candidates 0.1/1/10/100; chosen by the actual mean quality of actions selected out-of-fold inside TRAIN; ties within 1e-12 take the larger λ'],
+            ['Length rule', 'constant plus stumps at 25/50/75% character-length quantiles; minleaf=5; constant when no legal split; ties prefer constant, then quantile order'],
+            ['Restricted controls', 'Independent CV/fit within a fixed legal action mask; a single action is a runnable degenerate case, an empty mask is unavailable; axis anchor per this protocol'],
+            ['CI', 'Repeats averaged within task first; canonical-group paired bootstrap; see saved seed/count'],
+            ['Use of validation', 'Evaluates frozen policies; not used to choose fixed actions, thresholds, kernel parameters, or fitted weights'],
+            ['Historical repeats', 'Three historical repeats are not three independent random seeds; CIs do not cover all fitting/protocol-selection uncertainty'],
+            ['Calls and hardware', 'Offline CPU analysis; new target/grader/API calls and GPU usage are all 0'],
         ]), '',
-        '本次保存的配置与审计文件：' + ' · '.join(f'[{name}]({name})' for name in metadata), '',
+        'Configuration and audit files saved in this run: ' + ' · '.join(f'[{name}]({name})' for name in metadata), '',
         '```bash', 'OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 UV_CACHE_DIR=/tmp/paper1-audit-uv-cache \\',
         'uv run --no-sync python -m paper_router.code.e04', '',
         'UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.report_e04', '```', '',
-        '已经存在的E04结果不会被分析入口覆盖；新训练数据或候选空间应新建实验版本。', '',
-        '### 可运行 task_router', '',
-        '入口只根据合法任务文本返回已冻结action及执行规格，不发起target模型调用。直接文本输入由调用者保证只包含决策前合法内容；`--task-json`使用benchmark对应的allowlist提取文本。', '',
+        'Existing E04 results are not overwritten by the analysis entrypoint; new training data or candidate spaces should create a new experiment version.', '',
+        '### Runnable task_router', '',
+        'The entrypoint returns only the frozen action and its execution spec from legal task text, without calling the target model. For direct text input, the caller guarantees it contains only legal pre-decision content; `--task-json` extracts text using the benchmark-specific allowlist.', '',
         '```bash', 'UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.task_router --list-portfolios', '',
         'UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.task_router \\',
         '  --portfolio qwen_main__LiveMath --policy generic_task_only --text "Compute 2 + 2."', '```', '',
         '### Qwen Runtime Configuration', '',
-        table(['字段', '历史证据 / 当前范围'], [
-            ['模型', 'Qwen/Qwen3.5-9B 历史输出；本次不调用target或optimizer'],
-            ['Default', '保留各benchmark历史Default；不重写为sweep Medium'],
-            ['三档caps', 'Low 4096/3/120；Medium 16384/30/360；High 32768/60/720（tokens/turns/seconds）'],
-            ['新sweep声明（非全部历史来源）', 'temperature=0、top_p=1、request seed=42、enable_thinking=false；不能套用于所有旧H2'],
-            ['LiveMath历史温度', '已知livemath_non_meta20_repeat2_qwen35_20260620_030520使用0.7；仅指该运行，不泛化给全部旧H2 sweep'],
-            ['旧H2未捕获项', '本次各来源以保存配置为准；未捕获源码/vLLM/并发等保持unknown，不能统一声明temperature=0.0或0.7'],
-            ['未知运行字段', '旧Default环境、模型revision、vLLM/serve完整参数未捕获处保持unknown；不由reasoning_effort推断thinking'],
-            ['成本', '已观测返回响应资源小计；缺失为null，不是美元或端到端延迟'],
-        ]), '', '[机器可读 runtime 说明](qwen_runtime_config.json)', '',
-        '## 6. 独立验证与解释边界', '',
-        'E04新增的32项相关测试通过（学习11、资源11、pipeline 10）。[独立学习核验](learning_validation.json) 对保存模型中的153个策略执行选择重放，核对494个策略质量向量、656个均值/CI及7,641个配对差异/CI；415份历史E00–E03结果文件未改动。这里是实现和数值复核，不是新的独立任务评估。', '',
-        ('[独立资源核验](resource_validation.json) 已保存，资源可用性、预设λ、训练匹配和实际验证开销依照其审计范围复核。' if 'resource_validation.json' in metadata
-         else '独立资源核验尚在进行；最终审计保存到 `paper_router/resuslts/E04/resource_validation.json`，在其完成前不称该项已经通过。'), '',
-        '[报告生成核对](report_validation.json) 单独验证图点、策略名单、宏平均及公开文件范围；不替代上述模型重放和统计审计。', '',
-        ('[实现修正与结果保留审计](implementation_fix_audit.json) 提供版本追踪，模型选择及观测质量保持一致。' if 'implementation_fix_audit.json' in metadata else ''), '',
-        '- Amazon 只有5个验证任务，BigCode只有8个；SQuAD虽然有52题，但只有8个文章组，CI仍受小组数限制。',
-        '- 相同历史输入重复用于E02/E03/E04开发，验证结果不是独立新test，也不支持开发选择过程之外的无偏确认。',
-        '- Generic的λ由TRAIN内部OOF得分选择；所选λ对应OOF得分也受选择影响，不是无偏nested-CV性能估计。Generic非线性容量不同于线性Additive/Joint，不能把差异只归因于交互结构。',
-        '- 跨模型结论比较model+provider配置；相同skill SHA和dataset/evaluator审计不等于所有历史runtime细节完全受控。',
-        '- 不要求收益显著为正才保留一个基线；没有超过强固定或只输出常数动作，本身就是E04应报告的结果。',
-        '- 下一步进入E05：一次H1执行后，仅使用决策时合法可见且不含gold/evaluator反馈的诊断信号，并计入诊断、路由、后续执行的真实开销。',
-        '- 对E04还未完成的完整货币成本、在线延迟、公开方法复现与独立确认，应继续标为待完成；本报告不把这些项目改写成已经测量。', '',
-        '结果目录：`paper_router/resuslts/E04/`；公开报告：`paper_router/report/E04/`；[报告生成代码](../../code/report_e04.py)。E03历史结果保持原样。', '']
+        table(['Field', 'Historical evidence / current scope'], [
+            ['Model', 'Qwen/Qwen3.5-9B historical outputs; this run calls neither target nor optimizer'],
+            ['Default', 'Keeps each benchmark\'s historical Default; not rewritten as sweep Medium'],
+            ['Three-level caps', 'Low 4096/3/120; Medium 16384/30/360; High 32768/60/720 (tokens/turns/seconds)'],
+            ['New sweep declaration (not all historical sources)', 'temperature=0, top_p=1, request seed=42, enable_thinking=false; cannot be applied to all old H2 runs'],
+            ['LiveMath historical temperature', 'livemath_non_meta20_repeat2_qwen35_20260620_030520 is known to use 0.7; this refers only to that run and is not generalized to the whole old H2 sweep'],
+            ['Uncaptured old H2 fields', 'Each source follows its saved configuration in this run; uncaptured source code/vLLM/concurrency etc. stay unknown, and temperature=0.0 or 0.7 cannot be declared uniformly'],
+            ['Unknown runtime fields', 'Uncaptured old Default environment, model revision, and full vLLM/serve parameters stay unknown; thinking is not inferred from reasoning_effort'],
+            ['Cost', 'Observed returned-response resource subtotals; missing is null; not dollars or end-to-end latency'],
+        ]), '', '[Machine-readable runtime notes](qwen_runtime_config.json)', '',
+        '## 6. Independent validation and interpretation boundaries', '',
+        'The 32 new E04 tests pass (learning 11, resources 11, pipeline 10). [Independent learning verification](learning_validation.json) replays selection for 153 policies in the saved models and checks 494 policy quality vectors, 656 means/CIs, and 7,641 paired differences/CIs; 415 historical E00–E03 result files are unchanged. This is an implementation and numerical recheck, not a new independent task evaluation.', '',
+        ('[Independent resource verification](resource_validation.json) is saved; resource availability, predeclared λ, training matching, and actual validation cost are rechecked within its audit scope.' if 'resource_validation.json' in metadata
+         else 'Independent resource verification is still in progress; the final audit will be saved to `paper_router/resuslts/E04/resource_validation.json`, and this item is not claimed as passed until it completes.'), '',
+        '[Report generation check](report_validation.json) separately verifies figure points, the policy roster, macro-averages, and the scope of public files; it does not replace the model replay and statistical audits above.', '',
+        ('[Implementation fix and result retention audit](implementation_fix_audit.json) provides version tracking; model selections and observed quality remain consistent.' if 'implementation_fix_audit.json' in metadata else ''), '',
+        '- Amazon has only 5 validation tasks and BigCode only 8; SQuAD has 52 questions but only 8 article groups, so CIs are still limited by the small number of groups.',
+        '- The same historical inputs were reused for E02/E03/E04 development; validation results are not an independent new test and do not support unbiased confirmation outside the development selection process.',
+        '- Generic\'s λ is chosen by OOF score inside TRAIN; the OOF score of the chosen λ is itself affected by selection and is not an unbiased nested-CV performance estimate. Generic\'s nonlinear capacity differs from linear Additive/Joint, so differences cannot be attributed only to interaction structure.',
+        '- Cross-model conclusions compare model+provider configurations; identical skill SHAs and dataset/evaluator audits do not mean every historical runtime detail is fully controlled.',
+        '- A baseline is kept without requiring a significantly positive gain; failing to beat the strong fixed baseline, or outputting only a constant action, is itself a result E04 should report.',
+        '- Next step is E05: after one H1 run, use only diagnostic signals that are legally visible at decision time and contain no gold/evaluator feedback, and account for the real cost of diagnostics, routing, and subsequent execution.',
+        '- Full monetary cost, online latency, public method reproduction, and independent confirmation for E04 remain pending and should stay marked as such; this report does not recast them as measured.', '',
+        'Results directory: `paper_router/resuslts/E04/`; public report: `paper_router/report/E04/`; [report generation code](../../code/report_e04.py). E03 historical results are left as is.', '']
     (report / 'analysis.md').write_text('\n'.join(lines).rstrip() + '\n')
     note = ROOT / 'paper_router/report/dated' / note_date / 'paper_router_e04_analysis.md'
     note.parent.mkdir(parents=True, exist_ok=True)
-    note.write_text('# E04 离线质量阶段\n\n完整分析、逐benchmark图、14项比较名单和配置见 [E04报告](../../../report/E04/analysis.md)。\n\n'
-        '[Qwen点图](../../../report/E04/qwen_benchmark_points.svg) · [四模型点图](../../../report/E04/cross_model_benchmark_points.svg) · [预算点图](../../../report/E04/budget_benchmark_points.svg)。\n\n'
-        '沿用冻结E01开发分区，新增API/GPU调用为0；质量阶段完成，完整货币成本、在线延迟与独立locked-test确认仍待完成。下一步E05合法单次H1诊断。\n')
+    note.write_text('# E04 offline quality stage\n\nThe full analysis, per-benchmark figures, 14-item comparison roster, and configuration are in the [E04 report](../../../report/E04/analysis.md).\n\n'
+        '[Qwen point plot](../../../report/E04/qwen_benchmark_points.svg) · [Four-model point plot](../../../report/E04/cross_model_benchmark_points.svg) · [Budget point plot](../../../report/E04/budget_benchmark_points.svg).\n\n'
+        'Reuses the frozen E01 development partition with 0 new API/GPU calls; the quality stage is complete, while full monetary cost, online latency, and independent locked-test confirmation remain pending. Next: E05 legal single-H1 diagnostics.\n')
     print(json.dumps(dict(report=str(report / 'analysis.md'), note=str(note),
                          policies=len(rows), figure_points=len(points), required_families=len(required)), ensure_ascii=False))
 

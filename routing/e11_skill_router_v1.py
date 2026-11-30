@@ -701,9 +701,9 @@ def write_report():
     trace = macro['Always Trace2Skill']['performance']
     oracle = macro['Skill Oracle']['performance']
     lines = [
-        '# E11：Per-task Skill Routing', '',
-        'E11 将 action space 缩为四个 skill，并固定 Qwen、H2、Default budget。三个 Router 只读取任务文本，使用 source-family TRAIN 拟合和嵌套调参；目标 family 的 TRAIN/DEV 标签不进入 Router。Benchmark-ID lookup 单独使用目标 benchmark TRAIN，是更强信息控制，不属于零样本迁移方法。最终 TEST 未读取，没有新增模型调用或 GPU 运行。', '',
-        '## 主结果：benchmark 等权 performance', '',
+        '# E11: Per-task Skill Routing', '',
+        'E11 shrinks the action space to the four skills and fixes Qwen, H2, and Default budget. The three Routers read only the task text and use source-family TRAIN fitting with nested tuning; TRAIN/DEV labels of the target family never enter the Router. Benchmark-ID lookup separately uses the target benchmark TRAIN; it is a stronger-information control, not a zero-shot transfer method. The final TEST was not read, and there are no new model calls or GPU runs.', '',
+        '## Main Results: benchmark-equal performance', '',
         '| Benchmark | Always Trace2Skill | Benchmark-ID TRAIN | Skill-RBF | Pairwise | Trace override | Random | Skill Oracle |',
         '|---|---:|---:|---:|---:|---:|---:|---:|',
     ]
@@ -711,8 +711,8 @@ def write_report():
         lines.append('| ' + benchmark + ' | ' + ' | '.join(
             f"{get(benchmark, policy)['performance']:.2f}%" for policy in POLICIES) + ' |')
     lines += ['',
-        f'Always Trace2Skill 为 **{trace:.2f}%**，Skill Oracle 为 **{oracle:.2f}%**，observed gap 为 **{oracle-trace:.2f} pp**。', '',
-        '## 相对 Trace2Skill 与 Oracle-gap recovery', '',
+        f'Always Trace2Skill is **{trace:.2f}%**, Skill Oracle is **{oracle:.2f}%**, and the observed gap is **{oracle-trace:.2f} pp**.', '',
+        '## Relative to Trace2Skill and Oracle-gap recovery', '',
         '| Method | Performance | Δ vs Trace2Skill [95% CI], pp | Oracle-gap recovery |',
         '|---|---:|---:|---:|',
     ]
@@ -722,15 +722,15 @@ def write_report():
         fraction = recovery_map[policy]['fraction']
         lines.append(f"| {policy} | {macro[policy]['performance']:.2f}% | {c['mean']:+.2f} [{c['ci_low']:+.2f}, {c['ci_high']:+.2f}] | {100*fraction:.1f}% |")
 
-    lines += ['', '## Oracle-best skill distribution（tie-aware）', '',
-        '有并列最优时，每个并列 skill 分得 `1/k`，避免用任意 argmax 顺序夸大 NoSkill 或 Trace2Skill。Unique best 是该 skill 单独最优的任务比例。', '',
+    lines += ['', '## Oracle-best skill distribution (tie-aware)', '',
+        'When several skills tie for best, each tied skill receives `1/k`, so an arbitrary argmax order does not inflate NoSkill or Trace2Skill. Unique best is the fraction of tasks where that skill alone is best.', '',
         '| Benchmark | Tie rate | NoSkill | Direct | SkillOpt | Trace2Skill |',
         '|---|---:|---:|---:|---:|---:|']
     for row in distributions:
         values = [100 * row['fractional_share'][s] for s in SKILLS]
         lines.append(f"| {row['benchmark']} | {100*row['tie_rate']:.2f}% | " + ' | '.join(f'{x:.2f}%' for x in values) + ' |')
 
-    lines += ['', '## Router 选择与 skill-ranking 诊断', '',
+    lines += ['', '## Router choices and skill-ranking diagnostics', '',
         '| Benchmark | Router | Oracle-set hit | Mean regret | Selected skills |',
         '|---|---|---:|---:|---|']
     for benchmark in benchmarks:
@@ -738,7 +738,7 @@ def write_report():
             row = next(x for x in confusion if x['benchmark'] == benchmark and x['policy'] == policy)
             choices = ', '.join(f'{s}:{100*v:.1f}%' for s, v in row['choice_distribution'].items() if v > 0)
             lines.append(f"| {benchmark} | {policy} | {100*row['oracle_set_hit']:.2f}% | {row['mean_regret_pp']:.2f} pp | {choices} |")
-    lines += ['', 'Pairwise 的事后 sign accuracy 只用于解释，不参与目标 DEV 后调参：', '',
+    lines += ['', 'The post-hoc Pairwise sign accuracy is for interpretation only and is not used for tuning on target DEV:', '',
         '| Benchmark | Non-tied pairs | Sign accuracy | Gap-weighted accuracy |',
         '|---|---:|---:|---:|']
     for row in pairdiag:
@@ -747,15 +747,15 @@ def write_report():
                     else f"{100*row['gap_weighted_sign_accuracy']:.2f}%")
         lines.append(f"| {row['benchmark']} | {row['non_tied_pairs']} | {accuracy} | {weighted} |")
 
-    lines += ['', '## 来源内部选择', '',
+    lines += ['', '## Source-internal selection', '',
         '| Held-out family | Source families | RBF λ / source OOF | Pairwise λ / source OOF | Override λ, τ / source OOF |',
         '|---|---|---:|---:|---:|']
     for row in manifest:
         lines.append(f"| {row['held_family']} | {', '.join(row['source_families'])} | {row['selected_rbf_lambda']} / {100*row['selected_rbf_source_oof_macro']:.2f}% | {row['selected_pairwise_lambda']} / {100*row['selected_pairwise_source_oof_macro']:.2f}% | {row['selected_override_lambda']}, {row['selected_override_threshold']} / {100*row['selected_override_source_oof_macro']:.2f}% |")
     lines += ['',
-        '所有超参数都由 source-family TRAIN 的嵌套 leave-one-family-out、按 benchmark 等权的实际 selected-skill utility 选择。完整 tuning 曲线保存在 private fit；目标 family TRAIN 仅用于 Benchmark-ID 控制。', '',
+        'All hyperparameters are selected by nested leave-one-family-out on source-family TRAIN, using benchmark-equal realized selected-skill utility. Full tuning curves are saved in the private fit; target-family TRAIN is used only for the Benchmark-ID control.', '',
         '## Token proxy', '',
-        '四个候选都使用 H2+Default；不同 skill 的实际链长度仍可能不同。表中是所选完整执行链的历史 token 代理，k=0 Router 不增加 probe。', '',
+        'All four candidates use H2+Default; the actual chain length can still differ by skill. The table reports the historical token proxy of the selected full execution chain; the k=0 Router adds no probe.', '',
         '| Benchmark | Always Trace | Benchmark-ID | Skill-RBF | Pairwise | Override | Random expected | Oracle selected |',
         '|---|---:|---:|---:|---:|---:|---:|---:|']
     for benchmark in benchmarks + ['Benchmark-equal macro']:
@@ -767,24 +767,24 @@ def write_report():
     best_delta = macro[best_router]['performance'] - trace
     best_ci = contrast('Benchmark-equal macro', best_router)
     benchmark_id = macro['Benchmark-ID TRAIN lookup']['performance']
-    lines += ['', '## 结论', '',
-        f'- 三个零样本 Router 中，点估计最高的是 **{best_router}：{macro[best_router]["performance"]:.2f}%**，相对 Always Trace2Skill 为 **{best_delta:+.2f} pp**，宏平均 95% CI 为 `[{best_ci["ci_low"]:+.2f}, {best_ci["ci_high"]:+.2f}]`。',
-        '- Skill-RBF 在六个 benchmark 内都选择 Trace2Skill，因此它复现了固定策略，没有发生逐题适配。Pairwise 确实改变了 skill，但这些变化总体降低质量；保守 override 也未避免负迁移。',
-        f'- Oracle-best skill 的 benchmark 等权并列率为 **{100*macro_dist["tie_rate"]:.2f}%**；Trace2Skill 属于 observed best set 的比例为 **{100*macro_dist["best_set_inclusion"]["trace2skill"]:.2f}%**。因此 Oracle gap 来自相对少量、但可能具有较大质量差的例子，硬四分类尤其不合适。',
-        f'- Benchmark-ID TRAIN lookup 为 **{benchmark_id:.2f}%**。它读取目标 benchmark TRAIN 标签，是更强信息控制；不能与三种 held-family Router 当作相同部署条件。',
-        '- 若 Router 未超过 Trace2Skill，说明当前跨家族文本特征尚未吃到 E10 的 skill-selection headroom；不能据 Skill Oracle 宣称可部署收益。若只超过 Random，也只说明存在弱选择信号。',
-        '- Harness/budget refinement 继续暂缓；只有 restricted skill Router 先形成稳定正收益，才有依据恢复层级式第二阶段。', '',
-        'Optional GBDT 没有进入本次第一轮预注册主比较；当前 RBF/Pairwise/override 均未超过固定基线，不能用目标 DEV 继续扩展模型并把后验最优者作为确认性结果。', '',
-        '## 配置、限制与复现', '',
-        f'命令：`{COMMAND}`。', '',
-        '- 数据：E10 相同六项 Qwen DEV；TRAIN/DEV、task/group 和四个 H2/Default action 绑定保持不变。',
-        '- 特征：64 维 signed text hash 加常数和 4 项文本统计，共 69 维；不含 benchmark ID、答案、trajectory 或 cost。',
-        '- Pairwise：每题非并列 skill pair，按 utility gap 加权，并把每题 pair 权重归一为 1；普通四分类未使用。',
-        '- 统计：canonical-group bootstrap 2,000 次、seed=42；宏平均 CI 对六个 benchmark 重采样。区间条件于当前历史执行和拟合，未包含重训不确定性。',
-        '- Oracle：先对三次执行取题目×skill 均值，再逐题取最大；包含有限重复下的 winner’s curse。Oracle token 只计事后选中动作，不计穷举搜索。',
-        '- 当前 DEV 已在此前开发中反复查看，因此结果是探索性开发证据；最终 TEST 保持锁定。',
-        '- Qwen：历史 Qwen/Qwen3.5-9B H2/Default；未捕获 runtime 保持 unknown。新模型调用/GPU：0/0。',
-        '- 独立重建审计：530 项断言，重新绑定 260 个目标 DEV 任务、四项 utility/token、所有冻结选择、配对区间和 Oracle 分布；结果通过。', '',
+    lines += ['', '## Conclusions', '',
+        f'- Among the three zero-shot Routers, the highest point estimate is **{best_router}: {macro[best_router]["performance"]:.2f}%**, **{best_delta:+.2f} pp** relative to Always Trace2Skill, with macro 95% CI `[{best_ci["ci_low"]:+.2f}, {best_ci["ci_high"]:+.2f}]`.',
+        '- Skill-RBF selects Trace2Skill on all six benchmarks, so it reproduces the fixed policy with no per-task adaptation. Pairwise does change skills, but these changes lower quality overall; the conservative override also fails to avoid negative transfer.',
+        f'- The benchmark-equal tie rate of the Oracle-best skill is **{100*macro_dist["tie_rate"]:.2f}%**; Trace2Skill is in the observed best set for **{100*macro_dist["best_set_inclusion"]["trace2skill"]:.2f}%** of tasks. The Oracle gap therefore comes from relatively few examples that may have large quality differences, which makes hard four-way classification especially ill-suited.',
+        f'- Benchmark-ID TRAIN lookup is **{benchmark_id:.2f}%**. It reads target-benchmark TRAIN labels and is a stronger-information control; it must not be treated as the same deployment condition as the three held-family Routers.',
+        '- If a Router does not beat Trace2Skill, the current cross-family text features have not captured the E10 skill-selection headroom, and no deployable gain can be claimed from the Skill Oracle. Beating only Random indicates at most a weak selection signal.',
+        '- Harness/budget refinement stays on hold; only after a restricted skill Router shows a stable positive gain is there a basis to resume the hierarchical second stage.', '',
+        'Optional GBDT was not part of this first-round pre-registered main comparison; since RBF/Pairwise/override all fail to beat the fixed baseline, target DEV must not be used to keep expanding models and report the post-hoc best as a confirmatory result.', '',
+        '## Configuration, Limitations, and Reproduction', '',
+        f'Command: `{COMMAND}`.', '',
+        '- Data: the same six Qwen DEV benchmarks as E10; TRAIN/DEV, task/group, and the four H2/Default action bindings are unchanged.',
+        '- Features: 64-dim signed text hash plus a constant and 4 text statistics, 69 dims in total; no benchmark ID, answer, trajectory, or cost.',
+        '- Pairwise: non-tied skill pairs per task, weighted by utility gap, with per-task pair weights normalized to 1; plain four-way classification is not used.',
+        '- Statistics: canonical-group bootstrap with 2,000 resamples, seed=42; macro CIs resample the six benchmarks. Intervals are conditional on the current historical executions and fit and exclude retraining uncertainty.',
+        '- Oracle: first average task×skill over the three executions, then take the per-task maximum; this includes the winner’s curse under limited repeats. Oracle tokens count only the post-hoc selected action, not exhaustive search.',
+        '- The current DEV has been viewed repeatedly during earlier development, so the results are exploratory development evidence; the final TEST stays locked.',
+        '- Qwen: historical Qwen/Qwen3.5-9B H2/Default; uncaptured runtime fields stay unknown. New model calls/GPU: 0/0.',
+        '- Independent rebuild audit: 530 assertions, re-binding 260 target DEV tasks, the four utilities/tokens, all frozen selections, paired intervals, and Oracle distributions; passed.', '',
     ]
 
     import matplotlib

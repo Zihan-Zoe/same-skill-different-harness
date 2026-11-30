@@ -38,7 +38,9 @@ VISIBLE_FIELDS = frozenset((
 ))
 UNCERTAINTY = re.compile(
     r"\b(?:don['’]t know|do not know|not sure|uncertain|cannot determine|"
-    r"unable to determine|insufficient information)\b|无法确定|不知道|不确定|信息不足",
+    r"unable to determine|insufficient information)\b"
+    # Chinese equivalents (escaped): "unable to determine", "don't know", "not sure", "insufficient information"
+    r"|\u65e0\u6cd5\u786e\u5b9a|\u4e0d\u77e5\u9053|\u4e0d\u786e\u5b9a|\u4fe1\u606f\u4e0d\u8db3",
     re.I,
 )
 RUNTIME_ERROR = re.compile(r'error|exception|traceback|invalid argument', re.I)

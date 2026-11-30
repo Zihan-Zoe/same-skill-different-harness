@@ -21,9 +21,9 @@ from paper_router.code.report_e04 import LABELS as PREVIOUS_LABELS, COLORS as PR
 
 
 SCOPES = ('qwen_main', 'cross_model_shared_skills', 'qwen_budget')
-SCOPE_NAMES = {'qwen_main': 'Qwen 九项主实验',
-               'cross_model_shared_skills': '四模型五项共同集合',
-               'qwen_budget': 'Qwen 三项预算集合'}
+SCOPE_NAMES = {'qwen_main': 'Nine Qwen main experiments',
+               'cross_model_shared_skills': 'Five four-model shared portfolios',
+               'qwen_budget': 'Three Qwen budget portfolios'}
 SCOPE_ENGLISH = {'qwen_main': 'Qwen main: 10 restart actions',
                  'cross_model_shared_skills': 'Cross-model: 40 restart actions',
                  'qwen_budget': 'Qwen budget: 24 restart actions'}
@@ -207,18 +207,18 @@ def all_tables(rows, comparisons, gate, gate_comparisons, report, roster):
         'generic_task_only', 'length_rule', 'model_only', 'harness_only', 'budget_only',
         'no_hybrid', 'probe_task_only', 'probe_resource', 'single_probe_router',
         'probe_error_rule', 'probe_shuffled', 'probe_only'])}
-    lines = ['# E05 完整策略表', '',
-        '主表为固定一次 H1 后重启执行的离线质量比较。已有 E04 task-only/固定策略不需要观察 probe，按直接执行单独报告；新增 matched text-only 是同信息实验的付费 probe 控制，但该文本规则部署时可以省略无用的 probe。', '',
-        '所有质量先在同任务内平均三种单次 probe 轮换，再对验证任务求均值。CI 是固定预测下的 2,000 次 canonical-group 配对 bootstrap；不是将三条历史记录当三个独立任务。', '',
-        '`probe_only` 直接保留观测到的 H1 产物，动作空间不同，单列为质量控制；证据打乱是输入破坏敏感性，不是可部署策略。', '']
-    availability = ['# E05 十四项比较名单可用性', '',
-        '全部 14 项策略定义保留，必要的候选或 TRAIN token 缺失时标 unavailable。Default 不替代预算 Medium，H3 缺测不填零。', '']
+    lines = ['# E05 full policy tables', '',
+        'The main table is an offline quality comparison of restarting after one fixed H1 run. Existing E04 task-only/fixed policies need no probe observation and are reported separately as direct execution; the new matched text-only is a paid-probe control for the same-information experiment, but at deployment that text rule can skip the useless probe.', '',
+        'All quality values first average the three single-probe rotations within a task, then average over validation tasks. CIs are 2,000 canonical-group paired bootstrap resamples with fixed predictions; the three historical records are not treated as three independent tasks.', '',
+        '`probe_only` directly keeps the observed H1 output; its action space differs, so it is listed separately as a quality control. Evidence shuffling is an input-corruption sensitivity, not a deployable policy.', '']
+    availability = ['# E05 availability of the 14-item comparison roster', '',
+        'All 14 strategy definitions are kept and marked unavailable when required candidates or TRAIN tokens are missing. Default does not substitute for budget Medium, and missing H3 measurements are not filled with zero.', '']
     for scope in SCOPES:
         for entry in portfolios(rows, scope):
             name = SCOPE_NAMES[scope]+' · '+entry['benchmark']
             lines += ['## '+name, '']
             availability += ['## '+name, '', table(
-                ['策略族', '模型行数', '有质量', '不可用原因'],
+                ['Strategy family', 'Model rows', 'With quality', 'Unavailable reason'],
                 [[LABELS.get(policy, policy), len(chosen), sum(available(r) for r in chosen),
                   '; '.join(sorted({r.get('reason') or r.get('status', 'unavailable') for r in chosen if not available(r)})) or '—']
                  for policy in roster
@@ -231,26 +231,26 @@ def all_tables(rows, comparisons, gate, gate_comparisons, report, roster):
                 if not chosen:
                     raise ValueError('Required benchmark / LiveMath stratum rows missing')
                 lines += ['### '+subgroup, '', table(
-                    ['策略', '固定模型 / 范围', '状态', 'Train质量 / %', '验证质量 / % [95% CI]',
-                     'Δ强固定 / pp [95% CI]', '验证任务 / 组', '使用actions', '常数action / 不可用原因'],
-                    [[LABELS.get(r['policy'], r['policy']), r.get('model') or '完整候选集合', r.get('status', 'available'),
+                    ['Policy', 'Fixed model / scope', 'Status', 'Train quality / %', 'Validation quality / % [95% CI]',
+                     'Δ strong fixed / pp [95% CI]', 'Validation tasks / groups', 'Actions used', 'Constant action / unavailable reason'],
+                    [[LABELS.get(r['policy'], r['policy']), r.get('model') or 'Full candidate set', r.get('status', 'available'),
                       fmt(r.get('train_quality'), percent=True), fmt(r.get('quality'), percent=True)+' '+quality_ci(r),
                       delta_ci(contrast(comparisons, r['portfolio'], r['policy'], 'best_fixed', subgroup)),
                       str(r.get('validation_tasks', '—'))+' / '+str(r.get('validation_groups', '—')),
                       r.get('unique_validation_actions', '—'), r.get('constant_action') or r.get('reason') or '—'] for r in chosen]), '']
     (report/'policy_tables.md').write_text('\n'.join(lines).rstrip()+'\n')
     (report/'availability.md').write_text('\n'.join(availability).rstrip()+'\n')
-    lines = ['# E05 次分析：保留 H1 产物还是固定 H2 重启', '',
-        '动作只有 `keep_current` 和 Qwen `SkillOpt + H2`（主实验 Default；预算集合 Medium）。这是产物复用与干预选择的次分析，不能与主分析的 10/40/24 动作直接解释为同动作空间的算法增益。', '',
-        'keep 的实际质量来自当前这一次 probe；restart 的期望质量来自另两 repeat。两种动作在决策时均不允许读取 grader 正确性。', '']
+    lines = ['# E05 secondary analysis: keep the H1 output or restart with fixed H2', '',
+        'The only actions are `keep_current` and Qwen `SkillOpt + H2` (Default in the main experiment; Medium in budget portfolios). This is a secondary analysis of output reuse and intervention choice; it cannot be read as an algorithmic gain in the same action space as the 10/40/24 actions of the main analysis.', '',
+        'The actual quality of keep comes from the current probe; the expected quality of restart comes from the other two repeats. Neither action may read grader correctness at decision time.', '']
     for scope in SCOPES:
         for entry in portfolios(gate, scope):
             lines += ['## '+SCOPE_NAMES[scope]+' · '+entry['benchmark'], '']
             for subgroup in (('all', 'meta', 'non_meta') if entry['benchmark'] == 'LiveMath' else ('all',)):
                 chosen = [r for r in gate if r['portfolio'] == entry['portfolio'] and (r.get('subgroup') or 'all') == subgroup]
                 lines += ['### '+subgroup, '', table(
-                    ['策略', '状态', '验证质量 / % [95% CI]', 'Δ TRAIN-best gate / pp [95% CI]',
-                     '实际总tokens / 任务', '使用actions', '原因'],
+                    ['Policy', 'Status', 'Validation quality / % [95% CI]', 'Δ TRAIN-best gate / pp [95% CI]',
+                     'Actual total tokens / task', 'Actions used', 'Reason'],
                     [[LABELS.get(r['policy'], r['policy']), r.get('status', 'available'),
                       fmt(r.get('quality'), percent=True)+' '+quality_ci(r),
                       delta_ci(contrast(gate_comparisons, r['portfolio'], r['policy'], 'gate_best_fixed', subgroup)),
@@ -276,7 +276,7 @@ def macro_table(rows, report):
                 status='available' if complete else 'unavailable_incomplete_scope'))
     save_csv(report/'macro_quality.csv', results)
     primary = ('best_fixed', 'generic_task_only', 'additive', 'joint', 'probe_task_only', 'probe_resource', 'single_probe_router', 'probe_error_rule')
-    return table(['范围', '策略', '覆盖', 'Benchmark宏平均 / %', 'Family宏平均 / %'],
+    return table(['Scope', 'Policy', 'Coverage', 'Benchmark macro-average / %', 'Family macro-average / %'],
         [[SCOPE_NAMES[r['scope']], LABELS.get(r['policy'], r['policy']),
           str(r['measured_benchmarks'])+'/'+str(r['expected_benchmarks']),
           fmt(r['macro_quality_percent']), fmt(r['family_macro_quality_percent'])] for r in results if r['policy'] in primary])
@@ -339,15 +339,15 @@ def truth(value):
 
 
 def resources_report(resources, report):
-    lines = ['# E05 资源核算与完整性', '',
-        '本表按明确的cost mode核算：已有E04 task-only/固定策略直接执行；诊断策略及matched信息实验先执行一次probe再重启。matched text-only虽在实验协议中支付probe，其文本决策部署时可直接执行，不能以这种额外收费替代E04直接文本基线。`probe_protocol_total_tokens` 另列共同付费probe协议总量。', '',
-        '每任务总 token 是同任务三种单次 probe 轮换的均值，不是一次决策执行三次 probe。token 仅为已观察到的返回记录代理，缺失值保持 NA；没有补全美元、工具费用、总时延或服务开销。', '']
+    lines = ['# E05 resource accounting and completeness', '',
+        'This table accounts by explicit cost mode: existing E04 task-only/fixed policies execute directly; diagnostic policies and the matched information experiments run one probe and then restart. Although matched text-only pays for a probe in the experimental protocol, its text decision can execute directly at deployment, and this extra charge cannot replace the E04 direct text baseline. `probe_protocol_total_tokens` separately lists the total of the common paid-probe protocol.', '',
+        'Total tokens per task are the mean over the three single-probe rotations of a task, not three probes executed in one decision. Tokens are only a proxy from observed returned records; missing values stay NA; dollars, tool fees, total latency, or serving overhead are not filled in.', '']
     for scope in SCOPES:
         for entry in portfolios(resources, scope):
             lines += ['## '+SCOPE_NAMES[scope]+' · '+entry['benchmark'], '', table(
-                ['策略', '固定模型', '状态 / 原因', '实际cost mode', '质量 / %', 'probe tokens',
-                 'execution tokens', '实际总 tokens', '共同probe协议总 tokens', '完整矩阵可比较'],
-                [[LABELS.get(r['policy'], r['policy']), r.get('model') or '完整候选',
+                ['Policy', 'Fixed model', 'Status / reason', 'Actual cost mode', 'Quality / %', 'probe tokens',
+                 'execution tokens', 'Actual total tokens', 'Common probe protocol total tokens', 'Complete matrix comparable'],
+                [[LABELS.get(r['policy'], r['policy']), r.get('model') or 'Full candidate set',
                   r.get('status', 'available')+('; '+r['reason'] if r.get('reason') else ''),
                   r.get('cost_mode', ''), fmt(r.get('quality'), percent=True),
                   fmt(r.get('probe_tokens'), 1), fmt(r.get('execution_tokens'), 1),
@@ -561,87 +561,87 @@ def generate(source=RESULTS_DIR/'E05', report=REPORT_DIR/'E05', note_date='20260
         runtime_caveat='Historical H2 budget provenance remains limited; do not claim all old sweeps share current temperature or serve settings',
         resources='Observed returned target tokens only; not complete dollars, tool/CPU cost, or end-to-end latency')
     (report/'qwen_runtime_config.json').write_text(json.dumps(runtime, indent=2, ensure_ascii=False)+'\n')
-    lines = ['# E05｜单次 H1 诊断后的配置选择', '',
-        '**本次完成 E05 的离线单次 probe→restart 路由与保留/重启次分析。** 每次决策只读取一条 Qwen NoSkill H1 Default 的合法可见记录，预测候选干预的质量；没有新增 LLM 调用、GPU 运行或真实 checkpoint continuation。实际在线控制与完整部署成本仍需 E07。', '',
-        f"**主结果：加入 telemetry 的 router 相对同学习器 task-only，在 {counts['probe_task_only']['comparisons']} 个集合中有 {counts['probe_task_only']['positive_ci']} 个95%区间严格为正、{counts['probe_task_only']['negative_ci']} 个严格为负；相对强固定分别为 {counts['best_fixed']['positive_ci']} 和 {counts['best_fixed']['negative_ci']}。** 结果描述当前冻结数据、文本表示和学习协议，不预设增加诊断必然更好。", '',
-        f'主分析覆盖17个集合：Qwen九项主实验、四模型五项共同集合、Qwen三个预算集合。保留全部14项既定比较定义及E04新增控制；{len(constant)} 个single-probe router在验证中只选择一个action。不同范围重叠，不可把它们当17个独立研究。', '',
-        '## 1. 诊断信息究竟增加了多少选择价值', '',
-        table(['比较', '集合数', '点估计提高 / 持平 / 降低', '95%CI全正 / 全负'],
+    lines = ['# E05 | Configuration selection after one H1 diagnostic', '',
+        '**This run completes E05\'s offline single probe→restart routing and the keep/restart secondary analysis.** Each decision reads only one legally visible Qwen NoSkill H1 Default record and predicts the quality of candidate interventions; there are no new LLM calls, GPU runs, or real checkpoint continuations. Actual online control and full deployment cost still require E07.', '',
+        f"**Main result: the telemetry-augmented router vs the same-learner task-only has {counts['probe_task_only']['positive_ci']} strictly positive and {counts['probe_task_only']['negative_ci']} strictly negative 95% intervals across {counts['probe_task_only']['comparisons']} portfolios; vs the strong fixed baseline the counts are {counts['best_fixed']['positive_ci']} and {counts['best_fixed']['negative_ci']}.** The result describes the current frozen data, text representation, and learning protocol; it does not presuppose that more diagnostics are necessarily better.", '',
+        f'The main analysis covers 17 portfolios: nine Qwen main experiments, five four-model shared portfolios, and three Qwen budget portfolios. All 14 predefined comparison definitions and the E04 added controls are kept; {len(constant)} single-probe routers select only one action on validation. Scopes overlap, so these cannot be treated as 17 independent studies.', '',
+        '## 1. How much selection value does diagnostic information actually add', '',
+        table(['Comparison', 'Portfolios', 'Point estimate higher / tied / lower', '95% CI all positive / all negative'],
               [['Telemetry − '+LABELS[base], c['comparisons'],
                 f"{c['positive_points']} / {c['equal_points']} / {c['negative_points']}",
                 f"{c['positive_ci']} / {c['negative_ci']}"] for base,c in counts.items()]), '',
-        table(['候选范围', 'Benchmark', '强固定 / %', '文本 / %', '文本+资源 / %', '文本+资源+诊断 / %',
-               'Δ文本 / pp [95%CI]', 'Δ资源 / pp [95%CI]', 'Δ强固定 / pp [95%CI]'], ablation), '',
-        '文本/资源/诊断三个条件使用同一种加权 RBF 核岭回归与相同TRAIN内调参预算。独立重放确认17个matched task-only的选定λ与动作均和E04 Generic一致；旧E04控制结果也保持一致。因此这里的主要配对消融比较增加的信息，不混入因三状态展开而导致的训练权重变化。', '',
-        f"当前局部变化集中在三个设置：Hotpot FullWiki相对matched文本为{example_deltas['qwen_main__Hotpot_FullWiki']}；LiveMath预算集合为{example_deltas['qwen_budget__LiveMath']}；LiveMath主实验为{example_deltas['qwen_main__LiveMath']}（单位均为pp [95%CI]）。这些均不足以支持稳定信息增益。LiveMath预算router相对强固定为{lm_budget_vs_fixed}，不能把‘改善较弱router’写成‘超过强基线’。", '',
-        '许多条件质量完全相同，并不自动证明策略等价：可能选了同一配置，也可能不同配置在这些任务上的观察结果相同。只有动作分布和逐任务配对结果共同支持时，才可解释为实际任务级选择；区间[0,0]仅描述固定历史样本下完全相同的质量向量，不是未来表现没有不确定性。', '',
-        '![信息增量的配对差异](evidence_deltas.png)', '', '[矢量 SVG](evidence_deltas.svg)', '',
-        '### 各范围宏平均', '', macro, '',
-        '每个候选范围内benchmark等权；Family宏平均先合并两个Hotpot视图，主实验为8家族。任一必要benchmark缺失则该范围宏平均NA，不对可用或有利子集取均值。未将不同范围池化，未将各benchmark CI直接平均成宏平均CI。', '',
-        '## 2. 每个 benchmark 的完整基线与 router', '',
-        '空心点表示固定/均匀随机/简单规则控制，实心点表示拟合router；同策略在各图使用相同颜色。纵轴是benchmark原生质量百分制，横向错位只为避免重叠。全部14策略及NA原因均在 [完整策略表](policy_tables.md) 和 [可用性表](availability.md)，图为便于阅读的主要子集。', '',
-        '### Qwen 九项主实验', '', '![Qwen 主实验](qwen_main_points.png)', '', '[矢量 SVG](qwen_main_points.svg)', '',
-        '### 四模型五项共同集合', '',
-        '每个子图的具名固定配方使用对应模型；完整候选强固定、随机与router使用全部40配置，在四个子图重复显示同一个结果。所有probe仍为Qwen，不能宣称四种probe模型已验证。', '',
-        '![跨模型集合](cross_model_points.png)', '', '[矢量 SVG](cross_model_points.svg)', '',
-        '### Qwen 三项预算集合', '',
-        '预算候选为Low/Medium/High，probe仍是已冻结的主实验Default。H3 sweep缺测保留NA；Default与Medium不互换。两个强固定在缺少H3的集合可能重合。', '',
-        '![预算集合](qwen_budget_points.png)', '', '[矢量 SVG](qwen_budget_points.svg)', '',
-        'LiveMath meta/non_meta是相同冻结策略的分层报告，不分别调参或选择强固定，也不增加独立benchmark数。动作频率与常数选择见 [action_distribution.csv](action_distribution.csv)。', '',
-        '## 3. 次分析：保留一次 H1 的产物还是重启 H2', '',
-        '这一分析只在keep_current与固定Qwen SkillOpt H2之间选择；预算集合重启使用Medium，其余使用Default。always-keep、always-restart、TRAIN-best二选一、均匀随机、三个输入条件和简单错误规则都在相同两动作空间比较。它不替代主分析的14策略，也不能把keep带来的产物复用解释为纯信息增益。', '',
-        f"Gate telemetry相对TRAIN-best gate：{gate_counts['comparisons']}个集合，{gate_counts['positive_ci']}个95%区间全正、{gate_counts['negative_ci']}个全负。各集合的质量与成本保留在 [gate_tables.md](gate_tables.md)。跨模型集合中的gate仍为Qwen二选一，重叠任务不产生新的跨模型证据。", '',
-        '![保留或重启](keep_restart_points.png)', '', '[矢量 SVG](keep_restart_points.svg)', '',
-        'keep直接采用这一次probe的实际产物，质量只用于训练监督和最终评价；不能先用隐藏正确性判断是否进入router。restart的质量标签来自另外两次历史执行，不能将它伪称为从probe状态接续的真实结果。', '',
-        '## 4. 资源账本与质量比较的限制', '',
-        '实际operational tokens依cost mode核算。E04文本/固定策略按直接执行计费；诊断策略及matched三个输入控制支付一次probe再restart，keep只支付probe。matched text-only的付费probe用于信息条件对齐，部署时其文本规则可以省掉probe，不能把这种控制收费当成文本路由必需成本。另列共同probe协议总量，不把强固定本来不需要的probe费用强加为部署成本。', '',
-        f"本次资源图覆盖 {resource_info['eligible_portfolios']} 个完整共同候选/probe集合；其余即使个别策略能算出所选token，也不能进入完整同集合资源前沿。详见 [resource_tables.md](resource_tables.md)。", '',
+        table(['Candidate scope', 'Benchmark', 'Strong fixed / %', 'Text / %', 'Text+resource / %', 'Text+resource+diagnostics / %',
+               'Δ text / pp [95% CI]', 'Δ resource / pp [95% CI]', 'Δ strong fixed / pp [95% CI]'], ablation), '',
+        'The text/resource/diagnostic conditions use the same weighted RBF kernel ridge regression and the same in-TRAIN tuning budget. An independent replay confirms that the selected λ and actions of all 17 matched task-only models agree with E04 Generic; the old E04 control results also stay identical. The main paired ablations here therefore compare added information without mixing in training-weight changes caused by the three-state expansion.', '',
+        f"Current local changes concentrate in three settings: Hotpot FullWiki vs matched text is {example_deltas['qwen_main__Hotpot_FullWiki']}; the LiveMath budget portfolio is {example_deltas['qwen_budget__LiveMath']}; the LiveMath main experiment is {example_deltas['qwen_main__LiveMath']} (all in pp [95% CI]). None of these suffices to support a stable information gain. The LiveMath budget router vs the strong fixed baseline is {lm_budget_vs_fixed}; 'improving on a weaker router' must not be written as 'beating the strong baseline'.", '',
+        'Identical quality across many conditions does not automatically prove the policies are equivalent: they may have chosen the same configuration, or different configurations may have the same observed results on these tasks. It can be interpreted as real task-level selection only when the action distribution and per-task paired results both support it; an interval of [0,0] only describes identical quality vectors on the fixed historical sample and does not mean future performance has no uncertainty.', '',
+        '![Paired differences of information increments](evidence_deltas.png)', '', '[Vector SVG](evidence_deltas.svg)', '',
+        '### Macro-averages per scope', '', macro, '',
+        'Benchmarks are equally weighted within each candidate scope; the family macro-average first merges the two Hotpot views, giving 8 families in the main experiment. If any required benchmark is missing, that scope\'s macro-average is NA, and available or favorable subsets are not averaged. Different scopes are not pooled, and per-benchmark CIs are not directly averaged into a macro CI.', '',
+        '## 2. Full baselines and routers per benchmark', '',
+        'Hollow points are fixed/uniform-random/simple-rule controls and solid points are fitted routers; each policy uses the same color in every figure. The y-axis is benchmark-native quality in percent, and horizontal offsets only avoid overlap. All 14 policies and NA reasons are in the [full policy tables](policy_tables.md) and the [availability table](availability.md); the figures show the main subset for readability.', '',
+        '### Nine Qwen main experiments', '', '![Qwen main experiments](qwen_main_points.png)', '', '[Vector SVG](qwen_main_points.svg)', '',
+        '### Five four-model shared portfolios', '',
+        'The named fixed recipe in each facet uses the corresponding model; full-candidate strong fixed, random, and routers use all 40 configurations, so the same result is repeated across the four facets. All probes are still Qwen, so four probe models cannot be claimed as validated.', '',
+        '![Cross-model portfolios](cross_model_points.png)', '', '[Vector SVG](cross_model_points.svg)', '',
+        '### Three Qwen budget portfolios', '',
+        'Budget candidates are Low/Medium/High, while the probe is still the frozen main-experiment Default. Missing H3 sweep measurements stay NA; Default and Medium are not interchanged. The two strong fixed baselines may coincide in portfolios without H3.', '',
+        '![Budget portfolios](qwen_budget_points.png)', '', '[Vector SVG](qwen_budget_points.svg)', '',
+        'LiveMath meta/non_meta are stratified reports of the same frozen policies; neither tuning nor strong-fixed selection is done separately, and strata do not add independent benchmarks. Action frequencies and constant selections are in [action_distribution.csv](action_distribution.csv).', '',
+        '## 3. Secondary analysis: keep the single H1 output or restart H2', '',
+        'This analysis chooses only between keep_current and fixed Qwen SkillOpt H2; restarts use Medium in budget portfolios and Default elsewhere. always-keep, always-restart, TRAIN-best binary choice, uniform random, the three input conditions, and the simple error rule are all compared in the same two-action space. It does not replace the 14 policies of the main analysis, and the output reuse provided by keep cannot be interpreted as pure information gain.', '',
+        f"Gate telemetry vs TRAIN-best gate: {gate_counts['comparisons']} portfolios, {gate_counts['positive_ci']} 95% intervals all positive and {gate_counts['negative_ci']} all negative. Per-portfolio quality and cost are kept in [gate_tables.md](gate_tables.md). The gate in cross-model portfolios is still a Qwen binary choice, and overlapping tasks produce no new cross-model evidence.", '',
+        '![Keep or restart](keep_restart_points.png)', '', '[Vector SVG](keep_restart_points.svg)', '',
+        'keep directly adopts the actual output of this probe; its quality is used only for training supervision and final evaluation, and hidden correctness cannot be used first to decide whether to enter the router. Restart quality labels come from the other two historical runs and must not be presented as real results continued from the probe state.', '',
+        '## 4. Limits of the resource ledger and quality comparison', '',
+        'Actual operational tokens are accounted by cost mode. E04 text/fixed policies are charged as direct execution; diagnostic policies and the three matched input controls pay one probe and then restart, while keep pays only the probe. The paid probe of matched text-only serves to align information conditions; at deployment its text rule can skip the probe, so this control charge cannot be treated as a necessary cost of text routing. The common probe protocol total is listed separately, without imposing probe costs the strong fixed baseline does not need as a deployment cost.', '',
+        f"The resource figure in this run covers {resource_info['eligible_portfolios']} complete common candidate/probe portfolios; for the rest, even if individual policies can compute their selected tokens, they cannot enter the complete same-portfolio resource frontier. See [resource_tables.md](resource_tables.md).", '',
     ]
     if resource_info['eligible_portfolios']:
-        lines += ['![实际token开销与质量](operational_token_points.png)', '', '[矢量 SVG](operational_token_points.svg)', '']
-    lines += ['这是质量路由及已观察token核算；不代表已训练完整成本敏感策略，不代表同美元、同延迟或严格预算保证。Probe可能比某些直接执行配置更贵，不能预设H1廉价。跨provider的token也不具有相同美元/计算含义。', '',
-        f"例如SQuAD主实验强固定和single-probe router质量分别为{fmt(squad_fixed['quality'], percent=True)}% / {fmt(squad_probe['quality'], percent=True)}%，直接强固定约{fmt(squad_fixed['observed_tokens'])} tokens/任务，诊断后重启约{fmt(squad_probe['observed_tokens'])}，增加{fmt((num(squad_probe['observed_tokens'])/num(squad_fixed['observed_tokens'])-1)*100, 1)}%。当前没有质量增益覆盖这笔诊断开销。FullWiki则有一个值得核验的局部现象：single-probe相对E04 Generic质量从{fmt(fullwiki_text['quality'], percent=True)}%到{fmt(fullwiki_probe['quality'], percent=True)}%，观察总token约{fmt(fullwiki_text['observed_tokens'])}→{fmt(fullwiki_probe['observed_tokens'])}；但收益CI跨零，且强固定{fmt(fullwiki_fixed['quality'], percent=True)}%只约{fmt(fullwiki_fixed['observed_tokens'])} tokens。因此它仍不能支撑同成本超过强固定的结论。", '',
-        '## 5. 配置与防泄漏协议', '',
-        table(['项目', '本次固定设置'], [
-            ['输入/分区', '冻结E03/E04的17候选集合；E01 TRAIN/validation canonical分区；最终router test未解锁'],
-            ['Probe', 'Qwen NoSkill H1 Default；每次决策一条记录，repeat 1/2/3轮换供离线敏感性'],
-            ['Restart标签', '使用另两repeat的质量与资源均值；不让同一条probe执行充当对应restart结果'],
-            ['训练权重', '同task三条状态总权重1；所有状态与canonical组在同CV折'],
-            ['质量模型', '加权多输出RBF核岭回归；不训练MLP/LLM，不使用RL'],
-            ['超参数', 'TRAIN内最多5折分组CV；λ∈{0.1,1,10,100}；相同输入消融使用相同网格'],
-            ['简单错误规则', 'TRAIN内CV选择常数或flag两分支；两分支各至少5个不同TRAIN任务，不足时退回常数；CV持平选常数'],
-            ['Gate强固定', '按两动作TRAIN平均质量exact argmax；精确持平按action顺序选keep_current'],
-            ['沿用E04控制的有效设置', 'ridge λ=10；长度规则分位数0.25/0.5/0.75，最小叶5；缺省设置从冻结fits提取核对'],
-            ['特征缺失', '每个内TRAIN/全TRAIN拟合加权median插补、显式缺失mask及标准化；不使用验证统计'],
-            ['控制选择', '14策略定义保留；TRAIN决定固定动作/拟合参数；验证结果不选择阈值/模型'],
-            ['证据打乱', 'seed42、split内同repeat随机置换额外输入，允许固定点；固定模型的输入破坏敏感性，不是可部署router'],
-            ['不确定性', '任务内先平均probe轮换；2,000次canonical-group配对bootstrap、seed42；无多重比较校正'],
-            ['新增运行', '仅本地CPU拟合与历史数据回放；无新增target/grader/GPU调用'],
+        lines += ['![Actual token cost and quality](operational_token_points.png)', '', '[Vector SVG](operational_token_points.svg)', '']
+    lines += ['This is quality routing plus observed-token accounting; it does not represent a trained full cost-sensitive policy, nor equal-dollar, equal-latency, or strict budget guarantees. The probe may be more expensive than some direct-execution configurations, so H1 cannot be presumed cheap. Tokens across providers also do not carry the same dollar/compute meaning.', '',
+        f"For example, in the SQuAD main experiment the strong fixed baseline and the single-probe router have quality {fmt(squad_fixed['quality'], percent=True)}% / {fmt(squad_probe['quality'], percent=True)}%; the direct strong fixed baseline uses about {fmt(squad_fixed['observed_tokens'])} tokens/task and diagnose-then-restart about {fmt(squad_probe['observed_tokens'])}, an increase of {fmt((num(squad_probe['observed_tokens'])/num(squad_fixed['observed_tokens'])-1)*100, 1)}%. Currently no quality gain covers this diagnostic overhead. FullWiki shows a local phenomenon worth checking: single-probe vs E04 Generic moves quality from {fmt(fullwiki_text['quality'], percent=True)}% to {fmt(fullwiki_probe['quality'], percent=True)}%, with observed total tokens about {fmt(fullwiki_text['observed_tokens'])}→{fmt(fullwiki_probe['observed_tokens'])}; but the gain CI crosses zero, and the strong fixed baseline reaches {fmt(fullwiki_fixed['quality'], percent=True)}% with only about {fmt(fullwiki_fixed['observed_tokens'])} tokens. It therefore still cannot support a conclusion of beating the strong fixed baseline at equal cost.", '',
+        '## 5. Configuration and anti-leakage protocol', '',
+        table(['Item', 'Fixed setting in this run'], [
+            ['Inputs/partition', 'The 17 frozen E03/E04 candidate portfolios; E01 TRAIN/validation canonical partition; final router test not unlocked'],
+            ['Probe', 'Qwen NoSkill H1 Default; one record per decision, with repeat 1/2/3 rotated for offline sensitivity'],
+            ['Restart labels', 'Mean quality and resources of the other two repeats; the same probe run never serves as its corresponding restart result'],
+            ['Training weights', 'Total weight 1 for the three states of a task; all states and canonical groups in the same CV fold'],
+            ['Quality model', 'Weighted multi-output RBF kernel ridge regression; no MLP/LLM training, no RL'],
+            ['Hyperparameters', 'Grouped CV with at most 5 folds inside TRAIN; λ∈{0.1,1,10,100}; same-input ablations use the same grid'],
+            ['Simple error rule', 'CV inside TRAIN chooses a constant or a two-branch flag; each branch needs at least 5 distinct TRAIN tasks, otherwise falls back to constant; CV ties choose constant'],
+            ['Gate strong fixed', 'Exact argmax of two-action TRAIN mean quality; exact ties choose keep_current by action order'],
+            ['Effective settings inherited from E04 controls', 'ridge λ=10; length-rule quantiles 0.25/0.5/0.75, min leaf 5; defaults extracted and checked from frozen fits'],
+            ['Missing features', 'Weighted median imputation, explicit missing mask, and standardization fit on each inner TRAIN/full TRAIN; no validation statistics used'],
+            ['Control selection', '14 strategy definitions kept; TRAIN determines fixed actions/fitted parameters; validation results do not choose thresholds/models'],
+            ['Evidence shuffling', 'seed42, extra inputs randomly permuted within split and repeat, fixed points allowed; input-corruption sensitivity of the fixed model, not a deployable router'],
+            ['Uncertainty', 'Probe rotations averaged within task first; 2,000 canonical-group paired bootstrap resamples, seed42; no multiple-comparison correction'],
+            ['New runs', 'Local CPU fitting and historical data replay only; no new target/grader/GPU calls'],
         ]), '',
-        '完整机器可读配置及源哈希见本目录的 `resolved_analysis_config.json`、`input_audit.json`、`probe_audit.json` 和相应results文件。[effective_learning_config.json](effective_learning_config.json)是在运行后从17个已冻结fit提取实际生效的probe/gate/controls设置，各集合一致；它补充复现信息，没有改写运行前配置或重新拟合。训练内CV用于选超参数，不能把选后OOF成绩解释为无偏nested-CV泛化估计。', '',
-        '输入为69维E04任务特征，另有5个资源项与15个telemetry项：token/返回调用数/可记录耗时，输出长度/行数/数字比例/不确定措辞/重复比例，产物存在性、代码语法、工具调用/重复/错误，以及明确记录的协议拒绝和length finish。最终各模型还追加相应缺失mask。详见 [feature_registry.json](feature_registry.json)。', '',
-        '原始result中的gold、correctness、score、grader verdict、官方隐藏测试反馈及事后失败类型均不得直接输入router。合法特征从白名单执行记录提取；缺失与不可用来源保留。所谓error/format信号仅表示可计算的输出或执行异常，不等于“模型已答错”。观察者是决策时可访问runner日志的router，某些运行元信息可能未原样反馈给H1模型；不将二者混同。', '',
-        'Probe审计共4,353条记录、1,451个task views，每条均为单次执行；所有原result SHA与E03一致，target token相符。相邻conversation/base_solution生成产物首次在E05新增SHA冻结，不追溯宣称它们已由E03原result checksum覆盖。Spreadsheet/UCSB target token缺失保持NA，不删除任务。', '',
-        '三种probe轮换复用了相同历史重复；它们不扩增独立任务数，也不能证明重复具有独立随机种子。CI条件于历史执行和已拟合策略，未计重新训练不确定性。较小验证集、历史配置差异和缺失成本限制解释范围。', '',
-        '每个probe repeat的质量方向另存 [repeat_sensitivity.csv](repeat_sensitivity.csv)。证据置换可能保留原任务或原canonical组：例如BigCode为5/24条状态自配对，不能称全部证据都来自错误任务；审计见 [shuffle_audit.json](shuffle_audit.json)。本次是固定真实证据模型的输入破坏敏感性，不能把它解释为在打乱证据上重新训练后的独立基线。', '',
+        'The full machine-readable configuration and source hashes are in this directory\'s `resolved_analysis_config.json`, `input_audit.json`, `probe_audit.json`, and the corresponding results files. [effective_learning_config.json](effective_learning_config.json) extracts, after the run, the probe/gate/controls settings actually in effect from the 17 frozen fits, which agree across portfolios; it supplements reproduction information and does not rewrite the pre-run configuration or refit. In-training CV selects hyperparameters, so post-selection OOF scores cannot be interpreted as unbiased nested-CV generalization estimates.', '',
+        'Inputs are the 69-dimensional E04 task features plus 5 resource items and 15 telemetry items: tokens/returned call count/recordable elapsed time; output length/line count/digit ratio/hedging wording/repetition ratio; artifact existence, code syntax, tool calls/repeats/errors; and explicitly recorded protocol refusals and length finishes. Each final model also appends the corresponding missing masks. See [feature_registry.json](feature_registry.json).', '',
+        'gold, correctness, score, grader verdict, official hidden-test feedback, and post-hoc failure types in raw results must never be fed directly to the router. Legal features are extracted from allowlisted execution records; missing and unavailable sources are kept. The so-called error/format signals only indicate computable output or execution anomalies and are not equivalent to "the model answered wrong". The observer is the router, which can access runner logs at decision time; some run metadata may not have been fed back verbatim to the H1 model, and the two are not conflated.', '',
+        'The probe audit covers 4,353 records over 1,451 task views, each a single run; all original result SHAs match E03 and target tokens agree. Adjacent conversation/base_solution generated artifacts are SHA-frozen for the first time in E05, and are not retroactively claimed to be covered by E03\'s original result checksums. Missing Spreadsheet/UCSB target tokens stay NA and tasks are not deleted.', '',
+        'The three probe rotations reuse the same historical repeats; they do not increase the number of independent tasks, nor do they prove the repeats have independent random seeds. CIs are conditional on historical runs and fitted policies and exclude retraining uncertainty. Small validation sets, historical configuration differences, and missing costs limit the scope of interpretation.', '',
+        'The quality direction of each probe repeat is saved separately in [repeat_sensitivity.csv](repeat_sensitivity.csv). Evidence permutation may keep the original task or canonical group: for example, in BigCode 5/24 states are self-paired, so not all evidence can be said to come from a wrong task; the audit is in [shuffle_audit.json](shuffle_audit.json). This is an input-corruption sensitivity of the model fit on real evidence and cannot be interpreted as an independent baseline retrained on shuffled evidence.', '',
         '### Qwen Runtime Configuration', '',
-        table(['字段', '记录'], [
-            ['Probe target', 'Qwen/Qwen3.5-9B；NoSkill H1 Default；benchmark条件分别固定'],
-            ['Optimizer / target backend', '本次不调用optimizer/target；历史local Qwen/vLLM来源沿E00审计'],
-            ['温度 / thinking / max tokens / timeout / request seed', '各source以保存的实际配置为准；历史未捕获项unknown，不统一套用当前默认'],
-            ['Reasoning effort', 'Qwen backend忽略；不能从reasoning_effort或可见think文本推断thinking'],
-            ['vLLM / revision / complete serve flags / GPU配置', 'E05无新serve；原记录未捕获处继续unknown，不声称已补齐'],
-            ['故意变化', '新增CPU分析/路由协议；没有改变历史执行配置或补跑目标结果'],
+        table(['Field', 'Record'], [
+            ['Probe target', 'Qwen/Qwen3.5-9B; NoSkill H1 Default; fixed separately per benchmark condition'],
+            ['Optimizer / target backend', 'This run calls neither optimizer nor target; historical local Qwen/vLLM sources follow the E00 audit'],
+            ['Temperature / thinking / max tokens / timeout / request seed', 'Each source follows its saved actual configuration; uncaptured historical fields are unknown and current defaults are not applied uniformly'],
+            ['Reasoning effort', 'Ignored by the Qwen backend; thinking cannot be inferred from reasoning_effort or visible think text'],
+            ['vLLM / revision / complete serve flags / GPU configuration', 'No new serve in E05; fields uncaptured in the original records remain unknown and are not claimed as filled in'],
+            ['Intentional changes', 'New CPU analysis/routing protocol; historical execution configuration unchanged and no target results re-run'],
         ]), '',
-        '同信息另存 [qwen_runtime_config.json](qwen_runtime_config.json)。旧LiveMath H2 sweep运行配置仍有限，不能把所有历史运行写成当前temperature=0，也不能将某条temperature=0.7历史运行扩展为全部sweep。', '',
-        '### 验证', '',
-        '36项单元/流程测试通过，涵盖单次特征边界、相同task/canonical组不跨CV、加权回归、合法接口及冻结流程。三份独立审计均passed：[validation.json](validation.json)从原始结果重建restart标签、重放选择并重算质量/成本；[feature_validation.json](feature_validation.json)验证隐藏字段变更不影响特征、清理后的单条记录可重放、target token与历史记录一致；[learning_validation.json](learning_validation.json)核对34个probe/gate模型的分组/权重、136个策略重放、153个E04学习控制，以及852个可用质量/费用行、3,869个配对CI（最大数值误差约2.85×10⁻¹⁴）。全部17个matched文本控制与E04 Generic动作100%一致。历史E00–E04哈希保持不变，没有新增模型调用。', '',
-        '## 6. 与旧 predictor 的关系，以及下一步', '',
-        '旧稿AUROC 0.945 / AUPRC 0.772来自H1三次多数失败的task–skill子集，使用三次H0/H1行为和evaluator变量，并含Sonnet H1难度代理。它的样本选择、信息权限、重复数、目标和评估分区都不同，不能直接与当前单次多动作选择比较。', '',
-        '当前仓库taxonomy脚本已是后续ridge/repeat1→2,3分析；稿件旧图的上述数值是硬编码展示，不能视为本次重现。E05保留历史定义与来源审计，未把它包装为可部署baseline，也未为重现旧全量统计解锁router test。精确旧模型若未找到原实现/冻结特征，重现状态保持不可用。', '',
-        '下一步依据诊断增量与开销决定是否做E06的k=0/1/2/3证据分析；不能因为E05未显著为正而改用非法正确性信号。E07仍需真实输入→probe→冻结观察器→选择→新执行→评价的端到端链条，以及全部费用/时延与错误重试记录。真正continuation必须有checkpoint分支结果，历史restart表不能替代。', '',
-        '可运行代码位于 `paper_router/code/e05*.py`，本次数据位于 `paper_router/resuslts/E05/`。公开报告仅含聚合结果、图与审计；模型参数、逐任务状态/结果和原始轨迹留在本地，不上传raw outputs。', '',
-        '运行：`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.e05`；渲染：`UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.report_e05`。', '',
+        'The same information is saved in [qwen_runtime_config.json](qwen_runtime_config.json). Runtime configuration for the old LiveMath H2 sweep remains limited; all historical runs cannot be written as the current temperature=0, nor can one historical temperature=0.7 run be extended to the whole sweep.', '',
+        '### Validation', '',
+        '36 unit/pipeline tests pass, covering single-probe feature boundaries, the same task/canonical group never crossing CV folds, weighted regression, legal interfaces, and the freeze pipeline. All three independent audits passed: [validation.json](validation.json) rebuilds restart labels from raw results, replays selection, and recomputes quality/cost; [feature_validation.json](feature_validation.json) verifies that hidden-field changes do not affect features, that cleaned single records are replayable, and that target tokens match historical records; [learning_validation.json](learning_validation.json) checks grouping/weights of 34 probe/gate models, 136 policy replays, 153 E04 learned controls, plus 852 available quality/cost rows and 3,869 paired CIs (maximum numerical error about 2.85×10⁻¹⁴). All 17 matched text controls agree 100% with E04 Generic actions. Historical E00–E04 hashes are unchanged, with no new model calls.', '',
+        '## 6. Relation to the old predictor, and next steps', '',
+        'The old draft\'s AUROC 0.945 / AUPRC 0.772 came from the task–skill subset where H1 failed in a majority of three runs, using three H0/H1 behaviors and evaluator variables, plus a Sonnet H1 difficulty proxy. Its sample selection, information permissions, repeat count, target, and evaluation partition all differ, so it cannot be directly compared with the current single-probe multi-action selection.', '',
+        'The current repository taxonomy script is already the later ridge/repeat1→2,3 analysis; the numbers above in the old manuscript figure are hard-coded displays and cannot be considered reproduced here. E05 keeps the historical definition and provenance audit, does not package it as a deployable baseline, and does not unlock the router test to reproduce the old full-sample statistics. If the original implementation/frozen features of the exact old model are not found, its reproduction status stays unavailable.', '',
+        'The next step decides, based on diagnostic increment and cost, whether to do E06\'s k=0/1/2/3 evidence analysis; E05 not being significantly positive is no reason to switch to illegal correctness signals. E07 still needs the real end-to-end chain of input→probe→frozen observer→selection→new execution→evaluation, plus records of all costs/latency and error retries. True continuation requires checkpoint branch results, which historical restart tables cannot replace.', '',
+        'Runnable code is in `paper_router/code/e05*.py`, and this run\'s data is in `paper_router/resuslts/E05/`. The public report contains only aggregate results, figures, and audits; model parameters, per-task states/results, and raw trajectories stay local, and raw outputs are not uploaded.', '',
+        'Run: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.e05`; render: `UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.report_e05`.', '',
     ]
     (report/'analysis.md').write_text('\n'.join(lines).rstrip()+'\n')
     report_summary = dict(portfolios=17, required_strategy_families=14, policy_rows=len(rows),
@@ -652,12 +652,12 @@ def generate(source=RESULTS_DIR/'E05', report=REPORT_DIR/'E05', note_date='20260
     (report/'report_summary.json').write_text(json.dumps(report_summary, indent=2, ensure_ascii=False)+'\n')
     note = ROOT/'paper_router/report/dated'/note_date
     note.mkdir(parents=True, exist_ok=True)
-    note_lines = ['# E05 单次 H1 诊断路由分析', '',
-        '[完整报告、配置、结果和图表](../../../report/E05/analysis.md)。', '',
-        f"离线17候选集合：telemetry相对matched task-only有{counts['probe_task_only']['positive_ci']}个95%区间全正、{counts['probe_task_only']['negative_ci']}个全负；相对强固定为{counts['best_fixed']['positive_ci']} / {counts['best_fixed']['negative_ci']}。重叠集合不独立，无新增GPU/API调用。", '',
-        '![信息增量配对区间](../../../report/E05/evidence_deltas.png)', '',
-        '单次probe与restart outcome分离repeat；不读取grader正确性；keep/restart另列不同动作空间。token代理不代表完整美元成本，历史数据回放不代表真实continuation或在线部署收益。', '',
-        'Qwen运行配置与未知项：[qwen_runtime_config.json](../../../report/E05/qwen_runtime_config.json)。', '']
+    note_lines = ['# E05 single-H1 diagnostic routing analysis', '',
+        '[Full report, configuration, results, and figures](../../../report/E05/analysis.md).', '',
+        f"Offline, 17 candidate portfolios: telemetry vs matched task-only has {counts['probe_task_only']['positive_ci']} 95% intervals all positive and {counts['probe_task_only']['negative_ci']} all negative; vs the strong fixed baseline, {counts['best_fixed']['positive_ci']} / {counts['best_fixed']['negative_ci']}. Overlapping portfolios are not independent; no new GPU/API calls.", '',
+        '![Paired intervals of information increments](../../../report/E05/evidence_deltas.png)', '',
+        'Single probes and restart outcomes use separate repeats; grader correctness is not read; keep/restart is listed separately as a different action space. The token proxy does not represent full dollar cost, and historical data replay does not represent real continuation or online deployment gains.', '',
+        'Qwen runtime configuration and unknowns: [qwen_runtime_config.json](../../../report/E05/qwen_runtime_config.json).', '']
     (note/'paper_router_e05_analysis.md').write_text('\n'.join(note_lines).rstrip()+'\n')
     return report_summary
 

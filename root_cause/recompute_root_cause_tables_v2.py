@@ -40,7 +40,7 @@ LABELS = {
     "factual_knowledge_recall": "Factual knowledge/recall",
     "unjustified_abstention_calibration": "Abstention/calibration",
     "evaluation_answer_contract": "Evaluation/answer contract",
-    "undetermined": "未定",
+    "undetermined": "Undetermined",
 }
 OLD_TO_NEW = {
     "procedural": "procedural",
@@ -320,9 +320,9 @@ def write_report(
     )
     higher_budget_names = "/".join(HIGHER_BUDGETS[SOURCE_BUDGET])
     budget_column = (
-        f"Budget：{higher_budget_names} 改善"
+        f"Budget: {higher_budget_names} improves"
         if len(HIGHER_BUDGETS[SOURCE_BUDGET]) == 1
-        else f"Budget：{higher_budget_names} 任一改善"
+        else f"Budget: any of {higher_budget_names} improves"
     )
     budget_definition = (
         f"matched H1 {HIGHER_BUDGETS[SOURCE_BUDGET][0]} improves over {SOURCE_BUDGET}"
@@ -334,7 +334,7 @@ def write_report(
         "",
         "## Table 1 — All failed executions by benchmark (H0–H4)",
         "",
-        "| Benchmark | 失败数 | Procedural | Reasoning | Execution/tool | State/grounding | Horizon/termination | Factual knowledge/recall | Abstention/calibration | Evaluation/answer contract | 未定 |",
+        "| Benchmark | Failures | Procedural | Reasoning | Execution/tool | State/grounding | Horizon/termination | Factual knowledge/recall | Abstention/calibration | Evaluation/answer contract | Undetermined |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for row in composition:
@@ -354,7 +354,7 @@ def write_report(
         "",
         f"## Table 2 — H1-{SOURCE_BUDGET} root cause × matched intervention improvement",
         "",
-        f"| H1 root cause | 失败数 | Skill：任一其他 skill 改善 | Harness：H2 改善 | {budget_column} | Model：同 repeat 任一其他模型改善 |",
+        f"| H1 root cause | Failures | Skill: any other skill improves | Harness: H2 improves | {budget_column} | Model: any other model in the same repeat improves |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     for row in intervention:
@@ -376,13 +376,13 @@ def write_report(
         "",
         f"Repeat coverage is not fully crossed: source failures by repeat are {audit['source_failures_by_repeat']}, and by model are {audit['source_failures_by_model']}. Skill, Harness, and Budget have complete same-repeat targets. Model comparison is available for {audit['source_failures'] - audit['source_rows_missing_target'].get('model', 0):,}/{audit['source_failures']:,} source failures; the remaining repeat-2/3 rows cannot use missing API-model Medium repeats.",
         "",
-        f"LiveMath relabels {sum(audit['livemath_source_relabel']['old'].values())} source failures from the old generic taxonomy: `{audit['livemath_source_relabel']['old']}` becomes `{audit['livemath_source_relabel']['new']}`. This creates an identifiable Reasoning row and increases State/grounding support while reducing 未定.",
+        f"LiveMath relabels {sum(audit['livemath_source_relabel']['old'].values())} source failures from the old generic taxonomy: `{audit['livemath_source_relabel']['old']}` becomes `{audit['livemath_source_relabel']['new']}`. This creates an identifiable Reasoning row and increases State/grounding support while reducing Undetermined.",
         "",
         _intervention_evidence_summary(intervention, audit),
         "",
         "## Table 3 — Repeat-1 common-support matched intervention opportunity (paper table)",
         "",
-        f"| H1 root cause | 失败数 | Skill：任一其他 skill 改善 | Harness：H2 改善 | {budget_column} | Model：任一其他模型改善 |",
+        f"| H1 root cause | Failures | Skill: any other skill improves | Harness: H2 improves | {budget_column} | Model: any other model improves |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     for row in repeat1_intervention:

@@ -151,7 +151,7 @@ def build_registry():
         raise ValueError('Current baseline availability differs from audited scope')
     return dict(version=VERSION, frozen_at_utc=datetime.now(timezone.utc).isoformat(),
         source_git_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-        authorization='User: 当前baseline有哪些，固定当前baseline',
+        authorization='User request (translated): What are the current baselines? Freeze the current baselines.',
         change_policy='Freeze this version, including actual selected actions and fitted artifacts, for the existing E03 inputs. New datasets, candidate expansion, methods or baseline rule changes must be explicit and recorded as a new version; retain v1 rather than overwrite or relabel it. Never select or switch baseline using validation/test quality.',
         scope=dict(portfolios=17, models=protocol['models'],
             qwen_main=dict(benchmarks=protocol['qwen_main_benchmarks'], actions=10, budget='Default'),

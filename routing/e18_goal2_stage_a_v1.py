@@ -84,17 +84,17 @@ def figures(rows):
 def report(rows,contrast,summary):
     pct=lambda x:f"{100*x:.2f}%"
     out=["# Goal 2 Stage A — Text-conditioned Action Signal Gate","",
-      "Goal 2 是 k=0 Router：部署时只读取 task text 和 action 描述，不先运行 H1 probe。Stage A 只检验 performance signal；token、money、latency 留在 Stage B。","",
+      "Goal 2 is a k=0 Router: at deployment it reads only the task text and action description and runs no H1 probe first. Stage A tests only the performance signal; token, money, and latency are left to Stage B.","",
       "| Input | AUPRC [95% CI] | AUROC [95% CI] |","|---|---:|---:|"]
     for x in rows:out.append(f"| {x['input']} | {pct(x['auprc'])} [{pct(x['auprc_ci_low'])}, {pct(x['auprc_ci_high'])}] | {pct(x['auroc'])} [{pct(x['auroc_ci_low'])}, {pct(x['auroc_ci_high'])}] |")
     out += ["","![Goal 2 AUPRC](goal2_stage_a_auprc.svg)","","![Goal 2 AUROC](goal2_stage_a_auroc.svg)","",
-      "## Frozen gate","",f"- `Text + action − Action only` AUPRC：**{100*contrast['auprc']['mean']:+.2f} pp**，95% CI **[{100*contrast['auprc']['ci_low']:+.2f}, {100*contrast['auprc']['ci_high']:+.2f}] pp**。",
-      f"- `Text + action` AUROC：**{pct(summary['primary']['auroc'])}**，95% CI **[{pct(summary['primary']['auroc_ci_low'])}, {pct(summary['primary']['auroc_ci_high'])}]**。",
-      f"- Stage A gate：**{'PASS' if summary['gate_passed'] else 'FAIL'}**。","",summary["conclusion"],"",
+      "## Frozen gate","",f"- `Text + action − Action only` AUPRC: **{100*contrast['auprc']['mean']:+.2f} pp**, 95% CI **[{100*contrast['auprc']['ci_low']:+.2f}, {100*contrast['auprc']['ci_high']:+.2f}] pp**.",
+      f"- `Text + action` AUROC: **{pct(summary['primary']['auroc'])}**, 95% CI **[{pct(summary['primary']['auroc_ci_low'])}, {pct(summary['primary']['auroc_ci_high'])}]**.",
+      f"- Stage A gate: **{'PASS' if summary['gate_passed'] else 'FAIL'}**.","",summary["conclusion"],"",
       "## Target","","$$\\Delta_{i,a}^{(-r)}=\\frac12\\sum_{r'\\ne r}[Y_{i,a,r'}-Y_{i,\\mathrm{Trace\ H2\ Default},r'}],\\qquad y_{i,a}^{(r)}=\\mathbf 1[\\Delta_{i,a}^{(-r)}>0].$$","",
-      "当前 repeat 的 outcome、grader、gold 和未来 trajectory 均不进入输入。严格正增益 prevalence 为 **5.05%**。该标签比 Stage B 的 −1 pp non-inferiority 约束更严格。","",
-      "## Stage B boundary","","Stage B 仍保留完整 token/money/latency cost comparison，但按冻结 gate 当前不解锁。若用户要求继续，它必须标为 exploratory replay，不能写成由 Stage A 支持的部署结果。","",
-      "- Source TRAIN nested leave-one-family-out；DEV/TEST 未重新读取。","- 新模型调用/GPU：0/0。",""]
+      "The current repeat's outcome, grader, gold, and future trajectory never enter the input. Strict positive-gain prevalence is **5.05%**. This label is stricter than Stage B's −1 pp non-inferiority constraint.","",
+      "## Stage B boundary","","Stage B still retains the full token/money/latency cost comparison, but under the frozen gate it is currently not unlocked. If the user asks to continue, it must be labeled an exploratory replay and must not be written up as a deployment result supported by Stage A.","",
+      "- Source TRAIN nested leave-one-family-out; DEV/TEST not re-read.","- New model calls/GPU: 0/0.",""]
     (R/"analysis.md").write_text("\n".join(out))
 
 

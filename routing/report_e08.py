@@ -163,8 +163,8 @@ def main():
             return next(r['performance'] for r in macros if (r['scenario'],r['condition'],r['model_stratum'],r['policy'])==(scenario,condition,model,policy))
         for policy in ('shared_k0','shared_k1'):
             count=next(r for r in counts if (r['scenario'],r['condition'],r['model_stratum'],r['policy'],r['baseline'])==(scenario,'without_h3',model,policy,'uniform_random'))
-            takeaways.append(f"- **{scenario} / {policy}，无H3**：宏平均{value(policy):.2f}%，相对Random {value(policy)-value('uniform_random'):+.2f}个百分点、相对来源强固定{value(policy)-value('best_fixed'):+.2f}个百分点；{count['above']}/{count['benchmarks']}项超过Random，{count['positive_ci']}项配对CI全正。相对自身来源TRAIN-modal宏平均差{value(policy)-value('train_modal_'+policy):+.2f}个百分点。")
-        takeaways.append(f"- {scenario}：k1−k0宏平均质量差{value('shared_k1')-value('shared_k0'):+.2f}个百分点。加入H3后，k0/k1分别变化{value('shared_k0','with_h3')-value('shared_k0'):+.2f}/{value('shared_k1','with_h3')-value('shared_k1'):+.2f}个百分点；这包括候选扩展和重新拟合，不是纯H3因果效应。")
+            takeaways.append(f"- **{scenario} / {policy}, no H3**: macro average {value(policy):.2f}%, {value(policy)-value('uniform_random'):+.2f} pp vs Random and {value(policy)-value('best_fixed'):+.2f} pp vs source strong fixed; {count['above']}/{count['benchmarks']} benchmarks above Random, {count['positive_ci']} with fully positive paired CI. Macro-average difference vs its own source TRAIN-modal: {value(policy)-value('train_modal_'+policy):+.2f} pp.")
+        takeaways.append(f"- {scenario}: k1−k0 macro-average quality difference {value('shared_k1')-value('shared_k0'):+.2f} pp. Adding H3 changes k0/k1 by {value('shared_k0','with_h3')-value('shared_k0'):+.2f}/{value('shared_k1','with_h3')-value('shared_k1'):+.2f} pp, respectively; this includes candidate expansion and refitting and is not a pure causal effect of H3.")
     e.save(e.DEST/'written_decision.json',dict(scope='exploratory offline transfer, not final model selection',findings=takeaways,
         next='Prioritize Qwen no-H3 task-only native transfer verification; diagnose/calibrate multi-model transfer before universal claims. Target-domain calibration would be adaptation, not zero-shot. Keep final TEST locked.',
         independent_api_probe_models='not yet available',live_transfer='not performed in E08 v1'))
@@ -206,116 +206,116 @@ def main():
         tool_parser='benchmark-specific historical contract',auto_tool_choice='unknown/not captured in this derivative',
         chat_template_override='unknown/not captured in this derivative',base_url='No endpoint called',dollars=None,latency=None,dedicated_gpu_seconds=None)
     e.save(REPORT/'qwen_runtime_config.json',runtime);e.save(e.DEST/'qwen_runtime_config.json',runtime)
-    text=f'''# E08：跨任务家族与模型分层的离线开发验证
+    text=f'''# E08: offline development validation across task families and model strata
 
-本轮完成 **{summary['outer_folds']} 个外层留出折、{summary['benchmark_cases']} 个 benchmark×候选条件×模型分层结果**。Qwen九项、四模型共同五项、Qwen三项预算集合均覆盖；无H3为主，含H3为独立敏感性。没有新增LLM调用，没有占用GPU，最终router TEST保持锁定。
+This round completed **{summary['outer_folds']} outer held-out folds and {summary['benchmark_cases']} benchmark × candidate condition × model stratum results**. Qwen's nine benchmarks, the five shared by all four models, and Qwen's three-benchmark budget set are all covered; no-H3 is primary and with-H3 is a separate sensitivity analysis. No new LLM calls were made, no GPUs were used, and the final router TEST stays locked.
 
-## 主结果：是否超过 Random 与来源强固定
+## Main results: beating Random and source strong fixed
 
 {chr(10).join(takeaways)}
 
 {coretable}
 
-全部数字为benchmark等权平均原生 performance；任务语义不同，不把分级得分二值化成统一accuracy。Hotpot两视图分别占一个benchmark权重，但在训练/内外层划分时整体隔离。模型分层的Qwen五项与Qwen九项使用不同来源池，不应直接归因于模型变化。
+All numbers are benchmark-equal-weighted averages of native performance; task semantics differ, so graded scores are not binarized into a unified accuracy. The two Hotpot views each carry one benchmark weight but are isolated together in training/inner/outer splits. The Qwen five-benchmark model stratum and the Qwen nine-benchmark set use different source pools, so differences should not be attributed directly to the model.
 
 {texttable}
 
-本轮 **强固定是在来源家族 TRAIN 上选出的配置**，不是目标家族TRAIN最优；后者需要目标域适配，不属于零目标家族标签协议。Shared01在所有来源家族重新拟合k0/k1联合预测器，和E07域内模型的训练范围、k权重以及跨模型候选数量不同。因此E07→E08的差异不能只解释成纯粹的泛化损失。
+In this round, **strong fixed is the configuration selected on source-family TRAIN**, not the target-family TRAIN optimum; the latter requires target-domain adaptation and is outside the zero-target-family-label protocol. Shared01 refits the joint k0/k1 predictor on all source families, which differs from the E07 in-domain model in training scope, k weights and number of cross-model candidates. Therefore the E07→E08 difference cannot be explained purely as generalization loss.
 
-## 开发门槛及失败范围
+## Development threshold and failure scope
 
 {counters}
 
-按用户标准，点估计超过Random即可达到开发门槛，允许低于强固定；CI说明证据强弱。所有模型和fold都保留，不能看完整外层结果后选出最好的router并将同一结果称最终确认。下面显式列出无H3下Shared未超过Random的集合：
+By the user's criterion, a point estimate above Random meets the development threshold, and falling below strong fixed is allowed; the CI indicates evidence strength. All models and folds are kept; one cannot look at the full outer results, pick the best router, and call that same result a final confirmation. Below are the sets where Shared does not beat Random without H3:
 
 {failures}
 
-失败可能与来源任务分布、native harness/skill语义差别、样本量、探测特征缺失/格式差异有关。这些是待检验解释，不是已隔离的因果根因。失败并不等于所有router无效，也不能只汇总正向集合。
+Failures may relate to the source task distribution, native harness/skill semantic differences, sample size, or missing/differently formatted probe features. These are explanations to be tested, not isolated causal root causes. Failure does not mean all routers are ineffective, and only positive sets must not be summarized.
 
-## 逐题适配对照
+## Per-task adaptation controls
 
 {modal}
 
-各router自己的TRAIN-modal来自本折来源TRAIN预测众数，固定执行且不支付probe；不使用目标域文本预测的众数。与modal相比仍无收益时，超过Random可以由固定动作偏好解释。动作频数和fallback次数在performance.json，频数注明为整项benchmark范围；LiveMath子组不将整项计数冒充子组计数。
+Each router's own TRAIN-modal is the modal prediction on this fold's source TRAIN, executed as fixed and paying no probe; the mode of predictions on target-domain text is not used. If there is still no gain over modal, beating Random can be explained by a fixed action preference. Action frequencies and fallback counts are in performance.json, with frequencies labeled as whole-benchmark scope; LiveMath subgroups do not pass off whole-benchmark counts as subgroup counts.
 
-## Qwen九项无H3的质量与资源
+## Quality and resources for Qwen nine benchmarks without H3
 
 {pertask}
 
-Token是历史返回的输入＋输出subtotal；Shared k1包括真实记录的一次Qwen H1探测与不同配置的三repeat平均重启成本。每个probe分别作一次决策，再在任务内平均；没有把三份probe合并成一次免费全轨迹信息。Random是同候选集合的均匀解析期望，**不是本轮新实际随机执行，也不是成本匹配混合**。
+Tokens are the historically returned input + output subtotal; Shared k1 includes one actually recorded Qwen H1 probe plus the three-repeat mean restart cost of the chosen configuration. Each probe yields one decision, then decisions are averaged within the task; the three probes are not merged into one free full-trajectory signal. Random is the uniform analytic expectation over the same candidate set, **not a new actual random execution in this round, nor a cost-matched mixture**.
 
-完整token不可得的任务保持NA，没有零补全，也没有美元、wall-time或独占GPU费用。Source-token-normalized utility 在contrasts.json按预声明lambda=0/.01/.03/.1/.3/1全部保存，只对所需成本完整的比较有效；scale仅由来源TRAIN确定。它是资源代理敏感性，不是成本优化router或同成本部署收益。真实执行收益仍需后续E07式native重跑。
+Tasks without complete tokens stay NA, with no zero-filling, and there is no dollar, wall-time or exclusive-GPU cost. Source-token-normalized utility is saved in contrasts.json for all pre-declared lambda=0/.01/.03/.1/.3/1, valid only for comparisons with complete required costs; the scale is set from source TRAIN only. It is a resource-proxy sensitivity, not a cost-optimized router or an equal-cost deployment gain. Real execution gains still require a later E07-style native re-run.
 
-## LiveMath子组
+## LiveMath subgroups
 
 {qat}
 
-meta/non_meta只作同一冻结fit下的分组报告，整个LiveMath家族同时留出；没有用其中一组训练、另一组冒充未见家族。
+meta/non_meta are only grouped reports under the same frozen fit, with the whole LiveMath family held out together; one group is not used for training while the other poses as an unseen family.
 
-## 完整比较图
+## Full comparison figures
 
-实心为学得router，空心为固定/随机控制；每个可用策略均在对应benchmark图保留。缺失预算/H3项另列availability，不补零。每张图对应一个候选集合与模型分层，不跨不一致动作空间混画。
+Filled markers are learned routers, hollow markers are fixed/random controls; every available policy is kept in the corresponding benchmark figure. Missing budget/H3 entries are listed separately in availability and not filled with zero. Each figure corresponds to one candidate set and model stratum, without mixing inconsistent action spaces.
 
 {figs}
 
-## 协议、配置和泄漏审计
+## Protocol, configuration and leakage audit
 
-1. 外层整个目标家族不进入TRAIN、特征预处理、均值/偏好、阈值或超参选择。Hotpot Context/FullWiki共享家族；LiveMath所有月份与meta/non_meta共同留出。任务相关canonical group继续保留。
-2. 内层在来源TRAIN做leave-one-source-family-out。每折重新拟合加权中位数缺失填补、missing mask、中心/尺度与RBF带宽；kernel正则grid={cfg['kernel_lambdas']}，CV目标为来源任务平均质量，平局选更大正则。长度阈值仅来源内层选择。
-3. Additive/Joint ridge lambda10；Joint容量匹配按来源特征设计有效自由度，非目标标签。文本69维；Shared01使用既有135维合法聚合特征，k0权重1/2、三个k1各1/6。与E06 all-k权重不同，明确作为新来源域拟合协议。
-4. 每个候选条件和固定执行模型分别重选强固定、固定资源控制及模型超参；共享kernel设计只复用独立动作回归的代数计算，不让其他动作的质量参与某个固定执行模型的选择。完全重复特征行做等价权重合并，不抽样丢任务。
-5. 所有来源fit和目标动作先保存并SHA冻结，随后才统一评价目标DEV质量。原生质量沿用冻结审计，目标correctness、task ID、repeat ID不进入预测特征。未解析最终router TEST。
-6. 95%配对CI按目标任务canonical group bootstrap2000、seed42；重复轨迹先在任务内平均。CI条件于历史数据/冻结拟合，不覆盖重新训练、外层多重比较、模型版本漂移。宏平均只作描述性汇总，不以相关fold数充当独立样本量。
+1. In the outer loop, the entire target family is excluded from TRAIN, feature preprocessing, means/preferences, thresholds and hyperparameter selection. Hotpot Context/FullWiki share a family; all LiveMath months and meta/non_meta are held out together. Task-related canonical groups are preserved.
+2. The inner loop does leave-one-source-family-out on source TRAIN. Each fold refits weighted-median imputation, the missing mask, centering/scaling and the RBF bandwidth; kernel regularization grid={cfg['kernel_lambdas']}, CV objective is mean source-task quality, with ties broken toward stronger regularization. The length threshold is selected only in the source inner loop.
+3. Additive/Joint ridge lambda 10; Joint capacity matching uses effective degrees of freedom from the source feature design, not target labels. Text has 69 dimensions; Shared01 uses the existing 135-dimensional legal aggregate features, with k0 weight 1/2 and each of the three k1 at 1/6. This differs from the E06 all-k weights and is explicitly a new source-domain fitting protocol.
+4. Strong fixed, fixed resource controls and model hyperparameters are re-selected separately for each candidate condition and fixed executor model; the shared kernel design only reuses the algebra of independent per-action regressions, so other actions' quality does not enter the selection for a given fixed executor model. Exactly duplicated feature rows are merged with equivalent weights; no tasks are subsampled away.
+5. All source fits and target actions are saved and SHA-frozen first, and only then is target DEV quality evaluated together. Native quality follows the frozen audit; target correctness, task ID and repeat ID do not enter prediction features. The final router TEST was not parsed.
+6. 95% paired CIs use a target-task canonical group bootstrap with 2000 resamples, seed42; repeated trajectories are first averaged within each task. CIs are conditional on historical data/frozen fits and do not cover retraining, outer-loop multiple comparisons or model version drift. Macro averages are descriptive summaries only, and the number of correlated folds is not used as an independent sample size.
 
-代码测试检查家族隔离、重复行合并等价、独立动作标签不干扰、合法fallback及Default/Medium隔离。独立审计重放 {validation['deterministic_choices_replayed']} 次确定性动作，重算所有来源固定/modal、质量与token代理指标；见validation_manifest.json。
+Code tests check family isolation, equivalence of duplicate-row merging, non-interference of independent action labels, legal fallback, and Default/Medium isolation. An independent audit replays {validation['deterministic_choices_replayed']} deterministic actions and recomputes all source fixed/modal, quality and token-proxy metrics; see validation_manifest.json.
 
-## 动作绑定与多模型边界
+## Action binding and multi-model boundaries
 
-这里迁移的是NoSkill/SkillOpt/Trace2Skill等语义配方，目标benchmark绑定自己的冻结skill文件与native harness，不把源benchmark的skill文本直接拿去执行目标。目标skill可能早已在目标域训练/选择，因此结论仅是 **router-family holdout**，不是整个系统/skill零样本泛化；基础LLM预训练污染不可知。
+What transfers here are semantic recipes such as NoSkill/SkillOpt/Trace2Skill; each target benchmark binds its own frozen skill files and native harness, and source-benchmark skill text is not executed on the target. Target skills may already have been trained/selected in the target domain, so the conclusion is only a **router-family holdout**, not zero-shot generalization of the whole system/skill; base-LLM pretraining contamination is unknown.
 
-跨模型全部动作与固定执行模型是两种分析。固定执行模型每次只在该模型配置内选择，所有k1的诊断者仍为Qwen。Sonnet/GPT作为独立诊断者的合法probe尚未接入，本轮对此标不可用；不据Qwen轨迹推断这些模型的诊断能力。历史API接口/思考模式差异保留在runtime审计，不能把接口优势全部归因于模型本身。
+All cross-model actions and fixed executor models are two different analyses. A fixed executor model only selects among that model's configurations, and the diagnoser for all k1 is still Qwen. Legal probes with Sonnet/GPT as independent diagnosers are not yet integrated and are marked unavailable this round; these models' diagnostic ability is not inferred from Qwen trajectories. Historical API interface/thinking-mode differences are kept in the runtime audit, and interface advantages cannot be attributed entirely to the model itself.
 
-无H3：Qwen7个restart动作，四模型联合28个；含H3为9/36。各模型NoSkill H1 Default都从restart空间排除，以使固定执行模型具有相同配方空间，并避免Qwen探测复用为最终结果；简单固定仍作额外直接对照。该联合空间和E06的31个无H3动作不同，已重新拟合。Budget独立24个动作，不混入Default。
+Without H3: 7 restart actions for Qwen, 28 jointly for the four models; with H3: 9/36. Each model's NoSkill H1 Default is excluded from the restart space so that fixed executor models share the same recipe space and Qwen probes are not reused as final results; simple fixed is still an extra direct control. This joint space differs from the 31 no-H3 actions of E06 and has been refit. Budget has a separate 24 actions, not mixed into Default.
 
-未识别动作按预声明fallback，先用来源强固定（合法时），否则合法动作字典序第一项；没有合法绑定就拒绝执行。当前离线候选在目标审计清单都有映射，fallback是否触发据保存记录报告。缺失固定recipe不以fallback换名字冒充原baseline。
+Unrecognized actions use the pre-declared fallback: source strong fixed first (when legal), otherwise the lexicographically first legal action; execution is refused if no legal binding exists. All current offline candidates have mappings in the target audit manifest, and whether fallback fired is reported from saved records. A missing fixed recipe is not renamed via fallback to pose as the original baseline.
 
-## 必需策略可用性
+## Required policy availability
 
 {avt}
 
-availability.json逐fold保留全部14项及附加控制。High/Low/H3在某范围不可用的原因明确；最大训练token固定只在完整来源成本存在时选，不用可得子集冒充全候选最大。
+availability.json keeps all 14 items plus additional controls per fold. Reasons for High/Low/H3 being unavailable in a given scope are explicit; the max-train-token fixed policy is selected only when complete source costs exist, and an available subset is not passed off as the maximum over all candidates.
 
 ## Qwen Runtime Configuration
 
 {table(['Field','Value'],[[k,str(v)] for k,v in runtime.items()])}
 
-本轮配置保存于protocol.json/default_config_snapshots.json。当前checked-in配置仅用于复现上下文，**没有用当前temperature0/thinking=false覆盖历史记录**。历史effective_config逐benchmark/model/harness/budget汇总到historical_runtime_audit.json，未知仍未知。优化器、epoch、batch、reflection、edit、gate、slow-update/meta-skill和新skill checkpoint选择本轮不调用，N/A；router只有本报告描述的来源TRAIN拟合。冻结输入、源模型ID与skill SHA见原E03审计和各目标action contract。完整fit、私有任务清单和预测文件不上传。保存的本轮训练/选择/评分总wall为{summary['elapsed_seconds']:.1f}秒（包含IO和统计），不能换算为目标推理或GPU费用。
+This round's configuration is saved in protocol.json/default_config_snapshots.json. The current checked-in configuration is used only as reproduction context; **historical records were not overwritten with the current temperature 0/thinking=false**. Historical effective_config per benchmark/model/harness/budget is summarized in historical_runtime_audit.json, and unknowns stay unknown. Optimizer, epoch, batch, reflection, edit, gate, slow-update/meta-skill and new skill checkpoint selection are not invoked this round (N/A); the router has only the source-TRAIN fitting described in this report. Frozen inputs, source model IDs and skill SHAs are in the original E03 audit and each target action contract. Full fits, private task manifests and prediction files are not uploaded. The saved total wall time for training/selection/scoring this round is {summary['elapsed_seconds']:.1f} s (including IO and statistics) and cannot be converted into target inference or GPU cost.
 
-## 适用范围与具体失败
+## Scope of applicability and specific failures
 
-本轮建议继续把 **Qwen、无H3、task-only** 作为开发主线，但不能将其写成普遍超过强固定：Shared k0九项都超过Random，四项CI全正，宏平均仍比来源强固定低0.43个百分点。相对自身TRAIN-modal的宏平均+1.28个百分点主要来自LiveMath（该项+11.54个百分点，CI含零）；因此逐题适配的证据仍有限。
+This round recommends continuing with **Qwen, no H3, task-only** as the main development line, but it cannot be written as generally beating strong fixed: Shared k0 beats Random on all nine benchmarks with four fully positive CIs, yet its macro average is still 0.43 pp below source strong fixed. The +1.28 pp macro average over its own TRAIN-modal comes mainly from LiveMath (+11.54 pp there, CI includes zero); evidence for per-task adaptation therefore remains limited.
 
-四模型联合动作空间目前不支持普遍的跨家族收益。留出BigCode时，Shared k0/k1和来源强固定都选择GPT-5.6 / H1 / Trace2Skill，目标质量均为0，而Random为7.59%；这说明来源固定配置偏好也可能失效，不能将此全部归因于router。留出LiveMath时，Shared k0主要选择Qwen配方，质量30.77%，低于来源强固定60.26%；留出SQuAD时，Shared k0/k1为62.82%/68.59%，低于Random80.20%。这些是当前动作选择与目标结果的对应记录，不是已查明的底层模型或接口故障。
+The four-model joint action space does not currently support a general cross-family gain. With BigCode held out, Shared k0/k1 and source strong fixed all choose GPT-5.6 / H1 / Trace2Skill with target quality 0, while Random is 7.59%; this shows source fixed-configuration preferences can also fail, so it cannot be attributed entirely to the router. With LiveMath held out, Shared k0 mainly chooses Qwen recipes with quality 30.77%, below source strong fixed at 60.26%; with SQuAD held out, Shared k0/k1 are 62.82%/68.59%, below Random at 80.20%. These record the correspondence between current action choices and target results; they are not identified underlying model or interface faults.
 
-固定执行模型的结果与联合模型路由不同：例如无H3的GPT-5.6 k0宏平均52.62%，高于该模型Random51.59%；Sonnet4.6的Shared则未超过其Random宏平均。不能把某个固定模型内的正向信号解释为任意跨模型切换都有效。含H3敏感性也必须保留，不能从Qwen主线选择推导H3普遍无效。
+Results for fixed executor models differ from joint-model routing: e.g., without H3, GPT-5.6 k0 has a macro average of 52.62%, above that model's Random at 51.59%, whereas Sonnet 4.6's Shared does not beat its Random macro average. A positive signal within one fixed model cannot be read as any cross-model switching being effective. The with-H3 sensitivity must also be kept; H3 cannot be inferred to be generally ineffective from the Qwen main-line choice.
 
-## 下一步决定
+## Next-step decisions
 
-E08的离线开发验证已经完成；它界定可继续研究的模型/家族范围，没有证明跨家族实时同成本优势。以各fold的Random门槛和自身modal比较决定后续候选，不以macro掩盖失败。若需要修改方法，继续使用开发数据并明确探索性质；最终确认留到E13，不能边看最终test边改。
+E08 offline development validation is complete; it delimits the model/family scope worth further study and does not prove a cross-family live equal-cost advantage. Follow-up candidates are decided by each fold's Random threshold and own-modal comparison, without letting the macro average mask failures. If the method needs changes, continue on development data and state their exploratory nature; final confirmation is reserved for E13, and the method must not be changed while looking at the final test.
 
-下一步优先核对Qwen无H3 task-only的跨家族native执行，并固定适用范围及E13确认协议；四模型联合路由先做来源校准/失败诊断，不直接提出普适零样本结论。若引入少量目标域TRAIN校准，应另存开发协议并称域适配，不能继续叫零目标家族标签。当前不自动进入RL或增加probe的E09。其他模型作为诊断者的复验和完整美元费用仍未完成，最终TEST继续锁定。
+Next, prioritize verifying cross-family native execution for Qwen no-H3 task-only, and fix the scope of applicability and the E13 confirmation protocol; four-model joint routing should first undergo source calibration/failure diagnosis, without directly claiming universal zero-shot results. If a small amount of target-domain TRAIN calibration is introduced, it should be stored as a separate development protocol and called domain adaptation, not zero-target-family-label. E09 with RL or additional probes is not entered automatically for now. Re-validation with other models as diagnosers and full dollar costs remain incomplete; the final TEST stays locked.
 
-## 产物与复现
+## Artifacts and reproduction
 
 ```bash
 {cfg['command']}
 MPLCONFIGDIR=/tmp/paper-router-mpl OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 UV_CACHE_DIR=/tmp/paper1-audit-uv-cache uv run --no-sync python -m paper_router.code.report_e08
 ```
 
-- code：paper_router/code/e08.py、e08_learning.py、transfer_router.py、report_e08.py、test_e08.py。
-- public results：paper_router/resuslts/E08/；完整指标performance.json、contrasts.json、macro.json、availability.json及审计。
-- report：paper_router/report/E08/analysis.md及所有SVG/PNG。
-- private：resuslts/E08/private/保存来源fit、任务清单、目标动作和配对向量；不上传。既有E00–E07保留。
+- code: paper_router/code/e08.py, e08_learning.py, transfer_router.py, report_e08.py, test_e08.py.
+- public results: paper_router/resuslts/E08/; full metrics in performance.json, contrasts.json, macro.json, availability.json, plus audits.
+- report: paper_router/report/E08/analysis.md and all SVG/PNG figures.
+- private: resuslts/E08/private/ stores source fits, task manifests, target actions and paired vectors; not uploaded. Existing E00-E07 are kept.
 '''
     (REPORT/'analysis.md').write_text(text)
     notes=e.ROOT/'paper_router/report/dated'/cfg['date'];notes.mkdir(parents=True,exist_ok=True)
