@@ -1,4 +1,4 @@
-cd /home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818
+cd "${CROSS_MODEL_BUNDLE_DIR:-.}"
 export PATH="$HOME/bin:$HOME/.local/bin:$PATH" UV_CACHE_DIR=/tmp/paper1-uv-cache
 export BIGCODEBENCH_EVAL_ENV=$HOME/bcb_env
 PY=.venv/bin/python; EP=http://127.0.0.1:9300/v1; GR=http://127.0.0.1:9301/v1

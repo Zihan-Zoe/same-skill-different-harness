@@ -14,7 +14,7 @@
 # keeps the failures from an earlier trip, so a tail-based check would re-trip
 # instantly on resume and kill a perfectly healthy run. Pass an explicit cutoff
 # as $1 (ISO-8601 UTC) to override.
-B=/home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818
+B="${CROSS_MODEL_BUNDLE_DIR:-.}"
 cd "$B" || exit 1
 A=outputs/gpt56/audit_target.jsonl
 SINCE=${1:-$(date -u +%Y-%m-%dT%H:%M:%S)}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Circuit breaker: failure rate >40% over the last 300 calls or expired credentials -> stop all views immediately to avoid burning API budget
-cd /home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818
+cd "${CROSS_MODEL_BUNDLE_DIR:-.}"
 A=outputs/sonnet5/audit_target.jsonl
 VIEWS="amazon_sop simpleqa squad hotpot_ctx hotpot_fw bigcode livemath spreadsheet ucsb"
 kill_all(){

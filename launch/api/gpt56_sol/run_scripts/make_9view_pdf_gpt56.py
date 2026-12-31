@@ -1,13 +1,14 @@
 """Render nine_view_results.json into one multi-page PDF."""
 from __future__ import annotations
 import json
+import os
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 
-OUT = Path('/home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818/outputs/gpt56/REPORT')
+OUT = Path(os.environ.get('CROSS_MODEL_BUNDLE_DIR', '.')) / 'outputs/gpt56/REPORT'
 R = json.loads((OUT / 'nine_view_results.json').read_text())
 PDF = OUT / 'paper1_cross_model_openai_gpt56_sol.pdf'
 ARMS = ['no_skill', 'direct_synthesis', 'skillopt', 'trace2skill']

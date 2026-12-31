@@ -6,7 +6,7 @@
 # S4/summaries/<arm>_repeat<r>.json (protocol.py:733 and :776).  Nothing is
 # shared between repeats, so running them concurrently cannot collide on an
 # immutable write.  S0-S3 must already be frozen; this script never re-freezes.
-cd /home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818 || exit 1
+cd "${CROSS_MODEL_BUNDLE_DIR:-.}" || exit 1
 export PATH="$HOME/bin:$HOME/.local/bin:$PATH" UV_CACHE_DIR=/tmp/paper1-uv-cache
 export PAPER1_MODEL_PROVENANCE="$PWD/model_provenance_gpt56_sol.json"
 PY=.venv/bin/python

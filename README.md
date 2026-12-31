@@ -1,100 +1,104 @@
-# Which Failure Does an Intervention Repair? When Agent Interventions Help, and Where Self-Evolving Skills Stall
+# The Bitter Lessons of Agent Engineering: Intervention, Self-Evolution, and What Actually Transfers Across Agent Stacks
 
-Code for the paper by Zihan Jin, Gaoyuan Du, Jiate Li, Dongze Ye, Shawn Li, Yue Zhao, and Defu Cao (University of Southern California and Amazon). A shorter version, *The Same Skill, a Different Harness: Tracing Where Agent Recovery Breaks*, was presented at the **NeurIPS 2026 Workshop on Interpreting Agent Behavior (IAB)** ([Project Page](https://zihan-zoe.github.io/same-skill-different-harness/#iab-workshop) · [Video](https://zihan-zoe.github.io/v/iab2026/) · [Poster (PDF)](https://zihan-zoe.github.io/p/iab2026/poster.pdf)).
+Anonymous code release, benchmark protocols, split manifests, and frozen skill artifacts for our matched factorial study of language-agent interventions across **718,848 unique trajectories** (898,560 nominal runs).
 
-**Project Page:** <https://zihan-zoe.github.io/same-skill-different-harness/> (includes both the full arXiv study and the NeurIPS 2026 IAB Workshop presentation video and poster)
+## Overview
 
-**Paper (Full Study):** <https://arxiv.org/abs/2611.29290>
+Agent interventions—skills, execution harnesses, outcome-blind reflection, extra compute budgets, and self-evolving prompts—are routinely credited with a single average score gain under one fixed stack. We vary **one intervention axis at a time** on identical task instances and repeats across a matched five-axis factorial matrix (`T × M × S × H × B`):
 
-**NeurIPS 2026 IAB Workshop:** [Video (captioned)](https://zihan-zoe.github.io/v/iab2026/) · [Poster (PDF)](https://zihan-zoe.github.io/p/iab2026/poster.pdf)
+- **Tasks (`T`, 9 benchmarks / 1,872 test instances):**
+  - *Primary cross-model matrix (8 benchmarks, 1,829 instances):* SpreadsheetBench (280), LiveMathematicianBench (124), UCSB SOPBench (175), Amazon SOP (50), SimpleQA (300), SQuAD v1.1 (300), HotpotQA Context (300), and HotpotQA FullWiki (300).
+  - *Single-model recovery diagnostics (1 benchmark, 43 instances):* BigCodeBench-Hard (excluded from primary cross-model tables to preserve strict evaluator comparability across models, and used only in single-model Qwen3.5-9B recovery diagnostics).
+- **Models (`M`, 4 backbones):** Qwen3.5-9B (served locally via vLLM; also the main-matrix skill constructor) and three frontier API targets—Claude Sonnet 4.6, Claude Sonnet 5, and GPT-5.6-sol.
+- **Skills (`S`, 4 conditions):** `NoSkill`, one-shot `Direct` synthesis, rollout-optimized `SkillOpt`, and trajectory-distilled `Trace2Skill` (behind a validation gate against a 17–85 word human seed). All main-matrix skills are frozen by SHA-256 hash before evaluation and transferred unchanged across models.
+- **Harnesses (`H`, 4 progressive outcome-blind levels):**
+  | Level | Added outcome-blind mechanism |
+  |---|---|
+  | **H0 (Minimal)** | Benchmark prompt (+ skill when present) |
+  | **H1 (Interface)** | + Standardized answer/tool interface & legal-action rules |
+  | **H2 (Execution)** | + Execution errors/observations fed back (up to 3 retries) |
+  | **H3 (Reflection)** | + One outcome-blind revision of the response/trajectory |
+- **Budgets (`B`, 3 ceilings):** Low (4,096 tokens / 3 turns / 120 s), Medium (16,384 / 30 / 360 s), and High (32,768 / 60 / 720 s), crossed with H1 and H2 across three repeats at temperature 0.
 
-**Data:** the instance-level execution ledger (scores, tokens, and cost), root-cause labels, frozen skills, and split manifests are on Hugging Face at <https://huggingface.co/datasets/Zihan-Zoe/same-skill-different-harness>.
+## Four Bitter Lessons
 
-Code for a matched factorial study of agent interventions: the base **model** (M), the **skill** (S), the execution **harness** (H0–H3), and the inference **budget** (B), evaluated on the same task instances so that each intervention is changed one axis at a time.
+| Lesson | Key Empirical Anchor | Engineering Principle |
+|---|---|---|
+| **L1. The Portability Illusion** | Qwen-built `SkillOpt` drops GPT-5.6-sol `62.0% → 13.6%` on Hotpot Context (`12.2%` at H2/H3); harnesses absorb skill gains in `18/96` cells; pairwise interactions lift LOO-R² `0.729 → 0.812` (`p = 0.0078`). | Validate every skill per `(model, harness)` pair; re-test against `NoSkill` on upgrades and drop regressions. |
+| **L2. The Prompt-Wrapper Tax** | `H0 → H1` and `H1 → H2` are near-free in median tokens (`+2%`, `+0%`, zero drops ≥ 5 pts), whereas `Direct`, `SkillOpt`, and `H3` reflection roughly double tokens (`+94%–106%`) and hurt about as often as helping. | Put schemas, answer contracts, and retries in code (harness); reserve skills for silent semantic preconditions. |
+| **L3. The Silent-Failure Wall** | H2 rescues signaled vs. silent failures at `76.9%/63.5%` vs. `1.3%/1.8%` (SQuAD / Hotpot Context); `89%` of post-H2 failures emit no error signal; `59.7%` of single-axis comparisons remain unsolved. | Do not equate retries with reliability; verify failures emit actionable signals before adding retry loops. |
+| **L4. The Closed-Loop Ceiling** | `Trace2Skill` fails to beat its 17–85 word human seed on `5/7` benchmarks, learns shortcuts (LiveMath `+60.3 / -9.0`, `+195%` tokens), and cannot invent missing facts (SimpleQA `6.3%` own-data vs. `60.0%–72.0%` with retrieval). | Judge self-evolved artifacts by gain-per-token against a short human baseline, check generalization, and add external retrieval for missing facts. |
 
-The study covers 8 main benchmarks (SpreadsheetBench, LiveMathematicianBench, UCSB SOPBench, Amazon SOP, SimpleQA, SQuAD, HotpotQA Context, HotpotQA FullWiki) plus BigCodeBench-Hard, 4 models (Qwen3.5-9B served locally with vLLM; Claude Sonnet 4.6, Claude Sonnet 5, and GPT-5.6-sol through their APIs), 4 skill conditions (NoSkill, a one-shot self-generated Direct skill, SkillOpt, Trace2Skill), 4 harness levels at the default budget, and 3 budgets, with 3 repeats per cell.
+**Positive deployment case (Appendix B):** Under the 89% silent-failure wall, per-task routers and signal cascades underperform fixed stacks, whereas a **20-task benchmark-level labeled pilot** achieves Pareto gains across all three frontier API models (e.g., `57.4` vs. `53.5` for GPT-5.6-sol at `36%` lower cost).
 
-This repository contains code, configurations, split identifiers, and the frozen skill artifacts. It does **not** contain benchmark payloads, gold answers, model outputs, or trajectories. The per-execution results and root-cause labels are in the Hugging Face dataset linked above.
+## Repository Layout
 
-## Layout
+This repository contains code, protocol configurations, split identifiers, and frozen skill artifacts. It does **not** redistribute copyrighted benchmark payloads, gold answers, or raw model trajectories; the full instance-level execution ledger (scores, tokens, cost) and frozen root-cause labels are released via the companion dataset archive.
 
-```
-same-skill-different-harness/
+```text
+.
 ├── README.md
 ├── LICENSE
-├── benchmarks/           # per-benchmark protocols: task loading, harness H0–H3, budgets, rollout, evaluator
-├── benchmark_selection/  # shared environment adapters, model backends, evaluator utilities
+├── pyproject.toml
+├── .env.example
+├── benchmarks/           # Per-benchmark protocols: loaders, harnesses H0–H3, budgets, evaluators
+├── benchmark_selection/  # Shared environment adapters, model backends, evaluator utilities
 ├── skills/
-│   ├── construction/     # Direct, SkillOpt, Trace2Skill construction, gates, freezing, configs, initial skills
-│   └── frozen/           # frozen skill artifacts evaluated in the paper + SHA256SUMS
-├── root_cause/           # trajectory normalization, evidence extraction, root-cause labeling, judge prompts
-├── routing/              # direct and recovery routing (Stage A predictors, Stage B replay, oracles)
-├── launch/               # Qwen3.5-9B main matrix and budget sweep; launch/api/ for the API models
-├── data/                 # splits/ (identifiers only), scripts/ (split rebuilding), DATA.md (sources)
-└── external/             # third-party code with its original license (external/README.md)
+│   ├── construction/     # Direct, SkillOpt, Trace2Skill construction, gates, configs, human seeds
+│   └── frozen/           # Frozen SHA-256 skill artifacts evaluated in the paper + SHA256SUMS
+├── root_cause/           # Trajectory IR normalization, 8-category root-cause labeling, validation & contrasts
+├── routing/              # Offline direct/recovery routing replays, signal cascades, and 20-task pilot analysis
+├── launch/               # Qwen3.5-9B vLLM serving & scheduling; launch/api/ for frontier API models
+├── data/                 # splits/ (frozen UIDs & manifests), scripts/ (split builders), DATA.md (upstream sources)
+└── external/             # Third-party reference code with upstream licenses (see external/README.md)
 ```
 
-| Path | Contents |
-|---|---|
-| `benchmarks/` | One package per benchmark (`SpreadsheetBench`, `LiveMathematicianBench`, `SOPBench`, `AmazonSOPBench`, `SimpleQA`, `SQuAD`, `HotpotQA` with its Context and FullWiki views, `BigCodeBench`). Each `paper1_final/<protocol>/__main__` runs the protocol phases: S0 materialize, S1 import and hash skills, S2/S3 qualification, S4 locked test, S9 budget sweep. |
-| `benchmark_selection/` | Shared environment adapters, model backends, and evaluator utilities imported by the protocols. |
-| `skills/construction/` | Construction of the Direct, SkillOpt, and Trace2Skill skills by Qwen3.5-9B on the training split, method-validation gates, freezing, configs, and initial skills. |
-| `skills/frozen/` | The frozen skill artifacts, with `SHA256SUMS`; see `skills/frozen/README.md`. |
-| `root_cause/` | The eight-category root-cause labeling (AgentRx-inspired), judge prompts and schemas, and the root-aligned intervention contrast. |
-| `routing/` | Routing experiments. |
-| `launch/` | vLLM serving and cell scheduling for the Qwen3.5-9B main matrix and budget sweep; `launch/api/` holds the provider bridges, run scripts, and budget sweep for the API models (`launch/api/RUN_PIPELINE.md`). |
-| `data/` | Split identifiers (`data/splits/`), split-rebuilding scripts (`data/scripts/`), and benchmark sources and versions (`data/DATA.md`). |
-| `external/` | Third-party code used by the study; see `external/README.md`. |
+| Path | Paper Section | Contents |
+|---|---|---|
+| `benchmarks/` | Sec. 2–3, App. D | One package per benchmark (`SpreadsheetBench`, `LiveMathematicianBench`, `SOPBench`, `AmazonSOPBench`, `SimpleQA`, `SQuAD`, `HotpotQA`, `BigCodeBench`). Each protocol runs phases `S0` (materialize), `S1` (import/hash skills), `S2/S3` (qualification & freeze), `S4` (locked test), and `S9` (budget sweep). |
+| `benchmark_selection/` | Sec. 2, App. D | Shared environment adapters, model backends, and evaluator utilities imported by the benchmark protocols. |
+| `skills/construction/` | Sec. 2, Sec. 5, App. D.3 | Construction of `Direct`, `SkillOpt`, and `Trace2Skill` skills on training splits, method-validation gates, freezing scripts, configs, and 17–85 word human initial skills. |
+| `skills/frozen/` | Sec. 2–5, App. D.3 | Exact byte-frozen skill artifacts evaluated across all models, with `SHA256SUMS` (see `skills/frozen/README.md`). |
+| `root_cause/` | Sec. 4, App. E.3–E.4 | Eight-category root-cause taxonomy (AgentRx-inspired), judge prompts, independent-judge/author validation, and frozen root-aligned contrasts. |
+| `routing/` | Sec. 6, App. B, App. E.5 | Direct and H1-probe recovery routers (Stage A predictors, Stage B full-chain replays, oracles), per-task signal cascades, and 20-task benchmark-pilot replays. |
+| `launch/` | Sec. 2, App. D | Local vLLM serving and matrix/budget schedulers for Qwen3.5-9B; `launch/api/` contains API provider bridges and scripts for Claude Sonnet 4.6, Claude Sonnet 5, and GPT-5.6-sol (`launch/api/RUN_PIPELINE.md`). |
+| `data/` | Sec. 2, App. D.1 | Frozen split UIDs/manifests (`data/splits/`), deterministic seed-42 split builders (`data/scripts/`), and upstream benchmark versions (`data/DATA.md`). |
+| `external/` | App. D | Pinned third-party dependencies with original licenses (`external/README.md`). |
 
 ## Setup
 
 ```bash
 uv venv .venv --python python3.10
 uv pip install -e .
-cp .env.example .env    # fill in your own provider endpoints and keys; never commit .env
+cp .env.example .env    # configure provider endpoints and API keys; never commit .env
 set -a; source .env; set +a
 ```
 
-Serve Qwen3.5-9B with vLLM (see `launch/serve_paper1_qwen35_9b*.sh`; set `MODEL_DIR` and `VLLM_BIN`). Run commands from the repository root with both the root and `benchmarks/` on `PYTHONPATH`:
+Run commands from the repository root with both the repository root and `benchmarks/` on `PYTHONPATH`:
 
 ```bash
 export PYTHONPATH="$PWD:$PWD/benchmarks${PYTHONPATH:+:$PYTHONPATH}"
 ```
 
-Paths in the scripts are relative to the repository root.
+For local Qwen3.5-9B serving with vLLM, configure `MODEL_DIR` and `VLLM_BIN` and see `launch/serve_paper1_qwen35_9b*.sh`. For frontier API bundle scripts under `launch/api/*/run_scripts/`, set `CROSS_MODEL_BUNDLE_DIR`, `SPREADSHEET_BUNDLE_DIR`, and (optionally) `REPORT_OUT_DIR` to your local workspace directories.
 
-## Reproducing the study
+## Reproducing the Study
 
-1. **Data.** Download each benchmark from the source listed in `data/DATA.md` and rebuild the frozen splits with the scripts in `data/scripts/`. The split identifiers in `data/splits/` let you verify that the rebuilt splits match ours.
-2. **Skills.** Use the frozen skills in `skills/frozen/` (verify with `cd skills/frozen && sha256sum -c SHA256SUMS`), or rebuild them with `skills/construction/` (seed 42, Qwen3.5-9B, training and method-validation splits only).
-3. **Main matrix (Qwen3.5-9B).** `launch/schedule_paper1_s4_extension_matrix.py` schedules the Default-budget cells (4 skills × H0–H3 × 3 repeats) per benchmark; `launch/schedule_paper1_budget_sweep.py` runs the Low/Medium/High sweep.
-4. **API models.** Follow `launch/api/RUN_PIPELINE.md`; the same frozen skills, harness prompts, budgets, and evaluators are used without modification.
-5. **Root causes and routing.** `root_cause/` labels the failed NoSkill+H1+Medium source executions and computes the root-aligned contrasts; `routing/` contains the routing experiments.
+1. **Benchmark splits (`data/`).** Download each benchmark from the exact upstream version listed in `data/DATA.md` and rebuild the deterministic seed-42 splits with `data/scripts/`. Verify exact UID membership against the manifests in `data/splits/`.
+2. **Frozen skill artifacts (`skills/`).** Verify the exact evaluated skill packages with:
+   ```bash
+   (cd skills/frozen && sha256sum -c SHA256SUMS)
+   ```
+   Or reconstruct skills from scratch on training/method-validation splits using `skills/construction/` (seed 42).
+3. **Main factorial matrix & budget sweep — Qwen3.5-9B (`launch/`).**
+   - Default-budget matrix (`4 skills × H0–H3 × 3 repeats`): `launch/schedule_paper1_s4_extension_matrix.py`
+   - Low/Medium/High budget sweep (`H1/H2 × 3 budgets × 3 repeats`): `launch/schedule_paper1_budget_sweep.py`
+4. **Frontier API targets (`launch/api/`).** Follow `launch/api/RUN_PIPELINE.md` to evaluate Claude Sonnet 4.6, Claude Sonnet 5, and GPT-5.6-sol using the identical frozen skills, harness prompts, budget caps, and native evaluators.
+5. **Root-cause diagnosis & recovery analyses (`root_cause/`).** Run trajectory IR normalization, frozen pre-outcome root labeling on `NoSkill + H1 + Medium` failures, validation audits, and root-aligned contrasts (see `root_cause/README.md`).
+6. **Routing & benchmark-pilot replays (`routing/`).** Reproduce offline probe-free text routers, H1-probe recovery routers, per-task signal cascades, and the 20-task labeled benchmark pilot.
 
-Decoding defaults: seed 42, temperature 0, thinking disabled for Qwen3.5-9B, maximum 16,384 output tokens.
+**Decoding defaults:** `seed = 42`, `temperature = 0`, thinking disabled for Qwen3.5-9B, default max output tokens `16,384`.
 
 ## License
 
-Code written for this project is released under the MIT License (`LICENSE`). Third-party code under `external/` keeps its own license.
-
-## Citation
-
-```bibtex
-@misc{jin2026whichfailure,
-  title         = {Which Failure Does an Intervention Repair? When Agent Interventions Help, and Where Self-Evolving Skills Stall},
-  author        = {Jin, Zihan and Du, Gaoyuan and Li, Jiate and Ye, Dongze and Li, Shawn and Zhao, Yue and Cao, Defu},
-  year          = {2026},
-  eprint        = {2611.29290},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.LG},
-  url           = {https://arxiv.org/abs/2611.29290}
-}
-
-@inproceedings{jin2026sameskill,
-  title     = {The Same Skill, a Different Harness: Tracing Where Agent Recovery Breaks},
-  author    = {Jin, Zihan and Du, Gaoyuan and Li, Jiate and Ye, Dongze and Cao, Defu},
-  booktitle = {NeurIPS 2026 Workshop on Interpreting Agent Behavior (IAB)},
-  year      = {2026},
-  url       = {https://zihan-zoe.github.io/same-skill-different-harness/}
-}
-```
+Code authored for this study is released under the MIT License (`LICENSE`). Third-party code under `external/` retains its respective upstream license (see `external/README.md`).

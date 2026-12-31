@@ -1,6 +1,6 @@
-cd /home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818
+cd "${CROSS_MODEL_BUNDLE_DIR:-.}"
 export PATH="$HOME/bin:$HOME/.local/bin:$PATH" UV_CACHE_DIR=/tmp/paper1-uv-cache
-export PYTHONPATH=/home/gdu/USC/paper1_skillopt_full_version_handoff/paper1_skillopt_formal_full_handoff_20260804_v4/repository
+export PYTHONPATH="${REPO_ROOT:-.}"
 PY=.venv/bin/python; EP=http://127.0.0.1:9300/v1; M=LiveMathematicianBench.paper1_final.paper1_livemath_final
 R=outputs/sonnet5/livemath
 $PY -m $M S0 --root "$R" >/dev/null 2>&1 && echo "livemath S0 ok"

@@ -112,7 +112,7 @@ def candidate_catalog(portfolio):
             for field in ('entrypoint', 'skill_path', 'path'):
                 if isinstance(digest, str) and isinstance(node.get(field), str):
                     value = Path(node[field]); options = [value if value.is_absolute() else ROOT / value]
-                    for repo_dir in ('/same-skill-different-harness/', '/agent-intervention-matching/'):
+                    for repo_dir in (f'/{ROOT.name}/', '/agent-intervention-matching/'):
                         if repo_dir in str(value):
                             options.append(ROOT / str(value).split(repo_dir, 1)[1])
                     for path in options:

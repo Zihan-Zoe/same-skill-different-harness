@@ -1,5 +1,5 @@
-cd /home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818
-SB=/home/gdu/USC/sb_bundle/paper1_spreadsheetbench_cross_model_bundle_20260822
+cd "${CROSS_MODEL_BUNDLE_DIR:-.}"
+SB="${SPREADSHEET_BUNDLE_DIR:-.}"
 A=outputs/sonnet5/audit_target.jsonl
 kill_all(){ echo "[$(date -u +%H:%M:%S)] 🛑 Circuit breaker tripped: $1" | tee -a outputs/sonnet5/WATCHDOG_TRIPPED.txt
   for p in $(ps -eo pid,cmd|grep -E '[s]5_r[123].sh|[v]_ucsb2.sh|[p]aper1_spreadsheet_final|[f]ull_pipeline'|awk '{print $1}'); do kill "$p" 2>/dev/null; done; }

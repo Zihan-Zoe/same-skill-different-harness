@@ -1,4 +1,4 @@
-cd /home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818
+cd "${CROSS_MODEL_BUNDLE_DIR:-.}"
 export PATH="$HOME/bin:$HOME/.local/bin:$PATH" UV_CACHE_DIR=/tmp/paper1-uv-cache
 export PAPER1_MODEL_PROVENANCE="$PWD/model_provenance_sonnet5.json"
 PY=.venv/bin/python; EP=http://127.0.0.1:9300/v1

@@ -7,7 +7,7 @@
 # output path and can run concurrently.  The roots are cloned by the caller, not
 # here, because two streams racing on the same `cp -r` of the S0-S3 freeze would
 # leave a partially copied freeze behind.
-cd /home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818 || exit 1
+cd "${CROSS_MODEL_BUNDLE_DIR:-.}" || exit 1
 export PATH="$HOME/bin:$HOME/.local/bin:$PATH" UV_CACHE_DIR=/tmp/paper1-uv-cache
 export BIGCODEBENCH_EVAL_ENV=$HOME/bcb_env
 PY=.venv/bin/python

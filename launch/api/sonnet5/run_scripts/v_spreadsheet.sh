@@ -1,4 +1,4 @@
-cd /home/gdu/USC/sb_bundle/paper1_spreadsheetbench_cross_model_bundle_20260822
+cd "${SPREADSHEET_BUNDLE_DIR:-.}"
 export PATH="$HOME/bin:$HOME/.local/bin:$PATH" UV_CACHE_DIR=/tmp/paper1-uv-cache
 export PYTHONPATH="$HOME/lo/opt/libreoffice6.4/program"
 PY=.venv/bin/python; EP=http://127.0.0.1:9300/v1

@@ -3,8 +3,8 @@
 # 4 chains of non-SpreadsheetBench views + 12 SpreadsheetBench arm x repeat chains.
 # Every phase is cell-level resumable (run_task returns the existing result.json),
 # so re-running any chain after a kill costs no API calls.
-B=/home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818
-SB=/home/gdu/USC/sb_bundle/paper1_spreadsheetbench_cross_model_bundle_20260822
+B="${CROSS_MODEL_BUNDLE_DIR:-.}"
+SB="${SPREADSHEET_BUNDLE_DIR:-.}"
 cd "$B" || exit 1
 mkdir -p outputs/gpt56 logs_gpt56
 

@@ -1,4 +1,4 @@
-cd /home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818
+cd "${CROSS_MODEL_BUNDLE_DIR:-.}"
 # Ownership guard. amazon_v2 is being run in parallel by
 # logs_gpt56/g_amazon_v2_parallel.sh so it does not have to wait for
 # amazon_sop to finish. Two writers on one cell would trip

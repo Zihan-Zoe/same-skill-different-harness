@@ -1,7 +1,7 @@
 #!/bin/sh
 # Progress + health for the gpt-5.6-sol 9-view run. Safe to run any time.
-B=/home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818
-SB=/home/gdu/USC/sb_bundle/paper1_spreadsheetbench_cross_model_bundle_20260822
+B="${CROSS_MODEL_BUNDLE_DIR:-.}"
+SB="${SPREADSHEET_BUNDLE_DIR:-.}"
 cd "$B" || exit 1
 
 echo "================ gpt-5.6-sol 9-view run ================"
@@ -36,8 +36,8 @@ echo
 echo "---- cells written per view ----"
 .venv/bin/python - <<'PY'
 import glob, os, json
-B='/home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818'
-SB='/home/gdu/USC/sb_bundle/paper1_spreadsheetbench_cross_model_bundle_20260822'
+B=os.environ.get('CROSS_MODEL_BUNDLE_DIR', '.')
+SB=os.environ.get('SPREADSHEET_BUNDLE_DIR', '.')
 # (label, glob, expected S4 cells) ; expected = n_test * 5 harnesses * 4 arms * 3 repeats
 V=[('spreadsheet', SB+'/outputs/gpt56/spreadsheet/S4/**/result.json', 280*5*4*3),
    ('livemath',    B+'/outputs/gpt56/livemath/S4/**/result.json',     124*5*4*3),
@@ -106,8 +106,8 @@ echo
 echo "---- errors recorded in cells (all views) ----"
 .venv/bin/python - <<'PY'
 import glob, json, collections
-B='/home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818'
-SB='/home/gdu/USC/sb_bundle/paper1_spreadsheetbench_cross_model_bundle_20260822'
+B=os.environ.get('CROSS_MODEL_BUNDLE_DIR', '.')
+SB=os.environ.get('SPREADSHEET_BUNDLE_DIR', '.')
 c=collections.Counter(); n=0
 for pat in (B+'/outputs/gpt56/*/S4/**/result.json', SB+'/outputs/gpt56/spreadsheet/S4/**/result.json'):
     for f in glob.glob(pat, recursive=True):

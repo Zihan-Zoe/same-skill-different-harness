@@ -13,10 +13,11 @@ Per-benchmark metrics differ and are NOT interchangeable:
 """
 from __future__ import annotations
 import json, glob, re, statistics, collections
+import os
 from pathlib import Path
 
-B = Path('/home/gdu/USC/cross_model_bundle/paper1_cross_model_bundle_20260818')
-S = Path('/home/gdu/USC/sb_bundle/paper1_spreadsheetbench_cross_model_bundle_20260822')
+B = Path(os.environ.get('CROSS_MODEL_BUNDLE_DIR', '.'))
+S = Path(os.environ.get('SPREADSHEET_BUNDLE_DIR', '.'))
 ARMS = ['no_skill', 'direct_synthesis', 'skillopt', 'trace2skill']
 OUT = B / 'outputs/sonnet5/REPORT'
 OUT.mkdir(parents=True, exist_ok=True)
