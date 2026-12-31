@@ -1,11 +1,11 @@
 # Which Failure Does an Intervention Repair? When Agent Interventions Help, and Where Self-Evolving Skills Stall
 
-[![Project Page](https://img.shields.io/badge/Project%20Page-Live-5A3FE0?style=for-the-badge)](https://zihan-zoe.github.io/same-skill-different-harness/)
-[![arXiv](https://img.shields.io/badge/arXiv-2611.29290-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.29290)
-[![Dataset](https://img.shields.io/badge/Hugging%20Face-718K%20Ledger-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/datasets/Zihan-Zoe/same-skill-different-harness)
-[![IAB 2026 Video](https://img.shields.io/badge/NeurIPS%202026%20IAB-Video-0F766E?style=for-the-badge)](https://zihan-zoe.github.io/v/iab2026/)
-[![IAB 2026 Poster](https://img.shields.io/badge/NeurIPS%202026%20IAB-Poster%20PDF-1F5AA6?style=for-the-badge)](https://zihan-zoe.github.io/p/iab2026/poster.pdf)
-[![License](https://img.shields.io/badge/License-MIT-4B5563?style=for-the-badge)](LICENSE)
+[![Project Page](https://img.shields.io/badge/Project_Page-Live-5A3FE0?style=flat)](https://zihan-zoe.github.io/same-skill-different-harness/)
+[![arXiv](https://img.shields.io/badge/arXiv-2611.29290-B31B1B?style=flat&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.29290)
+[![Dataset](https://img.shields.io/badge/Dataset-Hugging_Face-1F5AA6?style=flat&logo=huggingface&logoColor=white)](https://huggingface.co/datasets/Zihan-Zoe/same-skill-different-harness)
+[![IAB 2026 Video](https://img.shields.io/badge/IAB_2026-Video-0F766E?style=flat)](https://zihan-zoe.github.io/v/iab2026/)
+[![IAB 2026 Poster](https://img.shields.io/badge/IAB_2026-Poster-4F46E5?style=flat)](https://zihan-zoe.github.io/p/iab2026/poster.pdf)
+[![License](https://img.shields.io/badge/License-MIT-4B5563?style=flat)](LICENSE)
 
 **Zihan Jin**, **Gaoyuan Du**, **Jiate Li**, **Dongze Ye**, **Shawn Li**, **Yue Zhao**, and **Defu Cao**  
 *University of Southern California & Amazon*
