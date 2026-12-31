@@ -1,12 +1,22 @@
 # Which Failure Does an Intervention Repair? When Agent Interventions Help, and Where Self-Evolving Skills Stall
 
-Code for the paper by Zihan Jin, Gaoyuan Du, Jiate Li, Dongze Ye, Shawn Li, Yue Zhao, and Defu Cao (University of Southern California and Amazon). A shorter version, *The Same Skill, a Different Harness: Tracing Where Agent Recovery Breaks*, was presented at the **NeurIPS 2026 Workshop on Interpreting Agent Behavior (IAB)** ([Project Page](https://zihan-zoe.github.io/same-skill-different-harness/#iab-workshop) · [Video](https://zihan-zoe.github.io/v/iab2026/) · [Poster (PDF)](https://zihan-zoe.github.io/p/iab2026/poster.pdf)).
+[![Project Page](https://img.shields.io/badge/Project%20Page-Live-5A3FE0?style=for-the-badge)](https://zihan-zoe.github.io/same-skill-different-harness/)
+[![arXiv](https://img.shields.io/badge/arXiv-2611.29290-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.29290)
+[![Dataset](https://img.shields.io/badge/Hugging%20Face-718K%20Ledger-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/datasets/Zihan-Zoe/same-skill-different-harness)
+[![IAB 2026 Video](https://img.shields.io/badge/NeurIPS%202026%20IAB-Video-0F766E?style=for-the-badge)](https://zihan-zoe.github.io/v/iab2026/)
+[![IAB 2026 Poster](https://img.shields.io/badge/NeurIPS%202026%20IAB-Poster%20PDF-1F5AA6?style=for-the-badge)](https://zihan-zoe.github.io/p/iab2026/poster.pdf)
+[![License](https://img.shields.io/badge/License-MIT-4B5563?style=for-the-badge)](LICENSE)
 
-**Project Page:** <https://zihan-zoe.github.io/same-skill-different-harness/> (includes both the full arXiv study and the NeurIPS 2026 IAB Workshop presentation video and poster)
+**Zihan Jin**, **Gaoyuan Du**, **Jiate Li**, **Dongze Ye**, **Shawn Li**, **Yue Zhao**, and **Defu Cao**  
+*University of Southern California & Amazon*
 
-**Paper (Full Study):** <https://arxiv.org/abs/2611.29290>
+A shorter version, *The Same Skill, a Different Harness: Tracing Where Agent Recovery Breaks*, was presented at the **NeurIPS 2026 Workshop on Interpreting Agent Behavior (IAB)** ([Project Page](https://zihan-zoe.github.io/same-skill-different-harness/#iab-workshop) · [Video](https://zihan-zoe.github.io/v/iab2026/) · [Poster (PDF)](https://zihan-zoe.github.io/p/iab2026/poster.pdf)).
 
-**NeurIPS 2026 IAB Workshop:** [Video (captioned)](https://zihan-zoe.github.io/v/iab2026/) · [Poster (PDF)](https://zihan-zoe.github.io/p/iab2026/poster.pdf)
+<p align="center">
+  <a href="https://zihan-zoe.github.io/same-skill-different-harness/">
+    <img src="docs/assets/overview_three_findings.png" alt="Overview of Core Findings" width="100%">
+  </a>
+</p>
 
 **Data:** the instance-level execution ledger (scores, tokens, and cost), root-cause labels, frozen skills, and split manifests are on Hugging Face at <https://huggingface.co/datasets/Zihan-Zoe/same-skill-different-harness>.
 
