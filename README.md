@@ -1,8 +1,12 @@
 # Which Failure Does an Intervention Repair? When Agent Interventions Help, and Where Self-Evolving Skills Stall
 
-Code for the paper by Zihan Jin, Gaoyuan Du, Jiate Li, Dongze Ye, Shawn Li, Yue Zhao, and Defu Cao (University of Southern California and Amazon). A shorter version, *The Same Skill, a Different Harness: Tracing Where Agent Recovery Breaks*, appears at the NeurIPS 2026 Workshop on Interpreting Agent Behavior.
+Code for the paper by Zihan Jin, Gaoyuan Du, Jiate Li, Dongze Ye, Shawn Li, Yue Zhao, and Defu Cao (University of Southern California and Amazon). A shorter version, *The Same Skill, a Different Harness: Tracing Where Agent Recovery Breaks*, was presented at the **NeurIPS 2026 Workshop on Interpreting Agent Behavior (IAB)** ([Project Page](https://zihan-zoe.github.io/same-skill-different-harness/#iab-workshop) · [Video](https://zihan-zoe.github.io/v/iab2026/) · [Poster (PDF)](https://zihan-zoe.github.io/p/iab2026/poster.pdf)).
 
-**Paper:** <https://arxiv.org/abs/2611.29290>
+**Project Page:** <https://zihan-zoe.github.io/same-skill-different-harness/> (includes both the full arXiv study and the NeurIPS 2026 IAB Workshop presentation video and poster)
+
+**Paper (Full Study):** <https://arxiv.org/abs/2611.29290>
+
+**NeurIPS 2026 IAB Workshop:** [Video (captioned)](https://zihan-zoe.github.io/v/iab2026/) · [Poster (PDF)](https://zihan-zoe.github.io/p/iab2026/poster.pdf)
 
 **Data:** the instance-level execution ledger (scores, tokens, and cost), root-cause labels, frozen skills, and split manifests are on Hugging Face at <https://huggingface.co/datasets/Zihan-Zoe/same-skill-different-harness>.
 
@@ -84,5 +88,13 @@ Code written for this project is released under the MIT License (`LICENSE`). Thi
   archivePrefix = {arXiv},
   primaryClass  = {cs.LG},
   url           = {https://arxiv.org/abs/2611.29290}
+}
+
+@inproceedings{jin2026sameskill,
+  title     = {The Same Skill, a Different Harness: Tracing Where Agent Recovery Breaks},
+  author    = {Jin, Zihan and Du, Gaoyuan and Li, Jiate and Ye, Dongze and Cao, Defu},
+  booktitle = {NeurIPS 2026 Workshop on Interpreting Agent Behavior (IAB)},
+  year      = {2026},
+  url       = {https://zihan-zoe.github.io/same-skill-different-harness/}
 }
 ```
