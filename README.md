@@ -29,7 +29,7 @@ Agent interventions—skills, execution harnesses, outcome-blind reflection, ext
 | **L3. The Silent-Failure Wall** | H2 rescues signaled vs. silent failures at `76.9%/63.5%` vs. `1.3%/1.8%` (SQuAD / Hotpot Context); `89%` of post-H2 failures emit no error signal; `59.7%` of single-axis comparisons remain unsolved. | Do not equate retries with reliability; verify failures emit actionable signals before adding retry loops. |
 | **L4. The Closed-Loop Ceiling** | `Trace2Skill` fails to beat its 17–85 word human seed on `5/7` benchmarks, learns shortcuts (LiveMath `+60.3 / -9.0`, `+195%` tokens), and cannot invent missing facts (SimpleQA `6.3%` own-data vs. `60.0%–72.0%` with retrieval). | Judge self-evolved artifacts by gain-per-token against a short human baseline, check generalization, and add external retrieval for missing facts. |
 
-**Positive deployment case (Appendix B):** Under the 89% silent-failure wall, per-task routers and signal cascades underperform fixed stacks, whereas a **20-task benchmark-level labeled pilot** achieves Pareto gains across all three frontier API models (e.g., `57.4` vs. `53.5` for GPT-5.6-sol at `36%` lower cost).
+**Positive deployment case (Appendix C):** Under the 89% silent-failure wall, per-task routers and signal cascades underperform fixed stacks, whereas a **20-task benchmark-level labeled pilot** achieves Pareto gains across all three frontier API models (e.g., `57.4` vs. `53.5` for GPT-5.6-sol at `36%` lower cost).
 
 ## Repository Layout
 
@@ -55,15 +55,15 @@ This repository contains code, protocol configurations, split identifiers, and f
 
 | Path | Paper Section | Contents |
 |---|---|---|
-| `benchmarks/` | Sec. 2–3, App. D | One package per benchmark (`SpreadsheetBench`, `LiveMathematicianBench`, `SOPBench`, `AmazonSOPBench`, `SimpleQA`, `SQuAD`, `HotpotQA`, `BigCodeBench`). Each protocol runs phases `S0` (materialize), `S1` (import/hash skills), `S2/S3` (qualification & freeze), `S4` (locked test), and `S9` (budget sweep). |
-| `benchmark_selection/` | Sec. 2, App. D | Shared environment adapters, model backends, and evaluator utilities imported by the benchmark protocols. |
-| `skills/construction/` | Sec. 2, Sec. 5, App. D.3 | Construction of `Direct`, `SkillOpt`, and `Trace2Skill` skills on training splits, method-validation gates, freezing scripts, configs, and 17–85 word human initial skills. |
-| `skills/frozen/` | Sec. 2–5, App. D.3 | Exact byte-frozen skill artifacts evaluated across all models, with `SHA256SUMS` (see `skills/frozen/README.md`). |
-| `root_cause/` | Sec. 4, App. E.3–E.4 | Eight-category root-cause taxonomy (AgentRx-inspired), judge prompts, independent-judge/author validation, and frozen root-aligned contrasts. |
-| `routing/` | Sec. 6, App. B, App. E.5 | Direct and H1-probe recovery routers (Stage A predictors, Stage B full-chain replays, oracles), per-task signal cascades, and 20-task benchmark-pilot replays. |
-| `launch/` | Sec. 2, App. D | Local vLLM serving and matrix/budget schedulers for Qwen3.5-9B; `launch/api/` contains API provider bridges and scripts for Claude Sonnet 4.6, Claude Sonnet 5, and GPT-5.6-sol (`launch/api/RUN_PIPELINE.md`). |
-| `data/` | Sec. 2, App. D.1 | Frozen split UIDs/manifests (`data/splits/`), deterministic seed-42 split builders (`data/scripts/`), and upstream benchmark versions (`data/DATA.md`). |
-| `external/` | App. D | Pinned third-party dependencies with original licenses (`external/README.md`). |
+| `benchmarks/` | Sec. 2–3, App. E | One package per benchmark (`SpreadsheetBench`, `LiveMathematicianBench`, `SOPBench`, `AmazonSOPBench`, `SimpleQA`, `SQuAD`, `HotpotQA`, `BigCodeBench`). Each protocol runs phases `S0` (materialize), `S1` (import/hash skills), `S2/S3` (qualification & freeze), `S4` (locked test), and `S9` (budget sweep). |
+| `benchmark_selection/` | Sec. 2, App. E | Shared environment adapters, model backends, and evaluator utilities imported by the benchmark protocols. |
+| `skills/construction/` | Sec. 2, Sec. 5, App. E.3 | Construction of `Direct`, `SkillOpt`, and `Trace2Skill` skills on training splits, method-validation gates, freezing scripts, configs, and 17–85 word human initial skills. |
+| `skills/frozen/` | Sec. 2–5, App. A, App. E.3 | Exact byte-frozen skill artifacts evaluated across all models, with `SHA256SUMS` (see `skills/frozen/README.md`). |
+| `root_cause/` | Sec. 4, App. F.3–F.4 | Eight-category root-cause taxonomy (AgentRx-inspired), judge prompts, independent-judge/author validation, and frozen root-aligned contrasts. |
+| `routing/` | Sec. 6, App. C, App. F.5 | Direct and H1-probe recovery routers (Stage A predictors, Stage B full-chain replays, oracles), per-task signal cascades, and 20-task benchmark-pilot replays. |
+| `launch/` | Sec. 2, App. E | Local vLLM serving and matrix/budget schedulers for Qwen3.5-9B; `launch/api/` contains API provider bridges and scripts for Claude Sonnet 4.6, Claude Sonnet 5, and GPT-5.6-sol (`launch/api/RUN_PIPELINE.md`). |
+| `data/` | Sec. 2, App. A, App. E.1 | Frozen split UIDs/manifests (`data/splits/`), deterministic seed-42 split builders (`data/scripts/`), and upstream benchmark versions (`data/DATA.md`). |
+| `external/` | App. E | Pinned third-party dependencies with original licenses (`external/README.md`). |
 
 ## Setup
 
